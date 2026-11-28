@@ -50,6 +50,8 @@ const WALK_FOOT_POSES := [
 @onready var _thighs: Array[MeshInstance3D] = [$BodyRig/BackThigh, $BodyRig/FrontThigh]
 @onready var _shins: Array[MeshInstance3D] = [$BodyRig/BackShin, $BodyRig/FrontShin]
 @onready var _feet: Array[MeshInstance3D] = [$BodyRig/BackFoot, $BodyRig/FrontFoot]
+@onready var _shadow_standing: Sprite3D = get_node_or_null("ShadowStanding") as Sprite3D
+@onready var _shadow_dead: Sprite3D = get_node_or_null("ShadowDead") as Sprite3D
 
 var _target_yaw: float = 0.0
 var _target_pitch: float = 0.0
@@ -68,6 +70,10 @@ func _ready() -> void:
 	# Zajistí, že každá instance postavy má vlastní kopii materiálu hlavy
 	if head_mesh.material_override:
 		head_mesh.material_override = head_mesh.material_override.duplicate()
+	if _shadow_standing:
+		_shadow_standing.visible = true
+	if _shadow_dead:
+		_shadow_dead.visible = false
 	_apply_appearance()
 	_pose_walk(0.0, 0.0, _walk_facing)
 
@@ -376,13 +382,21 @@ func play_death(attacker: Node3D) -> Tween:
 	var fall_right := global_position.x >= attacker.global_position.x if is_instance_valid(attacker) else _facing_right
 	var direction := 1.0 if fall_right else -1.0
 
+	if _shadow_dead:
+		_shadow_dead.position.x = absf(_shadow_dead.position.x) * direction
+		_shadow_dead.rotation.z = absf(_shadow_dead.rotation.z) * direction
+
 	var tween := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_interval(ATTACK_CONTACT_TIME)
+	if _shadow_standing:
+		tween.tween_callback(_shadow_standing.hide)
 	tween.set_parallel().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tween.chain().tween_property(self, "rotation_degrees:z", direction * -80.0, 0.38)
 	tween.tween_property(self, "position:x", direction * 0.24, 0.38)
 	# Naklonění a výška posadí obrys hlavy na zem a přiblíží nohy k podlaze.
 	tween.tween_property(self, "position:y", 0.32, 0.38)
+	if _shadow_dead:
+		tween.chain().tween_callback(_shadow_dead.show)
 	return tween
 
 

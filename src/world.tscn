@@ -10,16 +10,28 @@
 [ext_resource type="Texture2D" uid="uid://bdq1gp6gj44s7" path="res://assets/faces/face5.png" id="6_eemcn"]
 [ext_resource type="AudioStream" uid="uid://0uolxp2qc8qd" path="res://assets/sfx/freesound_community-street-distant-tram-noise-28842.mp3" id="7_8kjpi"]
 [ext_resource type="Texture2D" uid="uid://c63kanxt4ith8" path="res://assets/faces/face9.png" id="7_njovb"]
-[ext_resource type="Texture2D" uid="uid://datvf2hswwwfn" path="res://assets/environment/palac-jalta.png" id="8_8kjpi"]
 [ext_resource type="Script" uid="uid://nsybtej0atxt" path="res://src/world.gd" id="8_world"]
-[ext_resource type="PackedScene" path="res://src/ui/assassin_list_ui.tscn" id="9_listui"]
+[ext_resource type="PackedScene" uid="uid://cab0yvcvthnhc" path="res://src/ui/assassin_list_ui.tscn" id="9_listui"]
+[ext_resource type="Texture2D" uid="uid://b4h4bfujltvf" path="res://assets/bg test.jpg" id="9_yyjdi"]
 [ext_resource type="PackedScene" path="res://src/ui/game_hud.tscn" id="10_hud"]
 [ext_resource type="Script" uid="uid://cc1emyuveghto" path="res://src/world/level_zone.gd" id="11_zone"]
 [ext_resource type="Script" uid="uid://bvrl8vu1qkm70" path="res://src/world/off_screen_director.gd" id="12_dir"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
-background_color = Color(0.29167297, 0.3917655, 0.5279723, 1)
+background_color = Color(0.37371594, 0.44270048, 0.6673007, 1)
+tonemap_mode = 2
+fog_mode = 1
+fog_light_color = Color(0.47415859, 0.42998925, 0.64092904, 1)
+fog_density = 0.1926
+fog_height = 2.0
+fog_height_density = -0.15
+fog_depth_begin = 16.0
+fog_depth_end = 45.0
+volumetric_fog_density = 0.01
+volumetric_fog_length = 20.0
+volumetric_fog_detail_spread = 2.4367583
+volumetric_fog_sky_affect = 0.473
 
 [sub_resource type="BoxMesh" id="BoxMesh_ground"]
 size = Vector3(96, 2, 57.13867)
@@ -71,6 +83,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, -0.5, 0)
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="Ground" unique_id=75568133]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -19.569336)
+visible = false
 mesh = SubResource("BoxMesh_ground")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Ground" unique_id=1247625870]
@@ -104,14 +117,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
 [node name="Environment" type="Node3D" parent="Levels/Level1" unique_id=904546934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40.209045)
 
-[node name="PalacJalta" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=665004512]
-transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, -0.94035393, 4.10371, -8.6779175)
-texture = ExtResource("8_8kjpi")
-
-[node name="Sprite3D3" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=120008947]
-transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, 5.659398, 4.10371, -8.6779175)
-modulate = Color(0.59129417, 0.6901881, 0.4837423, 1)
-texture = ExtResource("8_8kjpi")
+[node name="PalacJalta2" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
+transform = Transform3D(0.654857, 0, 0, 0, 0.74970937, 0, 0, 0, 1, -6.9893265, 5.423319, -5.924225)
+texture = ExtResource("9_yyjdi")
 
 [node name="Level2" type="Node3D" parent="Levels" unique_id=714084602 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")

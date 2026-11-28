@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://dxplvvx7wm2pb" path="res://assets/faces/face1.png" id="2_4phqr"]
 [ext_resource type="Script" uid="uid://bmonou5unw40" path="res://src/characters/character_appearance.gd" id="3_0axh6"]
 [ext_resource type="Texture2D" uid="uid://c6nb56yf7ot2n" path="res://assets/ears/ear1.png" id="5_4drbo"]
+[ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="6_0axh6"]
 
 [sub_resource type="Resource" id="Resource_4phqr"]
 script = ExtResource("3_0axh6")
@@ -174,3 +175,14 @@ mesh = SubResource("Mesh_brush_bristles")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.025)
 cast_shadow = 0
 mesh = SubResource("Mesh_grip_hand")
+
+[node name="ShadowStanding" type="Sprite3D" parent="." unique_id=1289505698]
+transform = Transform3D(0.1, 0, 0, 0, 0.04, 0, 0, 0, 1, 0, 0, -0.15301514)
+modulate = Color(1, 1, 1, 0.5411765)
+texture = ExtResource("6_0axh6")
+
+[node name="ShadowDead" type="Sprite3D" parent="." unique_id=1684313175]
+transform = Transform3D(0.0328322, -0.039457344, 0, 0.19728671, 0.0065664398, 0, 0, 0, 1, 0.47736263, 0.78624374, -0.15301514)
+visible = false
+modulate = Color(1, 1, 1, 0.5411765)
+texture = ExtResource("6_0axh6")
