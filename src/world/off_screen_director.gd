@@ -19,6 +19,7 @@ const DEATH_MARK_SCENE: PackedScene = preload("res://src/world/death_mark.tscn")
 @export var player_reserved_z: float = 2.4
 
 var active_level_id: int = -1
+var lane_system: LaneSystem = null
 
 var _levels: Array[LevelZone] = []
 var _pool: AppearancePool = null
@@ -52,7 +53,8 @@ func initialize(
 	pool: AppearancePool,
 	reserved_signatures: Dictionary,
 	spawn_parent: Node3D,
-	player_z: float
+	player_z: float,
+	p_lane_system: LaneSystem = null
 ) -> void:
 	_levels = levels
 	_levels.sort_custom(func(a: LevelZone, b: LevelZone) -> bool: return a.level_id < b.level_id)
@@ -60,6 +62,7 @@ func initialize(
 	_reserved_signatures = reserved_signatures
 	_spawn_parent = spawn_parent
 	player_reserved_z = player_z
+	lane_system = p_lane_system
 
 	_quest_npc_x_by_level.clear()
 	for zone in _levels:
@@ -123,6 +126,7 @@ func _despawn_active_level() -> void:
 		var npc := rec["node"] as NpcBase
 		if is_instance_valid(npc):
 			rec["x_pos"] = npc.global_position.x
+			rec["lane_id"] = npc.current_lane
 			rec["time_frozen"] = 0.0
 			npc.queue_free()
 		rec["node"] = null
@@ -156,9 +160,12 @@ func _spawn_quest_npc_for_zone(zone: LevelZone) -> void:
 	qnpc.level_max_x = zone.max_x - 1.0
 
 	var spawn_x: float = _quest_npc_x_by_level.get(zone.level_id, zone.quest_npc_start_x)
-	var lane_z := _allocate_z_lane()
+	var lane_idx := 2 if qnpc.role == QuestNpc.Role.PADRINO_PACATO else randi_range(0, LaneSystem.LANE_COUNT - 1)
+	var lane_z := _allocate_z_lane() if not lane_system else 0.0
 	_spawn_parent.add_child(qnpc)
 	qnpc.global_position = Vector3(spawn_x, zone.floor_y, lane_z)
+	if lane_system:
+		qnpc.set_lane_system(lane_system, lane_idx)
 	qnpc.quest_interacted.connect(_on_quest_npc_interacted)
 	_active_quest_npc = qnpc
 
@@ -178,9 +185,12 @@ func _spawn_assassins_for_zone(zone: LevelZone) -> void:
 		npc.can_flee_right = zone.level_id < _levels.size() - 1
 		npc.apply_character_data(data)
 
-		var lane_z := _allocate_z_lane()
+		var lane_idx: int = rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1))
+		var lane_z := _allocate_z_lane() if not lane_system else 0.0
 		npc.position = _spawn_parent.to_local(Vector3(rec["x_pos"], zone.floor_y, lane_z))
 		_spawn_parent.add_child(npc)
+		if lane_system:
+			npc.set_lane_system(lane_system, lane_idx)
 		npc.died.connect(_on_npc_died)
 		npc.fled_level.connect(_on_assassin_fled)
 		rec["node"] = npc
@@ -195,9 +205,12 @@ func _spawn_civilians_for_zone(zone: LevelZone) -> void:
 		civ.level_max_x = zone.max_x - 0.8
 		civ.appearance = CharacterGenerator.generate_civilian_appearance(_pool, _reserved_signatures)
 
-		var lane_z := _allocate_z_lane()
+		var lane_idx := i % LaneSystem.LANE_COUNT
+		var lane_z := _allocate_z_lane() if not lane_system else 0.0
 		civ.position = _spawn_parent.to_local(Vector3(zone.get_random_x(), zone.floor_y, lane_z))
 		_spawn_parent.add_child(civ)
+		if lane_system:
+			civ.set_lane_system(lane_system, lane_idx)
 		civ.died.connect(_on_npc_died)
 		_active_civilians.append(civ)
 
@@ -302,7 +315,8 @@ func spawn_death_mark(
 	world_pos: Vector3,
 	victim_name: String,
 	was_assassin: bool,
-	gender: CharacterAppearance.Gender = CharacterAppearance.Gender.MALE
+	gender: CharacterAppearance.Gender = CharacterAppearance.Gender.MALE,
+	lane_id: int = 0
 ) -> void:
 	if not _spawn_parent:
 		return
@@ -313,6 +327,7 @@ func spawn_death_mark(
 		"x_pos": world_pos.x,
 		"y_pos": floor_y,
 		"z_pos": world_pos.z,
+		"lane_id": lane_id,
 		"frame": randi_range(0, 5),
 		"victim_name": victim_name,
 		"was_assassin": was_assassin,
@@ -330,15 +345,20 @@ func _spawn_death_marks_for_zone(zone: LevelZone) -> void:
 
 func _instantiate_death_mark(record: Dictionary) -> void:
 	var mark := DEATH_MARK_SCENE.instantiate() as DeathMark
+	var lane_id: int = record.get("lane_id", 0)
 	mark.setup(
 		record["victim_name"],
 		record["was_assassin"],
 		record["frame"],
 		false,
-		record.get("gender", CharacterAppearance.Gender.MALE)
+		record.get("gender", CharacterAppearance.Gender.MALE),
+		lane_id
 	)
 	_spawn_parent.add_child(mark)
-	mark.global_position = Vector3(record["x_pos"], record["y_pos"], record["z_pos"])
+	var y_off := lane_system.get_lane_y_offset(lane_id) if lane_system else 0.0
+	var s := lane_system.get_lane_scale(lane_id) if lane_system else 1.0
+	mark.global_position = Vector3(record["x_pos"], float(record["y_pos"]) + y_off, record["z_pos"])
+	mark.scale = Vector3.ONE * s
 	_active_death_marks.append(mark)
 
 
@@ -357,7 +377,7 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		if npc.appearance
 		else CharacterAppearance.Gender.MALE
 	)
-	spawn_death_mark(npc.global_position, victim_name, npc.is_assassin, victim_gender)
+	spawn_death_mark(npc.global_position, victim_name, npc.is_assassin, victim_gender, npc.current_lane)
 	npc_died.emit(npc, killer)
 
 

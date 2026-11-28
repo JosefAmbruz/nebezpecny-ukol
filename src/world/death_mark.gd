@@ -11,6 +11,7 @@ signal inspected(mark: DeathMark)
 var victim_name: String = "Neznámý"
 var was_assassin: bool = false
 var victim_gender: CharacterAppearance.Gender = CharacterAppearance.Gender.MALE
+var current_lane: int = 0
 var frame_index: int = -1
 var is_inspected: bool = false
 
@@ -43,11 +44,13 @@ func setup(
 	p_was_assassin: bool,
 	p_frame_index: int = -1,
 	p_inspected: bool = false,
-	p_gender: CharacterAppearance.Gender = CharacterAppearance.Gender.MALE
+	p_gender: CharacterAppearance.Gender = CharacterAppearance.Gender.MALE,
+	p_lane: int = 0
 ) -> void:
 	victim_name = p_victim_name
 	was_assassin = p_was_assassin
 	victim_gender = p_gender
+	current_lane = p_lane
 	frame_index = p_frame_index
 	is_inspected = p_inspected
 	if is_node_ready():

@@ -38,6 +38,7 @@ const DEFENSE_TIME_SCALE := 0.18
 @onready var _player: Player = $Player
 @onready var _player_camera: Camera3D = $Player/Camera3D
 @onready var _director: OffScreenDirector = $OffScreenDirector
+@onready var _lane_system: LaneSystem = get_node_or_null("LaneSystem") as LaneSystem
 @onready var _active_npcs_container: Node3D = $ActiveNpcs
 @onready var _levels_root: Node3D = $Levels
 @onready var _assassin_list_ui: AssassinListUI = $AssassinListUI
@@ -79,6 +80,19 @@ func _ready() -> void:
 	if not _levels.is_empty():
 		_world_min_x = _levels[0].min_x + 0.6
 		_world_max_x = _levels[-1].max_x - 0.6
+
+	if not _lane_system:
+		_lane_system = LaneSystem.new()
+		_lane_system.name = "LaneSystem"
+		add_child(_lane_system)
+
+	for node in get_tree().get_nodes_in_group(&"safe_objects"):
+		var safe_obj := node as SafeObject
+		if safe_obj:
+			safe_obj.align_to_lane_system(_lane_system)
+
+	if _player:
+		_player.set_lane_system(_lane_system, 0)
 
 	if _player_camera:
 		_camera_base_offset = _player_camera.position
@@ -134,7 +148,8 @@ func _start_match() -> void:
 		appearance_pool,
 		reserved_signatures,
 		_active_npcs_container,
-		_player.global_position.z
+		_player.global_position.z,
+		_lane_system
 	)
 
 	var start_zone := _director.get_zone_for_x(_player.global_position.x)
@@ -352,7 +367,7 @@ func _update_camera_clamp(delta: float) -> void:
 	var pos := _player_camera.global_position
 	pos.x = lerpf(pos.x, target_world_x, weight)
 	pos.y = lerpf(pos.y, target_world_y, weight)
-	pos.z = _player.global_position.z + _camera_base_offset.z
+	pos.z = _camera_base_offset.z
 	_player_camera.global_position = pos
 
 
@@ -361,6 +376,8 @@ func _update_match_clock(delta: float) -> void:
 	var progress := clampf(_elapsed_time / maxf(1.0, match_duration_seconds), 0.0, 1.0)
 	if _game_hud:
 		_game_hud.set_clock_progress(progress)
+	if _assassin_list_ui:
+		_assassin_list_ui.set_clock_progress(progress)
 
 	if _elapsed_time >= match_duration_seconds:
 		_end_match("Čas vypršel (19:00)", "Tvoje konečné skóre: %d" % _score)
@@ -431,7 +448,7 @@ func _on_player_killed(attacker: Node3D, death_animation: Tween) -> void:
 		if _player and _player.visuals and _player.visuals.appearance
 		else CharacterAppearance.Gender.MALE
 	)
-	_director.spawn_death_mark(_player.global_position, "Ty", true, player_gender)
+	_director.spawn_death_mark(_player.global_position, "Ty", true, player_gender, _player.current_lane)
 
 	var killer_name := "neznámý assassin"
 	var killer_is_female := false

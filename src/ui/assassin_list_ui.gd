@@ -10,6 +10,7 @@ const ENTRY_SCENE: PackedScene = preload("res://src/ui/assassin_list_entry.tscn"
 @export var hidden_y_offset: float = 980.0
 
 @onready var _phone_root: Control = %PhoneRoot
+@onready var _clock_label: Label = %PhoneClockLabel
 @onready var _entries_container: Container = %EntriesContainer
 @onready var _count_label: Label = %CountLabel
 @onready var _hint_label: Label = %HintLabel
@@ -28,7 +29,18 @@ func _ready() -> void:
 	_open_offset_bottom = _phone_root.offset_bottom
 	_set_phone_y_shift(hidden_y_offset)
 	_phone_root.visible = false
+	set_clock_progress(0.0)
 	_update_count()
+
+
+func set_clock_progress(progress: float) -> void:
+	if not _clock_label:
+		return
+	var clamped := clampf(progress, 0.0, 1.0)
+	var total_minutes := int(floor(clamped * 60.0))
+	var hours := 18 + int(total_minutes / 60)
+	var minutes := total_minutes % 60
+	_clock_label.text = "%02d:%02d" % [hours, minutes]
 
 
 func set_input_locked(locked: bool) -> void:

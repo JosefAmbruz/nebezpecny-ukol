@@ -41,12 +41,22 @@ const DEFAULT_HAT_SCENE: PackedScene = preload("res://assets/hair/bowler_hat.tsc
 var _looking_right: bool = true
 var _wander_target_x: float = 0.0
 var _idle_timer: float = 0.0
+var current_lane: int = 1
+var lane_system: LaneSystem = null
+var _name_marker_base_y: float = 0.0
+var _balloon_bunch_base_y: float = 0.0
 
 
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 1 # Layer 1: WorldGeometry
 	add_to_group(&"quest_npcs")
+
+	var nm := get_node_or_null("NameMarker") as Node3D
+	if nm:
+		_name_marker_base_y = nm.position.y
+	if balloon_bunch:
+		_balloon_bunch_base_y = balloon_bunch.position.y
 
 	if interactable:
 		interactable.interaction_kind = InteractableNpc.InteractionKind.QUEST
@@ -60,6 +70,32 @@ func _ready() -> void:
 	_configure_by_role()
 	$NameMarker.text = display_name
 	_pick_new_wander_target()
+
+
+func _exit_tree() -> void:
+	if lane_system:
+		lane_system.release_slot(self)
+
+
+func set_lane_system(sys: LaneSystem, initial_lane: int) -> void:
+	lane_system = sys
+	current_lane = sys.clamp_lane(initial_lane) if sys else clampi(initial_lane, 0, LaneSystem.LANE_COUNT - 1)
+	if not sys:
+		return
+	global_position.z = sys.claim_slot(self, current_lane)
+	var s := sys.get_lane_scale(current_lane)
+	var y_off := sys.get_lane_y_offset(current_lane)
+	if visuals:
+		visuals.scale = Vector3.ONE * s
+		visuals.position.y = y_off
+	if interactable:
+		interactable.scale = Vector3.ONE * s
+		interactable.position.y = y_off
+	var nm := get_node_or_null("NameMarker") as Node3D
+	if nm:
+		nm.position.y = _name_marker_base_y * s + y_off
+	if balloon_bunch:
+		balloon_bunch.position.y = _balloon_bunch_base_y * s + y_off
 
 
 func _configure_by_role() -> void:

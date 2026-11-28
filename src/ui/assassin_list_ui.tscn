@@ -113,10 +113,11 @@ theme_override_constants/separation = 10
 [node name="Time" type="HBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer" unique_id=587248818]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/Time" unique_id=576012933]
+[node name="PhoneClockLabel" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/Time" unique_id=576012933]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 10
-text = "19:00"
+text = "18:00"
 
 [node name="HeaderRow" type="HBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer" unique_id=549570432]
 layout_mode = 2

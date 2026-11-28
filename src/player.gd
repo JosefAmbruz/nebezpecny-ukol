@@ -39,8 +39,14 @@ var has_balloon: bool = false:
 var has_battery: bool = false
 var is_alive: bool = true
 var movement_locked: bool = false
+var current_lane: int = 0
+var lane_system: LaneSystem = null
 
 var _balloon_instance: Node3D = null
+var _lane_tween: Tween = null
+var _name_marker: Node3D = null
+var _name_marker_base_y: float = 0.0
+var _pending_lane_target: InteractableNpc = null
 
 var _cursor_world_point: Vector3 = Vector3.ZERO
 var _looking_right: bool = true
@@ -71,7 +77,53 @@ func _ready() -> void:
 		safe_detector.area_entered.connect(_on_safe_area_entered)
 		safe_detector.area_exited.connect(_on_safe_area_exited)
 
+	_name_marker = get_node_or_null("NameMarker") as Node3D
+	if _name_marker:
+		_name_marker_base_y = _name_marker.position.y
+
 	_sync_balloon_visual()
+
+
+func set_lane_system(sys: LaneSystem, initial_lane: int = 0) -> void:
+	lane_system = sys
+	move_to_lane(initial_lane, true)
+
+
+func move_to_lane(target_lane: int, instant: bool = false) -> void:
+	if not lane_system:
+		current_lane = clampi(target_lane, 0, LaneSystem.LANE_COUNT - 1)
+		return
+	var clamped := lane_system.clamp_lane(target_lane)
+	if clamped == current_lane and not instant:
+		return
+	if _is_leaning:
+		_stop_leaning()
+	current_lane = clamped
+
+	var target_z := lane_system.claim_slot(self, clamped)
+	var target_scale := lane_system.get_lane_scale(clamped)
+	var target_y := lane_system.get_lane_y_offset(clamped)
+
+	if _lane_tween and _lane_tween.is_valid():
+		_lane_tween.kill()
+
+	if instant:
+		global_position.z = target_z
+		if visuals:
+			visuals.scale = Vector3.ONE * target_scale
+			visuals.position.y = target_y
+		if _name_marker:
+			_name_marker.position.y = _name_marker_base_y * target_scale + target_y
+		return
+
+	var dur := lane_system.transition_duration
+	_lane_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_lane_tween.tween_property(self, "global_position:z", target_z, dur)
+	if visuals:
+		_lane_tween.tween_property(visuals, "scale", Vector3.ONE * target_scale, dur)
+		_lane_tween.tween_property(visuals, "position:y", target_y, dur)
+	if _name_marker:
+		_lane_tween.tween_property(_name_marker, "position:y", _name_marker_base_y * target_scale + target_y, dur)
 
 
 func _sync_balloon_visual() -> void:
@@ -96,10 +148,22 @@ func _physics_process(delta: float) -> void:
 
 	_update_lean_timers(delta)
 	_handle_lean_input()
+	_handle_lane_input()
 	_handle_movement(delta)
 	_update_gaze_and_visuals()
 	_handle_interaction(delta)
 	_emit_safe_state_if_changed()
+
+
+func _handle_lane_input() -> void:
+	if movement_locked or is_instance_valid(_active_target):
+		return
+	if Input.is_action_just_pressed(&"move_up"):
+		_pending_lane_target = null
+		move_to_lane(current_lane + 1)
+	elif Input.is_action_just_pressed(&"move_down"):
+		_pending_lane_target = null
+		move_to_lane(current_lane - 1)
 
 
 func set_movement_locked(locked: bool) -> void:
@@ -247,17 +311,20 @@ func _handle_interaction(delta: float) -> void:
 	_set_interaction_hint(_get_interaction_hint(focus))
 
 	if Input.is_action_just_pressed(&"interact"):
-		var blocked_by_immunity := (
-			hovered != null
-			and hovered.interaction_kind == InteractableNpc.InteractionKind.ASSASSINATE
-			and _is_in_passive_immunity_zone()
-		)
-		if hovered and not blocked_by_immunity and _is_within_interact_range(hovered) and hovered.can_be_interacted_by(self):
-			_active_target = hovered
-			_interact_elapsed = 0.0
-			_caught_grace_elapsed = 0.0
-			interaction_started.emit(_active_target, _active_target.interaction_kind)
-			interaction_progress_changed.emit(0.0, _active_target.interaction_kind)
+		_pending_lane_target = null
+		if hovered and hovered.get_lane_index() != current_lane:
+			move_to_lane(hovered.get_lane_index())
+			_pending_lane_target = hovered
+		else:
+			_try_begin_interaction(hovered)
+
+	if is_instance_valid(_pending_lane_target):
+		if not Input.is_action_pressed(&"interact"):
+			_pending_lane_target = null
+		elif not (_lane_tween and _lane_tween.is_running()):
+			var pending := _pending_lane_target
+			_pending_lane_target = null
+			_try_begin_interaction(pending)
 
 	if not is_instance_valid(_active_target):
 		_cancel_interaction()
@@ -269,6 +336,7 @@ func _handle_interaction(delta: float) -> void:
 
 	if (
 		not is_instance_valid(_active_target)
+		or _active_target.get_lane_index() != current_lane
 		or not _is_within_interact_range(_active_target)
 		or not _active_target.can_be_interacted_by(self)
 		or (_active_target.interaction_kind == InteractableNpc.InteractionKind.ASSASSINATE and _is_in_passive_immunity_zone())
@@ -305,6 +373,23 @@ func _handle_interaction(delta: float) -> void:
 
 		completed_target.complete_interaction(self)
 		interaction_completed.emit(completed_target, completed_kind)
+
+
+func _try_begin_interaction(target: InteractableNpc) -> void:
+	if not is_instance_valid(target):
+		return
+	if target.get_lane_index() != current_lane:
+		return
+	var blocked_by_immunity := (
+		target.interaction_kind == InteractableNpc.InteractionKind.ASSASSINATE
+		and _is_in_passive_immunity_zone()
+	)
+	if not blocked_by_immunity and _is_within_interact_range(target) and target.can_be_interacted_by(self):
+		_active_target = target
+		_interact_elapsed = 0.0
+		_caught_grace_elapsed = 0.0
+		interaction_started.emit(_active_target, _active_target.interaction_kind)
+		interaction_progress_changed.emit(0.0, _active_target.interaction_kind)
 
 
 func _get_interaction_hint(target: InteractableNpc) -> InteractionHint:

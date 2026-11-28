@@ -70,8 +70,11 @@ var has_balloon: bool = false:
 		has_balloon = value
 		_sync_balloon_visual()
 var character_data: CharacterData = null
+var current_lane: int = 0
+var lane_system: LaneSystem = null
 
 var _balloon_instance: Node3D = null
+var _lane_tween: Tween = null
 @onready var _voice_player: AudioStreamPlayer3D = get_node_or_null("VoicePlayer") as AudioStreamPlayer3D
 
 var _looking_right: bool = true
@@ -121,6 +124,48 @@ func _ready() -> void:
 	_camera_glance_cooldown = randf_range(0.8, camera_glance_interval_range.y)
 	_vertical_look_timer = randf_range(0.5, vertical_look_interval_range.y)
 	_sync_balloon_visual()
+
+
+func set_lane_system(sys: LaneSystem, initial_lane: int) -> void:
+	lane_system = sys
+	move_to_lane(initial_lane, true)
+
+
+func move_to_lane(target_lane: int, instant: bool = false) -> void:
+	if not lane_system:
+		current_lane = clampi(target_lane, 0, LaneSystem.LANE_COUNT - 1)
+		return
+	var clamped := lane_system.clamp_lane(target_lane)
+	if clamped == current_lane and not instant:
+		return
+	current_lane = clamped
+
+	var target_z := lane_system.claim_slot(self, clamped)
+	var target_scale := lane_system.get_lane_scale(clamped)
+	var target_y := lane_system.get_lane_y_offset(clamped)
+
+	if _lane_tween and _lane_tween.is_valid():
+		_lane_tween.kill()
+
+	if instant:
+		global_position.z = target_z
+		if visuals:
+			visuals.scale = Vector3.ONE * target_scale
+			visuals.position.y = target_y
+		if interactable:
+			interactable.scale = Vector3.ONE * target_scale
+			interactable.position.y = target_y
+		return
+
+	var dur := lane_system.transition_duration
+	_lane_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_lane_tween.tween_property(self, "global_position:z", target_z, dur)
+	if visuals:
+		_lane_tween.tween_property(visuals, "scale", Vector3.ONE * target_scale, dur)
+		_lane_tween.tween_property(visuals, "position:y", target_y, dur)
+	if interactable:
+		_lane_tween.tween_property(interactable, "scale", Vector3.ONE * target_scale, dur)
+		_lane_tween.tween_property(interactable, "position:y", target_y, dur)
 
 
 func _sync_balloon_visual() -> void:
@@ -192,12 +237,16 @@ func _physics_process(delta: float) -> void:
 func _exit_tree() -> void:
 	if _is_leaning:
 		_exit_lean()
+	if lane_system:
+		lane_system.release_slot(self)
 
 
 #region Wander & Lean
 
 func _process_wander(delta: float) -> void:
 	if _target_safe_object and is_instance_valid(_target_safe_object):
+		if _target_safe_object.lane_index != current_lane:
+			move_to_lane(_target_safe_object.lane_index)
 		var dist_to_safe := _target_safe_object.global_position.x - global_position.x
 		if absf(dist_to_safe) <= 0.45:
 			if _target_safe_object.can_lean(self):
@@ -264,13 +313,18 @@ func _pick_new_wander_target() -> void:
 		direction = -1.0
 	_wander_target_x = clampf(x + direction * randf_range(2.5, 7.0), level_min_x, level_max_x)
 	_wander_speed_factor = randf_range(0.72, 1.15)
+	if lane_system and randf() < 0.35:
+		var step := -1 if randf() < 0.5 else 1
+		move_to_lane(current_lane + step)
 
 
 func _find_nearby_safe_object() -> SafeObject:
 	var candidates: Array[SafeObject] = []
 	for node in get_tree().get_nodes_in_group(&"safe_objects"):
 		var obj := node as SafeObject
-		if not obj or obj.is_passive_immunity or not obj.can_lean(self):
+		if not obj or obj.is_passive_immunity:
+			continue
+		if obj._occupants.size() >= obj.max_occupants and self not in obj._occupants:
 			continue
 		if absf(obj.global_position.x - global_position.x) <= 7.0:
 			candidates.append(obj)
@@ -338,6 +392,8 @@ func _process_stalk(delta: float) -> void:
 
 	var dist_x := _stalk_target.global_position.x - global_position.x
 	var abs_dist := absf(dist_x)
+	var target_lane_val: Variant = _stalk_target.get(&"current_lane")
+	var target_lane: int = int(target_lane_val) if target_lane_val != null else current_lane
 	_stalk_time_left -= delta
 	if _stalk_time_left <= 0.0 or abs_dist > detect_range * 1.6 or _target_is_safe(_stalk_target):
 		_abort_attack()
@@ -350,7 +406,10 @@ func _process_stalk(delta: float) -> void:
 			_move_horizontally(1.0 if _looking_right else -1.0, walk_speed * 0.55)
 		return
 
-	if abs_dist <= attack_range and not _is_in_passive_immunity_zone():
+	if target_lane != current_lane and abs_dist <= 4.0:
+		move_to_lane(target_lane)
+
+	if target_lane == current_lane and abs_dist <= attack_range and not _is_in_passive_immunity_zone():
 		velocity.x = 0.0
 		_looking_right = dist_x >= 0.0
 		_attack_elapsed = 0.0
@@ -379,7 +438,9 @@ func _process_attack(delta: float) -> void:
 		return
 
 	var dist_x := _stalk_target.global_position.x - global_position.x
-	if absf(dist_x) > attack_range * 1.15:
+	var target_lane_val: Variant = _stalk_target.get(&"current_lane")
+	var target_lane: int = int(target_lane_val) if target_lane_val != null else current_lane
+	if absf(dist_x) > attack_range * 1.15 or target_lane != current_lane:
 		if visuals:
 			visuals.cancel_attack_windup()
 		state = State.STALK

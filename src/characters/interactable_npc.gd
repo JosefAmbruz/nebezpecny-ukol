@@ -27,6 +27,12 @@ func get_character_root() -> Node3D:
 	return character_root if character_root else self
 
 
+func get_lane_index() -> int:
+	var root := get_character_root()
+	var lane: Variant = root.get(&"current_lane")
+	return int(lane) if lane != null else 0
+
+
 func can_be_interacted_by(actor: Node3D) -> bool:
 	var root := get_character_root()
 	if root.has_method(&"can_be_interacted_by"):
