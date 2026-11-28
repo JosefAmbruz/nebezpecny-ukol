@@ -11,6 +11,7 @@
 [ext_resource type="AudioStream" uid="uid://0uolxp2qc8qd" path="res://assets/sfx/freesound_community-street-distant-tram-noise-28842.mp3" id="7_8kjpi"]
 [ext_resource type="Texture2D" uid="uid://c63kanxt4ith8" path="res://assets/faces/face9.png" id="7_njovb"]
 [ext_resource type="Script" uid="uid://nsybtej0atxt" path="res://src/world.gd" id="8_world"]
+[ext_resource type="Texture2D" uid="uid://5tchf4ykr75s" path="res://assets/environment/dominikanske-namesti.png" id="8_8kjpi"]
 [ext_resource type="PackedScene" uid="uid://cab0yvcvthnhc" path="res://src/ui/assassin_list_ui.tscn" id="9_listui"]
 [ext_resource type="Texture2D" uid="uid://b4h4bfujltvf" path="res://assets/bg test.jpg" id="9_yyjdi"]
 [ext_resource type="PackedScene" path="res://src/ui/game_hud.tscn" id="10_hud"]
@@ -120,6 +121,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40.209045)
 [node name="PalacJalta2" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
 transform = Transform3D(0.654857, 0, 0, 0, 0.74970937, 0, 0, 0, 1, -6.9893265, 5.423319, -5.924225)
 texture = ExtResource("9_yyjdi")
+
+[node name="DominikanskeNamesti" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=665004512]
+transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, 2.6589594, 4.424451, -8.6779175)
+texture = ExtResource("8_8kjpi")
 
 [node name="Level2" type="Node3D" parent="Levels" unique_id=714084602 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")
