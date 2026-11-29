@@ -53,6 +53,8 @@ var _looking_right: bool = true
 
 var _overlapping_safe_objects: Array[SafeObject] = []
 var _current_lean_object: SafeObject = null
+var _prompted_lean_object: SafeObject = null
+var _lean_align_tween: Tween = null
 var _is_leaning: bool = false
 var _lean_time_left: float = 0.0
 var _lean_cooldown_left: float = 0.0
@@ -266,6 +268,12 @@ func _start_leaning(safe_obj: SafeObject) -> void:
 	_current_lean_object = safe_obj
 	_lean_time_left = safe_obj.max_lean_duration
 	safe_obj.register_occupant(self)
+	if _lean_align_tween and _lean_align_tween.is_valid():
+		_lean_align_tween.kill()
+	_lean_align_tween = create_tween()
+	_lean_align_tween.set_trans(Tween.TRANS_QUAD)
+	_lean_align_tween.set_ease(Tween.EASE_OUT)
+	_lean_align_tween.tween_property(self, "global_position:x", safe_obj.global_position.x, 0.18)
 	lean_state_changed.emit(true)
 
 
@@ -273,6 +281,8 @@ func _stop_leaning() -> void:
 	if not _is_leaning:
 		return
 	_is_leaning = false
+	if _lean_align_tween and _lean_align_tween.is_valid():
+		_lean_align_tween.kill()
 	if _current_lean_object:
 		_current_lean_object.unregister_occupant(self)
 		_current_lean_object = null
@@ -513,7 +523,14 @@ func _on_safe_area_exited(area: Area3D) -> void:
 
 func _emit_safe_state_if_changed() -> void:
 	var now_safe := is_safe_from_attack()
-	var now_can_lean := (not _is_leaning) and (_get_available_lean_object() != null)
+	var available_lean := null if _is_leaning or movement_locked else _get_available_lean_object()
+	if available_lean != _prompted_lean_object:
+		if is_instance_valid(_prompted_lean_object):
+			_prompted_lean_object.set_prompt_visible(false)
+		_prompted_lean_object = available_lean
+		if is_instance_valid(_prompted_lean_object):
+			_prompted_lean_object.set_prompt_visible(true)
+	var now_can_lean := available_lean != null
 	if now_safe != _last_reported_safe or now_can_lean != _last_reported_can_lean:
 		_last_reported_safe = now_safe
 		_last_reported_can_lean = now_can_lean

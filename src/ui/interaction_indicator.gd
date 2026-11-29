@@ -98,11 +98,9 @@ func _on_interaction_completed(_target: InteractableNpc, _kind: InteractableNpc.
 	_on_interaction_ended()
 
 
-func _on_safe_state_changed(is_safe: bool, can_lean: bool) -> void:
+func _on_safe_state_changed(is_safe: bool, _can_lean: bool) -> void:
 	if is_safe:
 		_status_label.text = "V bezpečí"
-	elif can_lean:
-		_status_label.text = "[E] Opřít se"
 	else:
 		_status_label.text = ""
 

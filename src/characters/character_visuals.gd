@@ -65,11 +65,18 @@ var _move_speed: float = 0.0
 var _walk_phase: float = 0.0
 var _walk_weight: float = 0.0
 var _walk_facing: float = 1.0
+var _is_leaning_pose: bool = false
+var _lean_weight: float = 0.0
+var _upper_arm_rest_z: Array[float] = []
+var _forearm_rest_z: Array[float] = []
 
 func _ready() -> void:
 	# Zajistí, že každá instance postavy má vlastní kopii materiálu hlavy
 	if head_mesh.material_override:
 		head_mesh.material_override = head_mesh.material_override.duplicate()
+	for i in range(2):
+		_upper_arm_rest_z.append(_upper_arms[i].position.z)
+		_forearm_rest_z.append(_forearms[i].position.z)
 	if _shadow_standing:
 		_shadow_standing.visible = true
 	if _shadow_dead:
@@ -85,6 +92,21 @@ func _process(delta: float) -> void:
 
 
 func _update_walk(delta: float) -> void:
+	var prev_lean := _lean_weight
+	var target_lean := 1.0 if (_is_leaning_pose and not (_attack_tween and _attack_tween.is_running())) else 0.0
+	_lean_weight = move_toward(_lean_weight, target_lean, delta * 8.5)
+
+	if _lean_weight > 0.0:
+		_walk_weight = move_toward(_walk_weight, 0.0, delta * WALK_BLEND_RATE)
+		_pose_lean(_lean_weight, 1.0 if _facing_right else -1.0)
+		return
+	elif prev_lean > 0.0:
+		head_pivot.position.x = 0.0
+		for i in range(2):
+			_upper_arms[i].position.z = _upper_arm_rest_z[i]
+			_forearms[i].position.z = _forearm_rest_z[i]
+		_pose_walk(0.0, 0.0, _walk_facing)
+
 	var speed := 0.0 if _attack_tween and _attack_tween.is_running() else _move_speed
 	var direction := 1.0 if _facing_right else -1.0
 	if speed == 0.0 and _walk_weight == 0.0:
@@ -95,6 +117,72 @@ func _update_walk(delta: float) -> void:
 	_walk_facing = move_toward(_walk_facing, direction, delta * 15.0)
 	_walk_phase = fposmod(_walk_phase + TAU * speed * delta / cycle_distance, TAU)
 	_pose_walk(_walk_phase, _walk_weight, _walk_facing)
+
+
+func _pose_lean(weight: float, facing: float) -> void:
+	var w := smoothstep(0.0, 1.0, weight)
+	_torso.position.y = _torso_rest_y - 0.03 * w
+	_torso.rotation.z = facing * 0.11 * w
+	head_pivot.position.y = _head_rest_y - 0.025 * w
+	head_pivot.position.x = -facing * 0.04 * w
+
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var is_propped := (i == 0) if facing > 0.0 else (i == 1)
+
+		var stand_hip := Vector2(side * 0.09, 0.33)
+		var stand_ankle := Vector2(side * 0.13, 0.025)
+		var stand_knee := stand_hip.lerp(stand_ankle, 0.5)
+
+		var lean_hip := Vector2(side * 0.075, 0.305)
+		var lean_knee: Vector2
+		var lean_ankle: Vector2
+		var lean_shoe_rot: float
+
+		if is_propped:
+			# Jedna noha pokrčená a opřená chodidlem dozadu o objekt
+			lean_knee = Vector2(side * 0.06 + facing * 0.16, 0.245)
+			lean_ankle = Vector2(side * 0.17 - facing * 0.04, 0.165)
+			lean_shoe_rot = facing * 0.35
+		else:
+			# Stojná noha pevně opřená na zemi
+			lean_ankle = Vector2(side * 0.135 + facing * 0.055, 0.025)
+			lean_knee = lean_hip.lerp(lean_ankle, 0.5) + Vector2(facing * 0.015, 0.0)
+			lean_shoe_rot = -PI * 0.5
+
+		var hip := stand_hip.lerp(lean_hip, w)
+		var knee := stand_knee.lerp(lean_knee, w)
+		var ankle := stand_ankle.lerp(lean_ankle, w)
+		_pose_segment(_thighs[i], hip, knee)
+		_pose_segment(_shins[i], knee, ankle)
+
+		var shoe := _feet[i]
+		shoe.position.x = ankle.x
+		shoe.position.y = ankle.y
+		shoe.rotation.z = lerpf(-PI * 0.5, lean_shoe_rot, w)
+
+		if _toothbrush.visible:
+			continue
+
+		# Překřížené ruce přes hrudník před trupem
+		var stand_shoulder := Vector2(side * 0.13, 0.68)
+		var stand_hand := Vector2(side * 0.28, 0.34)
+		var stand_elbow := stand_shoulder.lerp(stand_hand, 0.53) + Vector2(side * 0.025, -0.015)
+
+		var arm_y_offset := 0.015 if i == 0 else -0.015
+		var lean_shoulder := Vector2(side * 0.125, 0.645)
+		var lean_elbow := Vector2(side * 0.215, 0.455 + arm_y_offset)
+		var lean_hand := Vector2(-side * 0.12, 0.495 + arm_y_offset)
+
+		var shoulder := stand_shoulder.lerp(lean_shoulder, w)
+		var elbow := stand_elbow.lerp(lean_elbow, w)
+		var hand := stand_hand.lerp(lean_hand, w)
+
+		var target_arm_z := 0.03 if i == 0 else 0.05
+		_upper_arms[i].position.z = lerpf(_upper_arm_rest_z[i], target_arm_z, w)
+		_forearms[i].position.z = lerpf(_forearm_rest_z[i], target_arm_z, w)
+		_pose_segment(_upper_arms[i], shoulder, elbow)
+		_pose_segment(_forearms[i], elbow, hand)
 
 
 func _pose_walk(phase: float, weight: float, facing: float) -> void:
@@ -248,6 +336,7 @@ func get_balloon_anchor() -> Marker3D:
 
 func play_state(anim_name: StringName, speed: float = 0.0) -> void:
 	_move_speed = absf(speed)
+	_is_leaning_pose = (anim_name == &"lean")
 	if not anim_player or not anim_player.has_animation(anim_name):
 		return
 	if anim_player.current_animation != anim_name:

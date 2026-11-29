@@ -64,6 +64,11 @@ const STALK_TIME_LIMIT := 8.0
 @export var balloon_detect_range_multiplier: float = 1.8
 @export var post_abort_cooldown: float = 4.0
 
+@export_group("Death")
+## Po kolika sekundách zmizí tělo mrtvoly (kříž s interakcí zůstává na místě).
+@export var corpse_lifetime: float = 5.0
+@export var corpse_despawn_duration: float = 0.45
+
 var state: State = State.WANDER
 var has_balloon: bool = false:
 	set(value):
@@ -94,6 +99,7 @@ var _vertical_look_timer: float = 0.0
 var _vertical_look_offset: float = 0.0
 
 var _target_safe_object: SafeObject = null
+var _lean_align_tween: Tween = null
 var _overlapping_immunity_zones: Array[SafeObject] = []
 var _is_leaning: bool = false
 var _lean_timer: float = 0.0
@@ -387,6 +393,12 @@ func _enter_lean(safe_obj: SafeObject) -> void:
 	_is_leaning = true
 	velocity.x = 0.0
 	safe_obj.register_occupant(self)
+	if _lean_align_tween and _lean_align_tween.is_valid():
+		_lean_align_tween.kill()
+	_lean_align_tween = create_tween()
+	_lean_align_tween.set_trans(Tween.TRANS_QUAD)
+	_lean_align_tween.set_ease(Tween.EASE_OUT)
+	_lean_align_tween.tween_property(self, "global_position:x", safe_obj.global_position.x, 0.18)
 	_lean_timer = randf_range(lean_duration_range.x, lean_duration_range.y)
 	_reset_glance_timer()
 
@@ -403,6 +415,8 @@ func _process_lean(delta: float) -> void:
 
 func _exit_lean() -> void:
 	_is_leaning = false
+	if _lean_align_tween and _lean_align_tween.is_valid():
+		_lean_align_tween.kill()
 	if _target_safe_object and is_instance_valid(_target_safe_object):
 		_target_safe_object.unregister_occupant(self)
 	_target_safe_object = null
@@ -709,6 +723,20 @@ func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKi
 		_startle_nearby_civilians()
 		if not is_assassin and actor and actor.is_in_group(&"player"):
 			_alert_nearby_assassins(actor)
+		_schedule_corpse_despawn()
+
+
+func _schedule_corpse_despawn() -> void:
+	if corpse_lifetime < 0.0:
+		return
+	var tween := create_tween()
+	if corpse_lifetime > 0.0:
+		tween.tween_interval(corpse_lifetime)
+	if visuals and corpse_despawn_duration > 0.0:
+		tween.set_trans(Tween.TRANS_BACK)
+		tween.set_ease(Tween.EASE_IN)
+		tween.tween_property(visuals, "scale", Vector3.ZERO, corpse_despawn_duration)
+	tween.tween_callback(queue_free)
 
 
 func _startle_nearby_civilians() -> void:

@@ -11,7 +11,7 @@ extends Area3D
 ## Jak dlouho se může hráč o objekt opírat (v sekundách). 0 = bez omezení.
 @export var max_lean_duration: float = 4.0
 ## Kolik postav se může o objekt opírat najednou (využijí i NPC).
-@export var max_occupants: int = 2
+@export var max_occupants: int = 1
 
 var _occupants: Array[Node3D] = []
 var _base_y: float = 0.0
@@ -91,6 +91,12 @@ func _sync_zone_visual() -> void:
 	sprite.scale = Vector3(box.size.x / tex_size.x, box.size.y / tex_size.y, 1.0)
 
 
+func set_prompt_visible(show_prompt: bool) -> void:
+	var prompt := get_node_or_null("LeanPrompt") as Node3D
+	if prompt:
+		prompt.visible = show_prompt and not is_passive_immunity
+
+
 func align_to_lane_system(lane_system: LaneSystem) -> void:
 	if is_passive_immunity or not lane_system:
 		return
@@ -105,7 +111,10 @@ func align_to_lane_system(lane_system: LaneSystem) -> void:
 	position.y = _base_y + y_off
 	for child in get_children():
 		if child is Node3D and not (child is CollisionShape3D):
-			child.position.z = target_z
+			if child.name == &"LeanPrompt":
+				child.position.z = target_z + 0.35
+			else:
+				child.position.z = target_z
 			child.scale = Vector3(s, s, 1.0)
 
 
