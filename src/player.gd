@@ -62,6 +62,7 @@ var _last_reported_safe: bool = false
 var _last_reported_can_lean: bool = false
 
 var _active_target: InteractableNpc = null
+var _hovered_glow_target: InteractableNpc = null
 var _interaction_hint: InteractionHint = InteractionHint.NONE
 var _interact_elapsed: float = 0.0
 var _caught_grace_elapsed: float = 0.0
@@ -325,11 +326,13 @@ func is_looking_at(target: Node3D) -> bool:
 func _handle_interaction(delta: float) -> void:
 	if _is_leaning or movement_locked:
 		_cancel_interaction()
+		_set_hovered_glow_target(null)
 		_set_interaction_hint(InteractionHint.NONE)
 		return
 
 	var hovered := _pick_npc_under_cursor()
 	var focus := _active_target if is_instance_valid(_active_target) else hovered
+	_set_hovered_glow_target(focus)
 	_set_interaction_hint(_get_interaction_hint(focus))
 
 	if Input.is_action_just_pressed(&"interact"):
@@ -424,6 +427,28 @@ func _set_quest_npc_name_visible(target: InteractableNpc, show_name: bool) -> vo
 	var root := target.get_character_root()
 	if root is QuestNpc:
 		(root as QuestNpc).set_name_visible(show_name)
+
+
+func _set_hovered_glow_target(target: InteractableNpc) -> void:
+	var prev_valid := is_instance_valid(_hovered_glow_target)
+	if prev_valid and target == _hovered_glow_target:
+		return
+	if prev_valid:
+		_apply_npc_hover_glow(_hovered_glow_target, false)
+	_hovered_glow_target = target if is_instance_valid(target) else null
+	if _hovered_glow_target:
+		_apply_npc_hover_glow(_hovered_glow_target, true)
+
+
+func _apply_npc_hover_glow(target: Variant, enabled: bool) -> void:
+	if not is_instance_valid(target) or not (target is InteractableNpc):
+		return
+	var root := (target as InteractableNpc).get_character_root()
+	if not is_instance_valid(root):
+		return
+	var target_visuals := root.get(&"visuals") as CharacterVisuals
+	if target_visuals:
+		target_visuals.set_hover_glow(enabled)
 
 
 func _get_interaction_hint(target: InteractableNpc) -> InteractionHint:

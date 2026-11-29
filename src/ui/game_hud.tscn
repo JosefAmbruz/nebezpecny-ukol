@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://tucelqu0n128" path="res://assets/misc/baloon.png" id="2_baloon"]
 [ext_resource type="Texture2D" uid="uid://dydk14yjt23r2" path="res://assets/misc/aaa_batery.png" id="3_battery"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="4_theme"]
+[ext_resource type="Script" path="res://src/ui/location_map_bar.gd" id="5_map_bar"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defense_track"]
 bg_color = Color(0.25, 0.28, 0.3, 1)
@@ -112,6 +113,34 @@ layout_mode = 2
 texture = ExtResource("3_battery")
 expand_mode = 1
 stretch_mode = 5
+
+[node name="LocationMapContainer" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220.0
+offset_top = 18.0
+offset_right = 220.0
+offset_bottom = 96.0
+grow_horizontal = 2
+mouse_filter = 2
+theme = ExtResource("4_theme")
+theme_override_constants/separation = 4
+
+[node name="LocationMapBar" type="Control" parent="LocationMapContainer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 44)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("5_map_bar")
+
+[node name="LocationNameLabel" type="Label" parent="LocationMapContainer"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Start"
+horizontal_alignment = 1
 
 [node name="DefensePanel" type="PanelContainer" parent="." unique_id=1102210618]
 unique_name_in_owner = true

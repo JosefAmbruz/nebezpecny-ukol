@@ -52,6 +52,7 @@ const WALK_FOOT_POSES := [
 @onready var _feet: Array[MeshInstance3D] = [$BodyRig/BackFoot, $BodyRig/FrontFoot]
 @onready var _shadow_standing: Sprite3D = get_node_or_null("ShadowStanding") as Sprite3D
 @onready var _shadow_dead: Sprite3D = get_node_or_null("ShadowDead") as Sprite3D
+@onready var _hover_glow: Sprite3D = get_node_or_null("HoverGlow") as Sprite3D
 
 var _target_yaw: float = 0.0
 var _target_pitch: float = 0.0
@@ -334,6 +335,11 @@ func set_facing_right(right: bool) -> void:
 func get_balloon_anchor() -> Marker3D:
 	return balloon_anchor
 
+
+func set_hover_glow(enabled: bool) -> void:
+	if _hover_glow:
+		_hover_glow.visible = enabled
+
 func play_state(anim_name: StringName, speed: float = 0.0) -> void:
 	_move_speed = absf(speed)
 	_is_leaning_pose = (anim_name == &"lean")
@@ -466,6 +472,7 @@ func play_death(attacker: Node3D) -> Tween:
 	if _attack_tween:
 		_attack_tween.kill()
 	_clear_attack_pose()
+	set_hover_glow(false)
 	anim_player.stop()
 	head_pivot.rotation = Vector3.ZERO
 	_pose_walk(0.0, 0.0, _walk_facing)

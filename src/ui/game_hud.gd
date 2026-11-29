@@ -14,6 +14,9 @@ const BATTERY_ICON: Texture2D = preload("res://assets/misc/aaa_batery.png")
 @onready var _balloon_icon: TextureRect = %BalloonIcon
 @onready var _battery_icon: TextureRect = %BatteryIcon
 @onready var _toothbrush_container: HBoxContainer = %ToothbrushContainer
+@onready var _location_map_container: Control = %LocationMapContainer
+@onready var _location_map_bar: LocationMapBar = %LocationMapBar
+@onready var _location_name_label: Label = %LocationNameLabel
 @onready var _end_game_panel: Control = %EndGamePanel
 @onready var _end_title_label: Label = %EndTitleLabel
 @onready var _end_summary_label: Label = %EndSummaryLabel
@@ -60,8 +63,19 @@ func set_score(_score: int) -> void:
 	pass
 
 
-func set_level(_level_name: String, _level_id: int) -> void:
-	pass
+func configure_location_map(interval_count: int) -> void:
+	if _location_map_bar:
+		_location_map_bar.interval_count = maxi(1, interval_count)
+
+
+func set_player_map_progress(progress: float) -> void:
+	if _location_map_bar:
+		_location_map_bar.player_progress = clampf(progress, 0.0, 1.0)
+
+
+func set_level(level_name: String, _level_id: int) -> void:
+	if _location_name_label:
+		_location_name_label.text = level_name
 
 
 func enable_restart() -> void:
@@ -108,6 +122,8 @@ func show_defense_prompt() -> void:
 	%DefenseLabel.text = "[F] Odraz útok"
 	set_defense_progress(1.0)
 	$TopLeftPanel.hide()
+	if _location_map_container:
+		_location_map_container.hide()
 	%DefenseTime.show()
 	%DefensePanel.show()
 
@@ -125,7 +141,11 @@ func finish_defense_prompt(defended: bool) -> void:
 	$TopLeftPanel.show()
 	_defense_feedback = create_tween()
 	_defense_feedback.tween_interval(0.75)
-	_defense_feedback.tween_callback(%DefensePanel.hide)
+	_defense_feedback.tween_callback(func() -> void:
+		%DefensePanel.hide()
+		if _location_map_container and not _end_game_panel.visible:
+			_location_map_container.show()
+	)
 
 
 func show_end_screen(title: String, summary: String, leaderboard: String) -> void:
@@ -134,6 +154,8 @@ func show_end_screen(title: String, summary: String, leaderboard: String) -> voi
 	%LeaderboardRows.text = leaderboard
 	%DefensePanel.hide()
 	$TopLeftPanel.hide()
+	if _location_map_container:
+		_location_map_container.hide()
 	_end_game_panel.show()
 	%PlayAgain.grab_focus()
 

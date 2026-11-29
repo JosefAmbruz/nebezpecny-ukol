@@ -119,6 +119,7 @@ func align_to_lane_system(lane_system: LaneSystem) -> void:
 
 
 func can_lean(actor: Node3D) -> bool:
+	_prune_invalid_occupants()
 	if is_passive_immunity:
 		return false
 	if actor and actor.get(&"current_lane") != null and int(actor.get(&"current_lane")) != lane_index:
@@ -129,9 +130,17 @@ func can_lean(actor: Node3D) -> bool:
 
 
 func register_occupant(actor: Node3D) -> void:
+	_prune_invalid_occupants()
 	if actor not in _occupants:
 		_occupants.append(actor)
 
 
 func unregister_occupant(actor: Node3D) -> void:
 	_occupants.erase(actor)
+	_prune_invalid_occupants()
+
+
+func _prune_invalid_occupants() -> void:
+	for i in range(_occupants.size() - 1, -1, -1):
+		if not is_instance_valid(_occupants[i]):
+			_occupants.remove_at(i)

@@ -150,6 +150,7 @@ func _start_match() -> void:
 
 	if _game_hud:
 		_game_hud.set_toothbrushes(max_toothbrushes, _broken_toothbrushes)
+		_game_hud.configure_location_map(_levels.size())
 
 	_director.initialize(
 		_levels,
@@ -164,6 +165,7 @@ func _start_match() -> void:
 	var start_zone := _director.get_zone_for_x(_player.global_position.x)
 	if start_zone:
 		_director.activate_level(start_zone.level_id)
+	_update_hud_location_map()
 
 	if background_music and (not _active_zone or not _active_zone.music_override):
 		AudioManager.play_music(background_music)
@@ -216,6 +218,7 @@ func _physics_process(delta: float) -> void:
 	if zone and zone.level_id != _director.active_level_id:
 		_director.activate_level(zone.level_id)
 
+	_update_hud_location_map()
 	_update_camera_clamp(delta)
 
 
@@ -433,6 +436,22 @@ func _update_match_clock(delta: float) -> void:
 
 	if _elapsed_time >= match_duration_seconds:
 		_end_match("Čas vypršel (19:00)", "Tvoje konečné skóre: %d" % _score)
+
+
+func _update_hud_location_map() -> void:
+	if not _game_hud or not _player or _levels.is_empty():
+		return
+	var zone_index := _levels.find(_active_zone)
+	if zone_index < 0:
+		var fallback_zone := _director.get_zone_for_x(_player.global_position.x)
+		zone_index = _levels.find(fallback_zone)
+	if zone_index < 0:
+		zone_index = 0
+	var zone := _levels[zone_index]
+	var zone_width := maxf(0.001, zone.max_x - zone.min_x)
+	var local_t := clampf((_player.global_position.x - zone.min_x) / zone_width, 0.0, 1.0)
+	var total_progress := (float(zone_index) + local_t) / float(_levels.size())
+	_game_hud.set_player_map_progress(total_progress)
 
 
 func _on_level_activated(zone: LevelZone) -> void:
