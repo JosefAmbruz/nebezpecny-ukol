@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://dujxkg6q8c5eu" path="res://src/ui/interaction_indicator.tscn" id="2_uiind"]
 [ext_resource type="AudioStream" uid="uid://bipmiq4rdnp8n" path="res://assets/music/main_theme.ogg" id="2_yyjdi"]
 [ext_resource type="Texture2D" uid="uid://bnt152wwk6mrb" path="res://assets/faces/face4.png" id="3_tnjnu"]
+[ext_resource type="Script" uid="uid://plnr5yxox8ss" path="res://src/world/lane_system.gd" id="3_yyjdi"]
 [ext_resource type="PackedScene" uid="uid://ctuvvi1xre6er" path="res://src/world/safe_object.tscn" id="4_safe"]
 [ext_resource type="Script" uid="uid://bmonou5unw40" path="res://src/characters/character_appearance.gd" id="5_app"]
 [ext_resource type="AudioStream" uid="uid://c0hk2b0gn2870" path="res://assets/dabing/pacato-dabing.wav" id="5_njovb"]
@@ -68,6 +69,11 @@ total_assassins = 16
 quest_assassins = 3
 background_music = ExtResource("2_yyjdi")
 
+[node name="LaneSystem" type="Node" parent="." unique_id=997997417]
+script = ExtResource("3_yyjdi")
+lane_character_z_starts = Array[float]([10.0, 2.0, -6.0])
+lane_safe_object_z = Array[float]([9.0, 1.0, -7.0])
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=540334264]
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 light_color = Color(1, 0.89, 0.74, 1)
@@ -104,7 +110,7 @@ quest_npc_appearance = SubResource("Resource_7vlx1")
 quest_npc_voice = ExtResource("5_njovb")
 
 [node name="LeftBound" type="Marker3D" parent="Levels/Level1" unique_id=1937204990]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.065002, 0.6, 0)
 
 [node name="RightBound" type="Marker3D" parent="Levels/Level1" unique_id=1261633226]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.6, 0)
