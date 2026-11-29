@@ -27,6 +27,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var assassinate_zoom_factor: float = 0.65
 @export var assassinate_focus_y_offset: float = 1.05
 @export var assassinate_zoom_return_duration: float = 0.32
+@export var assassinate_time_scale: float = 0.25
 
 @export_group("Audio (Hudba & SFX)")
 @export var background_music: AudioStream
@@ -243,7 +244,16 @@ func _input(event: InputEvent) -> void:
 
 
 func _exit_tree() -> void:
+	if _defense_deadline_ms != 0 or _is_assassinating:
+		Engine.time_scale = _normal_time_scale
+
+
+func _sync_time_scale() -> void:
 	if _defense_deadline_ms != 0:
+		Engine.time_scale = _normal_time_scale * DEFENSE_TIME_SCALE
+	elif _is_assassinating:
+		Engine.time_scale = _normal_time_scale * assassinate_time_scale
+	else:
 		Engine.time_scale = _normal_time_scale
 
 
@@ -254,8 +264,7 @@ func _start_defense(attacker: NpcBase) -> void:
 		return
 	_defense_attacker = attacker
 	_defense_deadline_ms = Time.get_ticks_msec() + DEFENSE_WINDOW_MS
-	_normal_time_scale = Engine.time_scale
-	Engine.time_scale *= DEFENSE_TIME_SCALE
+	_sync_time_scale()
 	_player.set_movement_locked(true)
 	_assassin_list_ui.hide()
 	$InteractionIndicator.hide()
@@ -276,7 +285,7 @@ func _finish_defense(defended: bool) -> void:
 	defended = defended or not attacker_active or _player.is_safe_from_attack()
 	_defense_attacker = null
 	_defense_deadline_ms = 0
-	Engine.time_scale = _normal_time_scale
+	_sync_time_scale()
 	_game_hud.finish_defense_prompt(defended)
 	if attacker_active:
 		attacker.set_physics_process(true)
@@ -339,6 +348,7 @@ func _on_player_interaction_started(target: InteractableNpc, kind: InteractableN
 	_assassinate_target = target.get_character_root() if target else null
 	if _player_camera:
 		_assassinate_start_cam_pos = _player_camera.global_position
+	_sync_time_scale()
 
 
 func _on_player_interaction_progress_changed(progress: float, kind: InteractableNpc.InteractionKind) -> void:
@@ -358,12 +368,13 @@ func _on_player_interaction_ended() -> void:
 	_is_assassinating = false
 	_assassinate_progress = 0.0
 	_assassinate_target = null
+	_sync_time_scale()
 
 	if not _player_camera or _is_list_open:
 		return
 	if _camera_zoom_tween and _camera_zoom_tween.is_valid():
 		_camera_zoom_tween.kill()
-	_camera_zoom_tween = create_tween()
+	_camera_zoom_tween = create_tween().set_ignore_time_scale(true)
 	_camera_zoom_tween.set_trans(Tween.TRANS_CUBIC)
 	_camera_zoom_tween.set_ease(Tween.EASE_OUT)
 	_camera_zoom_tween.tween_property(_player_camera, "size", _camera_base_size, assassinate_zoom_return_duration)

@@ -366,9 +366,11 @@ func _handle_interaction(delta: float) -> void:
 		_cancel_interaction()
 		return
 
+	var real_delta := delta / maxf(Engine.time_scale, 0.01)
+
 	# Kontrola, zda se cíl neotočil směrem k hráči
 	if _active_target.is_looking_at(self):
-		_caught_grace_elapsed += delta
+		_caught_grace_elapsed += real_delta
 		if _caught_grace_elapsed >= reaction_grace_time:
 			_active_target.notify_caught_attempt(self)
 			_cancel_interaction()
@@ -376,7 +378,7 @@ func _handle_interaction(delta: float) -> void:
 	else:
 		_caught_grace_elapsed = 0.0
 
-	_interact_elapsed += delta
+	_interact_elapsed += real_delta
 	var duration := maxf(0.05, _active_target.interaction_duration)
 	var progress := clampf(_interact_elapsed / duration, 0.0, 1.0)
 	if visuals and _active_target.interaction_kind == InteractableNpc.InteractionKind.ASSASSINATE:

@@ -159,6 +159,7 @@ collision_mask = 0
 monitoring = false
 script = ExtResource("14_safescript")
 is_passive_immunity = true
+max_occupants = 2
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Levels/Level1/StartSafeZone" unique_id=416170266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9716873, 1.4000001, 0)
@@ -171,6 +172,7 @@ texture = SubResource("GradientTexture2D_start_safe")
 
 [node name="SafeObjectL1" parent="Levels/Level1" unique_id=1366988348 instance=ExtResource("4_safe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
+max_occupants = 2
 
 [node name="Environment" type="Node3D" parent="Levels/Level1" unique_id=904546934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40.209045)
@@ -226,9 +228,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.6, 0)
 
 [node name="SafeObjectL2" parent="Levels/Level2" unique_id=977882420 instance=ExtResource("4_safe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -7.9822693)
+max_occupants = 2
 
 [node name="BoundaryL1L2" type="MeshInstance3D" parent="Levels/Level2" unique_id=1362403151]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2.3, -5.8)
+visible = false
 mesh = SubResource("BoxMesh_marker")
 
 [node name="Level3" type="Node3D" parent="Levels" unique_id=1021442553 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
@@ -254,9 +258,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0.6, 0)
 
 [node name="SafeObjectL3" parent="Levels/Level3" unique_id=1385146574 instance=ExtResource("4_safe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0.5, -6.8991547)
+max_occupants = 2
 
 [node name="BoundaryL2L3" type="MeshInstance3D" parent="Levels/Level3" unique_id=1392605300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 2.3, -5.8)
+visible = false
 mesh = SubResource("BoxMesh_marker")
 
 [node name="OffScreenDirector" type="Node" parent="." unique_id=495111566]
