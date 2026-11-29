@@ -7,13 +7,14 @@ const ENTRY_SCENE: PackedScene = preload("res://src/ui/assassin_list_entry.tscn"
 
 @export var slide_open_duration: float = 0.35
 @export var slide_close_duration: float = 0.25
-@export var hidden_y_offset: float = 980.0
+@export var peek_y_offset: float = 768.0
 
 @onready var _phone_root: Control = %PhoneRoot
 @onready var _clock_label: Label = %PhoneClockLabel
 @onready var _entries_container: Container = %EntriesContainer
 @onready var _count_label: Label = %CountLabel
-@onready var _hint_label: Label = %HintLabel
+@onready var _tab_prompt: Control = %TabPrompt
+@onready var _tab_prompt_label: Label = %TabPromptLabel
 
 var _entries_by_id: Dictionary = {}
 var _assassins: Array[CharacterData] = []
@@ -27,8 +28,9 @@ var _slide_tween: Tween = null
 func _ready() -> void:
 	_open_offset_top = _phone_root.offset_top
 	_open_offset_bottom = _phone_root.offset_bottom
-	_set_phone_y_shift(hidden_y_offset)
-	_phone_root.visible = false
+	_set_phone_y_shift(peek_y_offset)
+	_phone_root.visible = true
+	_update_prompt_text()
 	set_clock_progress(0.0)
 	_update_count()
 
@@ -45,8 +47,8 @@ func set_clock_progress(progress: float) -> void:
 
 func set_input_locked(locked: bool) -> void:
 	_input_locked = locked
-	if _hint_label:
-		_hint_label.visible = not locked
+	if _tab_prompt:
+		_tab_prompt.visible = not locked
 	if locked and _is_open:
 		_set_open(false, true)
 
@@ -67,22 +69,18 @@ func _set_open(open: bool, instant: bool) -> void:
 	if _is_open == open and not instant:
 		return
 	_is_open = open
-	_hint_label.text = "[Tab] Zavřít portréty" if open else "[Tab] Portréty assassinů"
+	_update_prompt_text()
 	list_visibility_changed.emit(open)
 
 	if _slide_tween and _slide_tween.is_valid():
 		_slide_tween.kill()
 
+	var target_shift := 0.0 if open else peek_y_offset
 	if instant:
-		_set_phone_y_shift(0.0 if open else hidden_y_offset)
-		_phone_root.visible = open
+		_set_phone_y_shift(target_shift)
 		return
 
 	var current_shift := _phone_root.offset_top - _open_offset_top
-	var target_shift := 0.0 if open else hidden_y_offset
-
-	if open:
-		_phone_root.visible = true
 
 	_slide_tween = create_tween()
 	_slide_tween.set_trans(Tween.TRANS_CUBIC)
@@ -93,8 +91,12 @@ func _set_open(open: bool, instant: bool) -> void:
 		target_shift,
 		slide_open_duration if open else slide_close_duration
 	)
-	if not open:
-		_slide_tween.tween_callback(func() -> void: _phone_root.visible = false)
+
+
+func _update_prompt_text() -> void:
+	if not _tab_prompt_label:
+		return
+	_tab_prompt_label.text = "▼ Zavřít" if _is_open else "▲ Telefon"
 
 
 func _set_phone_y_shift(shift_y: float) -> void:

@@ -7,7 +7,6 @@
 [ext_resource type="Script" uid="uid://plnr5yxox8ss" path="res://src/world/lane_system.gd" id="3_yyjdi"]
 [ext_resource type="PackedScene" uid="uid://ctuvvi1xre6er" path="res://src/world/safe_object.tscn" id="4_safe"]
 [ext_resource type="Script" uid="uid://bmonou5unw40" path="res://src/characters/character_appearance.gd" id="5_app"]
-[ext_resource type="AudioStream" uid="uid://c0hk2b0gn2870" path="res://assets/dabing/pacato-dabing.wav" id="5_njovb"]
 [ext_resource type="Texture2D" uid="uid://bdq1gp6gj44s7" path="res://assets/faces/face5.png" id="6_eemcn"]
 [ext_resource type="AudioStream" uid="uid://0uolxp2qc8qd" path="res://assets/sfx/freesound_community-street-distant-tram-noise-28842.mp3" id="7_8kjpi"]
 [ext_resource type="Texture2D" uid="uid://c63kanxt4ith8" path="res://assets/faces/face9.png" id="7_njovb"]
@@ -15,10 +14,11 @@
 [ext_resource type="Script" uid="uid://nsybtej0atxt" path="res://src/world.gd" id="8_world"]
 [ext_resource type="PackedScene" uid="uid://cab0yvcvthnhc" path="res://src/ui/assassin_list_ui.tscn" id="9_listui"]
 [ext_resource type="Texture2D" uid="uid://v18q7npuxbpc" path="res://assets/environment/brno_silhouette.png" id="9_vmuob"]
-[ext_resource type="PackedScene" path="res://src/ui/game_hud.tscn" id="10_hud"]
-[ext_resource type="PackedScene" path="res://src/ui/pause_menu.tscn" id="13_pause"]
+[ext_resource type="PackedScene" uid="uid://bbyw2sxaehrj7" path="res://src/ui/game_hud.tscn" id="10_hud"]
 [ext_resource type="Script" uid="uid://cc1emyuveghto" path="res://src/world/level_zone.gd" id="11_zone"]
 [ext_resource type="Script" uid="uid://bvrl8vu1qkm70" path="res://src/world/off_screen_director.gd" id="12_dir"]
+[ext_resource type="PackedScene" path="res://src/ui/pause_menu.tscn" id="13_pause"]
+[ext_resource type="Script" uid="uid://dgd2hwf7ky330" path="res://src/world/safe_object.gd" id="14_safescript"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -47,6 +47,39 @@ data = PackedVector3Array(-48, 1, 28.5693, 48, 1, 28.5693, -48, -1, 28.5693, 48,
 script = ExtResource("5_app")
 face_texture = ExtResource("3_tnjnu")
 metadata/_custom_type_script = "uid://bmonou5unw40"
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_start_safe"]
+size = Vector3(5.0566254, 2.8, 16)
+
+[sub_resource type="Gradient" id="Gradient_start_safe"]
+colors = PackedColorArray(0.55, 0.9, 1, 0.35, 0.55, 0.9, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_start_safe"]
+gradient = SubResource("Gradient_start_safe")
+fill_from = Vector2(0.5, 1)
+fill_to = Vector2(0.5, 0)
+
+[sub_resource type="Gradient" id="Gradient_00gdp"]
+offsets = PackedFloat32Array(0, 0.3097561, 0.5682927, 0.99268293)
+colors = PackedColorArray(0.20698756, 0.3792457, 0.4692831, 1, 0.1877809, 0.23370945, 0.3519529, 1, 0.17685601, 0.1509274, 0.28521463, 1, 0.07759424, 0.06272031, 0.14176914, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_kakee"]
+gradient = SubResource("Gradient_00gdp")
+width = 10000
+height = 500
+fill_from = Vector2(0, 1)
+fill_to = Vector2(0, 0)
+
+[sub_resource type="Gradient" id="Gradient_th6lv"]
+offsets = PackedFloat32Array(0, 0.19756098, 0.41463414, 0.7146341)
+colors = PackedColorArray(0.3372549, 0.3764706, 0.40784314, 1, 0.28913525, 0.30880764, 0.3710546, 1, 0.18831308, 0.16703764, 0.2939738, 1, 0.07759424, 0.06272031, 0.14176914, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_wgoqa"]
+gradient = SubResource("Gradient_th6lv")
+width = 10000
+height = 1000
+fill_from = Vector2(0, 1)
+fill_to = Vector2(0, 0)
 
 [sub_resource type="Resource" id="Resource_lsgvq"]
 script = ExtResource("5_app")
@@ -109,7 +142,6 @@ left_bound = NodePath("LeftBound")
 right_bound = NodePath("RightBound")
 quest_npc_spawn = NodePath("QuestNpcSpawn")
 quest_npc_appearance = SubResource("Resource_7vlx1")
-quest_npc_voice = ExtResource("5_njovb")
 
 [node name="LeftBound" type="Marker3D" parent="Levels/Level1" unique_id=1937204990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.065002, 0.6, 0)
@@ -120,6 +152,23 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0.6, 0)
 [node name="QuestNpcSpawn" type="Marker3D" parent="Levels/Level1" unique_id=2083790827]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.074249, 0.6, 0)
 
+[node name="StartSafeZone" type="Area3D" parent="Levels/Level1" unique_id=721593123]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.5063782, 0)
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("14_safescript")
+is_passive_immunity = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Levels/Level1/StartSafeZone" unique_id=416170266]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9716873, 1.4000001, 0)
+shape = SubResource("BoxShape3D_start_safe")
+
+[node name="ZoneVisual" type="Sprite3D" parent="Levels/Level1/StartSafeZone" unique_id=1663683467]
+transform = Transform3D(5.0566254, 0, 0, 0, 2.8, 0, 0, 0, 1, -1.9716873, 1.4000001, -2.5)
+pixel_size = 0.015625
+texture = SubResource("GradientTexture2D_start_safe")
+
 [node name="SafeObjectL1" parent="Levels/Level1" unique_id=1366988348 instance=ExtResource("4_safe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
 
@@ -127,15 +176,31 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40.209045)
 
 [node name="BrnoSilhouette" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.14393, 6.0607605, -15.002106)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.14393, 6.924246, -15.002106)
 modulate = Color(0.10897947, 0.09127403, 0.18250734, 1)
+texture = ExtResource("9_vmuob")
+region_enabled = true
+region_rect = Rect2(0, 0, 27498.523, 720)
+
+[node name="BrnoSilhouette2" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=1320520316]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.11621, 6.120083, -13.7500305)
+modulate = Color(0.082816996, 0.06637719, 0.1452226, 1)
 texture = ExtResource("9_vmuob")
 region_enabled = true
 region_rect = Rect2(0, 0, 27498.523, 720)
 
 [node name="DominikanskeNamesti" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=665004512]
 transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, 2.6589594, 4.424451, -8.6779175)
+visible = false
 texture = ExtResource("8_8kjpi")
+
+[node name="Sprite3D" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=1572118014]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 0.42622757, -4.684681)
+texture = SubResource("GradientTexture2D_kakee")
+
+[node name="Sprite3D2" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=1533430769]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 8.316469, -22.057423)
+texture = SubResource("GradientTexture2D_wgoqa")
 
 [node name="Level2" type="Node3D" parent="Levels" unique_id=714084602 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")
@@ -147,7 +212,6 @@ right_bound = NodePath("RightBound")
 quest_npc_spawn = NodePath("QuestNpcSpawn")
 quest_npc_role = 1
 quest_npc_appearance = SubResource("Resource_lsgvq")
-quest_npc_voice = ExtResource("5_njovb")
 ambient_stream = ExtResource("7_8kjpi")
 preview_color = Color(0.3, 0.65, 0.95, 1)
 
@@ -177,7 +241,6 @@ right_bound = NodePath("RightBound")
 quest_npc_spawn = NodePath("QuestNpcSpawn")
 quest_npc_role = 2
 quest_npc_appearance = SubResource("Resource_i1wtg")
-quest_npc_voice = ExtResource("5_njovb")
 preview_color = Color(0.95, 0.55, 0.25, 1)
 
 [node name="LeftBound" type="Marker3D" parent="Levels/Level3" unique_id=1714491107]
@@ -202,7 +265,7 @@ script = ExtResource("12_dir")
 [node name="ActiveNpcs" type="Node3D" parent="." unique_id=2008399917]
 
 [node name="Player" parent="." unique_id=1465987505 instance=ExtResource("1_tp5op")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.6, -0.7539153)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0.6, 0)
 
 [node name="InteractionIndicator" parent="." unique_id=168816524 node_paths=PackedStringArray("player") instance=ExtResource("2_uiind")]
 player = NodePath("../Player")
@@ -211,4 +274,4 @@ player = NodePath("../Player")
 
 [node name="GameHud" parent="." unique_id=1956841486 instance=ExtResource("10_hud")]
 
-[node name="PauseMenu" parent="." instance=ExtResource("13_pause")]
+[node name="PauseMenu" parent="." unique_id=523076524 instance=ExtResource("13_pause")]

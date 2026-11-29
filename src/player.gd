@@ -89,6 +89,12 @@ func set_lane_system(sys: LaneSystem, initial_lane: int = 0) -> void:
 	move_to_lane(initial_lane, true)
 
 
+func set_intro_marker_visible(marker_visible: bool) -> void:
+	var marker := get_node_or_null("%PlayerMarker") as Node3D
+	if marker:
+		marker.visible = marker_visible
+
+
 func move_to_lane(target_lane: int, instant: bool = false) -> void:
 	if not lane_system:
 		current_lane = clampi(target_lane, 0, LaneSystem.LANE_COUNT - 1)
@@ -370,6 +376,7 @@ func _handle_interaction(delta: float) -> void:
 	if _interact_elapsed >= duration:
 		var completed_target := _active_target
 		var completed_kind := completed_target.interaction_kind
+		_set_quest_npc_name_visible(completed_target, false)
 		_active_target = null
 		_interact_elapsed = 0.0
 		_caught_grace_elapsed = 0.0
@@ -394,8 +401,17 @@ func _try_begin_interaction(target: InteractableNpc) -> void:
 		_active_target = target
 		_interact_elapsed = 0.0
 		_caught_grace_elapsed = 0.0
+		_set_quest_npc_name_visible(_active_target, true)
 		interaction_started.emit(_active_target, _active_target.interaction_kind)
 		interaction_progress_changed.emit(0.0, _active_target.interaction_kind)
+
+
+func _set_quest_npc_name_visible(target: InteractableNpc, show_name: bool) -> void:
+	if not is_instance_valid(target):
+		return
+	var root := target.get_character_root()
+	if root is QuestNpc:
+		(root as QuestNpc).set_name_visible(show_name)
 
 
 func _get_interaction_hint(target: InteractableNpc) -> InteractionHint:
@@ -423,6 +439,7 @@ func _cancel_interaction() -> void:
 		visuals.cancel_attack_windup()
 	if not _active_target:
 		return
+	_set_quest_npc_name_visible(_active_target, false)
 	_active_target = null
 	_interact_elapsed = 0.0
 	_caught_grace_elapsed = 0.0
@@ -458,7 +475,6 @@ func on_killed_by_assassin(attacker: Node3D) -> void:
 	if not is_alive or is_safe_from_attack():
 		return
 	is_alive = false
-	$PlayerMarker.hide()
 	velocity = Vector3.ZERO
 	_cancel_interaction()
 	_stop_leaning()
@@ -481,12 +497,16 @@ func _on_safe_area_entered(area: Area3D) -> void:
 	var safe_obj := area as SafeObject
 	if safe_obj and safe_obj not in _overlapping_safe_objects:
 		_overlapping_safe_objects.append(safe_obj)
+		if safe_obj.is_passive_immunity:
+			safe_obj.set_player_inside(true)
 
 
 func _on_safe_area_exited(area: Area3D) -> void:
 	var safe_obj := area as SafeObject
 	if safe_obj:
 		_overlapping_safe_objects.erase(safe_obj)
+		if safe_obj.is_passive_immunity:
+			safe_obj.set_player_inside(false)
 		if safe_obj == _current_lean_object:
 			_stop_leaning()
 

@@ -1,185 +1,146 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bbyw2sxaehrj7"]
 
-[ext_resource type="Script" path="res://src/ui/game_hud.gd" id="1_hud"]
-[ext_resource type="Texture2D" path="res://assets/misc/baloon.png" id="2_baloon"]
-[ext_resource type="Texture2D" path="res://assets/misc/aaa_batery.png" id="3_battery"]
-
-[sub_resource type="InputEventKey" id="InputEventKey_restart"]
-keycode = 4194336
-
-[sub_resource type="Shortcut" id="Shortcut_restart"]
-events = [SubResource("InputEventKey_restart")]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_results"]
-bg_color = Color(0.075, 0.105, 0.13, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hud"]
-bg_color = Color(0.075, 0.105, 0.13, 0.94)
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defense_panel"]
-bg_color = Color(0.075, 0.105, 0.13, 0.98)
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
+[ext_resource type="Script" uid="uid://b5oq6lfx2csg7" path="res://src/ui/game_hud.gd" id="1_hud"]
+[ext_resource type="Texture2D" uid="uid://tucelqu0n128" path="res://assets/misc/baloon.png" id="2_baloon"]
+[ext_resource type="Texture2D" uid="uid://dydk14yjt23r2" path="res://assets/misc/aaa_batery.png" id="3_battery"]
+[ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="4_theme"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defense_track"]
-bg_color = Color(0.25, 0.28, 0.30, 1)
+bg_color = Color(0.25, 0.28, 0.3, 1)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defense_fill"]
 bg_color = Color(1, 0.86, 0.48, 1)
 
-[node name="GameHud" type="CanvasLayer"]
+[node name="GameHud" type="CanvasLayer" unique_id=1563591797]
 layer = 4
 script = ExtResource("1_hud")
 
-[node name="TopLeftPanel" type="PanelContainer" parent="."]
-anchors_preset = 0
-offset_left = 16.0
-offset_top = 12.0
-offset_right = 376.0
-offset_bottom = 116.0
+[node name="TopLeftPanel" type="PanelContainer" parent="." unique_id=788993076]
+offset_left = 20.0
+offset_top = 18.0
+offset_right = 476.0
+offset_bottom = 148.0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hud")
+theme = ExtResource("4_theme")
 
-[node name="MarginContainer" type="MarginContainer" parent="TopLeftPanel"]
+[node name="MarginContainer" type="MarginContainer" parent="TopLeftPanel" unique_id=1892792300]
 layout_mode = 2
-theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 14
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="TopLeftPanel/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="TopLeftPanel/MarginContainer" unique_id=694412499]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 8
 
-[node name="HeaderRow" type="HBoxContainer" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
+[node name="QuestRow" type="HBoxContainer" parent="TopLeftPanel/MarginContainer/VBoxContainer" unique_id=78630516]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
+alignment = 1
 
-[node name="ClockLabel" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer/HeaderRow"]
+[node name="QuestIcon" type="TextureRect" parent="TopLeftPanel/MarginContainer/VBoxContainer/QuestRow" unique_id=2007243867]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 100)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "18:00 / 19:00"
+size_flags_vertical = 4
+texture = ExtResource("2_baloon")
+expand_mode = 1
+stretch_mode = 5
 
-[node name="ScoreLabel" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer/HeaderRow"]
-unique_name_in_owner = true
+[node name="QuestTexts" type="VBoxContainer" parent="TopLeftPanel/MarginContainer/VBoxContainer/QuestRow" unique_id=755437966]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
-text = "Skóre: 0"
-horizontal_alignment = 2
+size_flags_vertical = 4
+theme_override_constants/separation = 6
 
-[node name="LevelLabel" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
+[node name="QuestLabel" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer/QuestRow/QuestTexts" unique_id=1511682926]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.81, 0.86, 0.85, 1)
-text = "Start"
-
-[node name="Divider" type="HSeparator" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
-layout_mode = 2
-
-[node name="QuestLabel" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
+theme_override_font_sizes/font_size = 19
 text = "Vyzvedni balónek u Madriny Metticulosy"
 autowrap_mode = 2
 
-[node name="QuestRoute" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
+[node name="DeadlineLabel" type="Label" parent="TopLeftPanel/MarginContainer/VBoxContainer/QuestRow/QuestTexts" unique_id=923901582]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.91, 1, 1)
-text = "Náměstí"
+theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
+theme_override_font_sizes/font_size = 15
+text = "Dokonči do 19:00"
 
-[node name="QuestItemsRow" type="HBoxContainer" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
+[node name="TopRightContainer" type="VBoxContainer" parent="." unique_id=346872190]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -460.0
+offset_top = 18.0
+offset_right = -24.0
+offset_bottom = 260.0
+grow_horizontal = 0
+mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="BalloonIcon" type="TextureRect" parent="TopLeftPanel/MarginContainer/VBoxContainer/QuestItemsRow"]
+[node name="ToothbrushContainer" type="HBoxContainer" parent="TopRightContainer" unique_id=1050402327]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+
+[node name="QuestItemsRow" type="HBoxContainer" parent="TopRightContainer" unique_id=704473846]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="BalloonIcon" type="TextureRect" parent="TopRightContainer/QuestItemsRow" unique_id=361396631]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(200, 200)
 layout_mode = 2
 texture = ExtResource("2_baloon")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="BatteryIcon" type="TextureRect" parent="TopLeftPanel/MarginContainer/VBoxContainer/QuestItemsRow"]
+[node name="BatteryIcon" type="TextureRect" parent="TopRightContainer/QuestItemsRow" unique_id=1790490709]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(56, 56)
+custom_minimum_size = Vector2(200, 200)
 layout_mode = 2
 texture = ExtResource("3_battery")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Restart" type="Button" parent="TopLeftPanel/MarginContainer/VBoxContainer"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 0
-focus_mode = 0
-disabled = true
-shortcut = SubResource("Shortcut_restart")
-text = "Restartovat kolo [F5]"
-
-[node name="ToothbrushContainer" type="HBoxContainer" parent="."]
-unique_name_in_owner = true
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -400.0
-offset_top = 56.0
-offset_right = -24.0
-offset_bottom = 148.0
-grow_horizontal = 0
-theme_override_constants/separation = 14
-alignment = 2
-
-[node name="DefensePanel" type="PanelContainer" parent="."]
-
+[node name="DefensePanel" type="PanelContainer" parent="." unique_id=1102210618]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -152.0
+offset_left = -190.0
 offset_top = 28.0
-offset_right = 152.0
-offset_bottom = 108.0
+offset_right = 190.0
+offset_bottom = 132.0
 grow_horizontal = 2
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_defense_panel")
+theme = ExtResource("4_theme")
 
-[node name="Content" type="VBoxContainer" parent="DefensePanel"]
+[node name="Content" type="VBoxContainer" parent="DefensePanel" unique_id=1997881003]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="DefenseLabel" type="Label" parent="DefensePanel/Content"]
+[node name="DefenseLabel" type="Label" parent="DefensePanel/Content" unique_id=94748845]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.91, 0.70, 1)
+theme_override_colors/font_color = Color(1, 0.91, 0.7, 1)
 theme_override_font_sizes/font_size = 27
 text = "[F] Odraz útok"
 horizontal_alignment = 1
 
-[node name="DefenseTime" type="ProgressBar" parent="DefensePanel/Content"]
+[node name="DefenseTime" type="ProgressBar" parent="DefensePanel/Content" unique_id=1576398936]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
@@ -191,18 +152,19 @@ step = 0.0
 value = 1.0
 show_percentage = false
 
-[node name="EndGamePanel" type="ColorRect" parent="."]
-process_mode = 2
+[node name="EndGamePanel" type="ColorRect" parent="." unique_id=1925233663]
 unique_name_in_owner = true
+process_mode = 2
 visible = false
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("4_theme")
 color = Color(0.025, 0.04, 0.055, 0.82)
 
-[node name="Center" type="CenterContainer" parent="EndGamePanel"]
+[node name="Center" type="CenterContainer" parent="EndGamePanel" unique_id=1617443897]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -210,62 +172,62 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Panel" type="PanelContainer" parent="EndGamePanel/Center"]
-custom_minimum_size = Vector2(440, 0)
+[node name="Panel" type="PanelContainer" parent="EndGamePanel/Center" unique_id=1464924814]
+custom_minimum_size = Vector2(480, 0)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_results")
 
-[node name="MarginContainer" type="MarginContainer" parent="EndGamePanel/Center/Panel"]
+[node name="MarginContainer" type="MarginContainer" parent="EndGamePanel/Center/Panel" unique_id=1684429088]
 layout_mode = 2
-theme_override_constants/margin_left = 32
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 32
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 0
+theme_override_constants/margin_top = 0
+theme_override_constants/margin_right = 0
+theme_override_constants/margin_bottom = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="EndGamePanel/Center/Panel/MarginContainer"]
+[node name="VBoxContainer" type="VBoxContainer" parent="EndGamePanel/Center/Panel/MarginContainer" unique_id=1089313447]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="EndTitleLabel" type="Label" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer"]
+[node name="EndTitleLabel" type="Label" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer" unique_id=743258807]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.94, 0.86, 1)
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 34
 text = "Konec hry"
 
-[node name="EndSummaryLabel" type="Label" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer"]
+[node name="EndSummaryLabel" type="Label" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer" unique_id=1972494317]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.73, 0.78, 0.75, 1)
+theme_override_font_sizes/font_size = 20
 text = "Skóre: 0"
 autowrap_mode = 2
 
-[node name="Leaderboard" type="VBoxContainer" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer"]
+[node name="Leaderboard" type="VBoxContainer" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer" unique_id=1419389938]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Divider" type="HSeparator" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/Leaderboard"]
+[node name="Divider" type="HSeparator" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/Leaderboard" unique_id=1334249784]
 layout_mode = 2
 
-[node name="Heading" type="Label" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/Leaderboard"]
+[node name="Heading" type="Label" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/Leaderboard" unique_id=2019952343]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.80, 0.39, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.95, 0.8, 0.39, 1)
+theme_override_font_sizes/font_size = 22
 text = "Pořadí podle skóre"
 
-[node name="LeaderboardRows" type="RichTextLabel" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/Leaderboard"]
+[node name="LeaderboardRows" type="RichTextLabel" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/Leaderboard" unique_id=1630481240]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 theme_override_constants/line_separation = 5
 
-[node name="PlayAgain" type="Button" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer"]
+[node name="PlayAgain" type="Button" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer" unique_id=740344975]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(150, 42)
+custom_minimum_size = Vector2(260, 68)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_override_font_sizes/font_size = 28
 text = "Hrát znovu"
 
-[connection signal="pressed" from="TopLeftPanel/MarginContainer/VBoxContainer/Restart" to="." method="_on_restart_pressed"]
 [connection signal="pressed" from="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/PlayAgain" to="." method="_on_restart_pressed"]

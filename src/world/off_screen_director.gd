@@ -69,14 +69,26 @@ func initialize(
 		_quest_npc_x_by_level[zone.level_id] = zone.quest_npc_start_x
 
 	_assassin_records.clear()
+	var quest_lineup_index := 0
 	for data in assassins:
 		var zone := _get_zone(data.current_level_id)
 		var start_x: float
+		var start_lane := randi_range(0, LaneSystem.LANE_COUNT - 1)
 		if data.can_do_quest and zone:
-			# K assassinů začíná na startu u Padrina Pacata
-			start_x = clampf(zone.quest_npc_start_x + randf_range(1.5, 5.5), zone.min_x + 1.5, zone.max_x - 1.5)
+			# K assassinů stojí na startu vedle hráče a Padrina Pacata na stejné vrstvě (lane 0) uvnitř safe zóny
+			start_x = clampf(
+				zone.quest_npc_start_x + 3.3 + float(quest_lineup_index) * 1.6,
+				zone.min_x + 1.5,
+				zone.max_x - 1.5
+			)
+			start_lane = 0
+			quest_lineup_index += 1
 		elif zone:
-			start_x = zone.get_random_x()
+			if zone.level_id == 0:
+				var right_min := minf(zone.quest_npc_start_x + 11.0, zone.max_x - 2.0)
+				start_x = randf_range(right_min, zone.max_x - 1.5)
+			else:
+				start_x = zone.get_random_x()
 		else:
 			start_x = 0.0
 
@@ -84,11 +96,30 @@ func initialize(
 			"data": data,
 			"level_id": data.current_level_id,
 			"x_pos": start_x,
+			"lane_id": start_lane,
 			"time_frozen": 0.0,
 			"node": null,
 		})
 
 	_tick_timer.start()
+
+
+func set_active_npcs_intro_frozen(frozen: bool) -> void:
+	for rec in _assassin_records:
+		var npc := rec["node"] as NpcBase
+		if is_instance_valid(npc):
+			npc.set_intro_frozen(frozen)
+	for civ in _active_civilians:
+		if is_instance_valid(civ):
+			civ.set_intro_frozen(frozen)
+
+
+func scatter_starting_quest_assassins() -> void:
+	for rec in _assassin_records:
+		var data := rec["data"] as CharacterData
+		var npc := rec["node"] as NpcBase
+		if data and data.can_do_quest and is_instance_valid(npc) and npc.state != NpcBase.State.DEAD:
+			npc.scatter_to_next_level()
 
 
 func activate_level(new_level_id: int) -> void:
@@ -166,7 +197,7 @@ func _spawn_quest_npc_for_zone(zone: LevelZone) -> void:
 	qnpc.level_max_x = zone.max_x - 1.0
 
 	var spawn_x: float = _quest_npc_x_by_level.get(zone.level_id, zone.quest_npc_start_x)
-	var lane_idx := 2 if qnpc.role == QuestNpc.Role.PADRINO_PACATO else randi_range(0, LaneSystem.LANE_COUNT - 1)
+	var lane_idx := 0 if qnpc.role == QuestNpc.Role.PADRINO_PACATO else randi_range(0, LaneSystem.LANE_COUNT - 1)
 	var lane_z := _allocate_z_lane() if not lane_system else 0.0
 	_spawn_parent.add_child(qnpc)
 	qnpc.global_position = Vector3(spawn_x, zone.floor_y, lane_z)
@@ -213,7 +244,11 @@ func _spawn_civilians_for_zone(zone: LevelZone) -> void:
 
 		var lane_idx := i % LaneSystem.LANE_COUNT
 		var lane_z := _allocate_z_lane() if not lane_system else 0.0
-		civ.position = _spawn_parent.to_local(Vector3(zone.get_random_x(), zone.floor_y, lane_z))
+		var spawn_x := zone.get_random_x()
+		if zone.level_id == 0:
+			var right_min := minf(zone.quest_npc_start_x + 11.0, zone.max_x - 2.0)
+			spawn_x = randf_range(right_min, zone.max_x - 1.5)
+		civ.position = _spawn_parent.to_local(Vector3(spawn_x, zone.floor_y, lane_z))
 		_spawn_parent.add_child(civ)
 		if lane_system:
 			civ.set_lane_system(lane_system, lane_idx)

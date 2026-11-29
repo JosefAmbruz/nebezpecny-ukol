@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://cdfeak11di3r6" path="res://src/ui/assassin_list_ui.gd" id="1_listui"]
 [ext_resource type="PackedScene" path="res://assets/mobile/phone_model.tscn" id="2_phone"]
+[ext_resource type="Texture2D" uid="uid://bf787vxtx60wf" path="res://assets/ui/keyboard_and_mouse/keyboard_tab.png" id="3_4d23f"]
+[ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="3_theme"]
 
 [sub_resource type="Environment" id="Environment_phone"]
 background_mode = 1
@@ -21,22 +23,6 @@ corner_radius_bottom_left = 8
 layer = 5
 script = ExtResource("1_listui")
 
-[node name="HintLabel" type="Label" parent="." unique_id=837152321]
-unique_name_in_owner = true
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -380.0
-offset_top = 16.0
-offset_right = -24.0
-offset_bottom = 50.0
-grow_horizontal = 0
-theme_override_colors/font_outline_color = Color(0.075, 0.105, 0.13, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 24
-text = "[Tab] Portréty assassinů"
-horizontal_alignment = 2
-
 [node name="PhoneRoot" type="Control" parent="." unique_id=1477151647]
 unique_name_in_owner = true
 layout_mode = 3
@@ -51,6 +37,51 @@ offset_right = -24.0
 offset_bottom = -16.0
 grow_horizontal = 0
 grow_vertical = 0
+theme = ExtResource("3_theme")
+
+[node name="TabPrompt" type="HBoxContainer" parent="PhoneRoot" unique_id=662425456]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -120.0
+offset_top = -54.0
+offset_right = 120.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="KeycapIcon" type="TextureRect" parent="PhoneRoot/TabPrompt" unique_id=1947675735]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_type_variation = &"StudioLogoPanel"
+texture = ExtResource("3_4d23f")
+
+[node name="KeyLabel" type="Label" parent="PhoneRoot/TabPrompt/KeycapIcon" unique_id=873427159]
+visible = false
+layout_mode = 0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 45.0
+offset_bottom = 35.0
+theme_override_colors/font_color = Color(0.96, 0.97, 0.98, 1)
+theme_override_font_sizes/font_size = 16
+text = "TAB"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TabPromptLabel" type="Label" parent="PhoneRoot/TabPrompt" unique_id=729724303]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 20
+text = "▲ Telefon"
+vertical_alignment = 1
 
 [node name="PhoneViewportContainer" type="SubViewportContainer" parent="PhoneRoot" unique_id=667689297]
 layout_mode = 1
@@ -117,6 +148,7 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 10
+theme_override_font_sizes/font_size = 18
 text = "18:00"
 
 [node name="HeaderRow" type="HBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer" unique_id=549570432]
@@ -126,20 +158,20 @@ layout_mode = 2
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
 text = "Seznam zaměstnanců společnosti"
 autowrap_mode = 2
 
 [node name="CountLabel" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/HeaderRow" unique_id=257331371]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 text = "0 naživu"
 
 [node name="CompareHint" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer" unique_id=306717614]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.85, 0.85, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 16
 text = "Najdi stejné tváře v davu."
 
 [node name="ScrollContainer" type="ScrollContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer" unique_id=1296478453]

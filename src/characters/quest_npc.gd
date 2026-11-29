@@ -69,7 +69,14 @@ func _ready() -> void:
 
 	_configure_by_role()
 	$NameMarker.text = display_name
+	$NameMarker.visible = false
 	_pick_new_wander_target()
+
+
+func set_name_visible(show_name: bool) -> void:
+	var nm := get_node_or_null("NameMarker") as Node3D
+	if nm:
+		nm.visible = show_name
 
 
 func _exit_tree() -> void:
@@ -110,8 +117,7 @@ func _configure_by_role() -> void:
 		Role.PADRINO_PACATO:
 			display_name = "Padrino Pacato"
 			if immunity_zone:
-				immunity_zone.is_passive_immunity = true
-				immunity_zone.monitorable = true
+				immunity_zone.monitorable = false
 			_set_balloon_bunch_visible(false)
 		Role.MADRINA_METTICULOSA:
 			display_name = "Madrina Metticulosa"

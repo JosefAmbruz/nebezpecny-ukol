@@ -4,6 +4,7 @@
 [ext_resource type="Script" uid="uid://bmonou5unw40" path="res://src/characters/character_appearance.gd" id="2_ehvfd"]
 [ext_resource type="PackedScene" uid="uid://c7qxmfn0njj55" path="res://src/characters/character_visuals.tscn" id="2_gmfve"]
 [ext_resource type="Texture2D" uid="uid://dxplvvx7wm2pb" path="res://assets/faces/face1.png" id="3_bktlc"]
+[ext_resource type="Texture2D" uid="uid://mnhi8i2dll7" path="res://assets/lights/light_textures/cone_a.png" id="5_pg28d"]
 
 [sub_resource type="Resource" id="Resource_pg28d"]
 script = ExtResource("2_ehvfd")
@@ -28,12 +29,18 @@ safe_detector = NodePath("SafeDetector")
 [node name="CharacterVisuals" parent="." unique_id=604539014 instance=ExtResource("2_gmfve")]
 appearance = SubResource("Resource_pg28d")
 
-[node name="PlayerMarker" type="Label3D" parent="." unique_id=93664086]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0.45)
+[node name="PlayerMarker" type="Label3D" parent="CharacterVisuals" unique_id=93664086]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1186216, 0.45)
 pixel_size = 0.008
 modulate = Color(1, 0.86, 0.48, 1)
 text = "Ty"
 outline_size = 9
+
+[node name="Glow" type="Sprite3D" parent="CharacterVisuals/PlayerMarker" unique_id=1976076018]
+transform = Transform3D(0.8, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, -0.84356666, -1.1042969)
+modulate = Color(1, 1, 1, 0.18039216)
+texture = ExtResource("5_pg28d")
 
 [node name="BodyCollisionShape" type="CollisionShape3D" parent="." unique_id=1333279905]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8794621, 0)

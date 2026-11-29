@@ -76,6 +76,8 @@ var lane_system: LaneSystem = null
 var _balloon_instance: Node3D = null
 var _lane_tween: Tween = null
 var _avoidance_cooldown: float = 0.0
+var _intro_frozen: bool = false
+var _flee_speed_factor: float = 1.0
 @onready var _voice_player: AudioStreamPlayer3D = get_node_or_null("VoicePlayer") as AudioStreamPlayer3D
 @onready var _ray_right: RayCast3D = get_node_or_null("RayRight") as RayCast3D
 @onready var _ray_left: RayCast3D = get_node_or_null("RayLeft") as RayCast3D
@@ -213,6 +215,22 @@ func apply_character_data(data: CharacterData) -> void:
 		remove_from_group(&"assassins")
 
 
+func set_intro_frozen(frozen: bool) -> void:
+	_intro_frozen = frozen
+	if frozen:
+		velocity.x = 0.0
+		if visuals:
+			visuals.look_forward()
+			visuals.play_state(&"idle")
+
+
+## Po konci úvodního countdownu se quest assassini rozprchnou do nejbližšího napojeného levelu.
+func scatter_to_next_level() -> void:
+	_intro_frozen = false
+	_flee_speed_factor = randf_range(0.82, 1.08)
+	_enter_flee()
+
+
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
@@ -221,6 +239,15 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= gravity * delta
 	else:
 		velocity.y = 0.0
+
+	if _intro_frozen:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		if visuals:
+			visuals.look_forward()
+			visuals.play_state(&"idle")
+		return
 
 	if _attack_cooldown > 0.0:
 		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
@@ -606,7 +633,7 @@ func _enter_flee() -> void:
 
 
 func _process_flee(_delta: float) -> void:
-	_move_horizontally(float(_flee_exit_side), flee_speed)
+	_move_horizontally(float(_flee_exit_side), flee_speed * _flee_speed_factor)
 	var reached_left := _flee_exit_side < 0 and global_position.x <= level_min_x + 0.3
 	var reached_right := _flee_exit_side > 0 and global_position.x >= level_max_x - 0.3
 	if reached_left or reached_right:

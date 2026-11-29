@@ -2,6 +2,7 @@ extends Node3D
 
 const DEFENSE_WINDOW_MS := 1500
 const DEFENSE_TIME_SCALE := 0.18
+const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_overlay.tscn")
 
 @export var appearance_pool: AppearancePool = preload("res://src/characters/default_appearance_pool.tres")
 @export var total_assassins: int = 8
@@ -162,11 +163,44 @@ func _start_match() -> void:
 	var start_zone := _director.get_zone_for_x(_player.global_position.x)
 	if start_zone:
 		_director.activate_level(start_zone.level_id)
-	_game_hud.enable_restart()
-	set_process(true)
 
 	if background_music and (not _active_zone or not _active_zone.music_override):
 		AudioManager.play_music(background_music)
+
+	_run_intro_countdown()
+
+
+func _run_intro_countdown() -> void:
+	_player.set_movement_locked(true)
+	if _assassin_list_ui:
+		_assassin_list_ui.set_input_locked(true)
+	_director.set_active_npcs_intro_frozen(true)
+
+	var layer := CanvasLayer.new()
+	layer.name = "CountdownLayer"
+	layer.layer = 10
+	add_child(layer)
+
+	var overlay := COUNTDOWN_OVERLAY_SCENE.instantiate() as CountdownOverlay
+	layer.add_child(overlay)
+	overlay.countdown_finished.connect(func() -> void:
+		layer.queue_free()
+		_on_intro_countdown_finished()
+	)
+	overlay.play_countdown()
+
+
+func _on_intro_countdown_finished() -> void:
+	if _match_ended:
+		return
+	_player.set_intro_marker_visible(false)
+	_player.set_movement_locked(false)
+	if _assassin_list_ui:
+		_assassin_list_ui.set_input_locked(false)
+	_director.set_active_npcs_intro_frozen(false)
+	_director.scatter_starting_quest_assassins()
+	_game_hud.enable_restart()
+	set_process(true)
 
 
 func _physics_process(delta: float) -> void:

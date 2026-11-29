@@ -1,11 +1,20 @@
 class_name InteractionIndicator
 extends CanvasLayer
 
+const CURSOR_DEFAULT: Texture2D = preload("res://assets/cursor/cursor_none.png")
+const CURSOR_LOOK: Texture2D = preload("res://assets/cursor/look_a.png")
+const CURSOR_TOOTHBRUSH: Texture2D = preload("res://assets/cursor/toothbrush_cursor.png")
+const CURSOR_MESSAGE: Texture2D = preload("res://assets/cursor/message_dots_round.png")
+const PROGRESS_CURSORS: Array[Texture2D] = [
+	preload("res://assets/cursor/progress_empty.png"),
+	preload("res://assets/cursor/progress_CW_25.png"),
+	preload("res://assets/cursor/progress_CW_50.png"),
+	preload("res://assets/cursor/progress_CW_75.png"),
+	preload("res://assets/cursor/progress_full.png"),
+]
+
 @export var player: Player
-@export var ring_radius: float = 22.0
-@export var ring_width: float = 5.0
-@export var assassinate_color: Color = Color(0.92, 0.22, 0.22, 0.95)
-@export var quest_color: Color = Color(0.25, 0.72, 0.95, 0.95)
+@export var cursor_hotspot: Vector2 = Vector2(16, 16)
 
 @onready var _cursor_ring: Control = $CursorRing
 @onready var _status_label: Label = $StatusLabel
@@ -15,12 +24,14 @@ extends CanvasLayer
 var _active: bool = false
 var _progress: float = 0.0
 var _kind: InteractableNpc.InteractionKind = InteractableNpc.InteractionKind.ASSASSINATE
+var _current_hint: Player.InteractionHint = Player.InteractionHint.NONE
+var _current_cursor: Texture2D = null
 
 
 func _ready() -> void:
-	_cursor_ring.draw.connect(_on_cursor_ring_draw)
 	_cursor_ring.visible = false
 	_status_label.text = ""
+	_apply_cursor(CURSOR_DEFAULT)
 
 	if player:
 		player.interaction_started.connect(_on_interaction_started)
@@ -31,17 +42,19 @@ func _ready() -> void:
 		player.safe_state_changed.connect(_on_safe_state_changed)
 
 
+func _exit_tree() -> void:
+	Input.set_custom_mouse_cursor(CURSOR_DEFAULT, Input.CURSOR_ARROW, cursor_hotspot)
+
+
 func _process(_delta: float) -> void:
-	var cursor := get_viewport().get_mouse_position()
-	if _active:
-		_cursor_ring.position = cursor
-		_cursor_ring.queue_redraw()
 	if _prompt.visible:
+		var cursor := get_viewport().get_mouse_position()
 		var limit := get_viewport().get_visible_rect().size - _prompt.size - Vector2(8, 8)
 		_prompt.position = (cursor + Vector2(20, 26)).clamp(Vector2(8, 8), limit.max(Vector2(8, 8)))
 
 
 func _on_interaction_hint_changed(hint: Player.InteractionHint) -> void:
+	_current_hint = hint
 	match hint:
 		Player.InteractionHint.APPROACH:
 			_prompt_label.text = "Přijdi blíž"
@@ -59,27 +72,26 @@ func _on_interaction_hint_changed(hint: Player.InteractionHint) -> void:
 			_prompt_label.text = "Cíl tě vidí | Pusť tlačítko"
 	_prompt.visible = hint != Player.InteractionHint.NONE
 	_prompt.set_deferred("size", Vector2.ZERO)
+	_refresh_cursor()
 
 
 func _on_interaction_started(_target: InteractableNpc, kind: InteractableNpc.InteractionKind) -> void:
 	_active = true
 	_progress = 0.0
 	_kind = kind
-	_cursor_ring.visible = true
-	_cursor_ring.position = get_viewport().get_mouse_position()
-	_cursor_ring.queue_redraw()
+	_refresh_cursor()
 
 
 func _on_interaction_progress_changed(progress: float, kind: InteractableNpc.InteractionKind) -> void:
-	_progress = progress
+	_progress = clampf(progress, 0.0, 1.0)
 	_kind = kind
-	_cursor_ring.queue_redraw()
+	_refresh_cursor()
 
 
 func _on_interaction_ended() -> void:
 	_active = false
 	_progress = 0.0
-	_cursor_ring.visible = false
+	_refresh_cursor()
 
 
 func _on_interaction_completed(_target: InteractableNpc, _kind: InteractableNpc.InteractionKind) -> void:
@@ -88,19 +100,38 @@ func _on_interaction_completed(_target: InteractableNpc, _kind: InteractableNpc.
 
 func _on_safe_state_changed(is_safe: bool, can_lean: bool) -> void:
 	if is_safe:
-		_status_label.text = "V bezpečí před útokem"
+		_status_label.text = "V bezpečí"
 	elif can_lean:
-		_status_label.text = "[E] Opřít se a chránit se"
+		_status_label.text = "[E] Opřít se"
 	else:
 		_status_label.text = ""
 
 
-func _on_cursor_ring_draw() -> void:
-	var bg_color := Color(0.0, 0.0, 0.0, 0.45)
-	var fg_color := assassinate_color if _kind == InteractableNpc.InteractionKind.ASSASSINATE else quest_color
+func _refresh_cursor() -> void:
+	if _current_hint == Player.InteractionHint.RELEASE:
+		_apply_cursor(CURSOR_LOOK)
+		return
 
-	_cursor_ring.draw_arc(Vector2.ZERO, ring_radius, 0.0, TAU, 36, bg_color, ring_width + 2.0, true)
-	if _progress > 0.0:
-		var start_angle := -PI * 0.5
-		var end_angle := start_angle + TAU * _progress
-		_cursor_ring.draw_arc(Vector2.ZERO, ring_radius, start_angle, end_angle, 36, fg_color, ring_width, true)
+	if _active:
+		var idx := clampi(int(floor(_progress * float(PROGRESS_CURSORS.size() - 1))), 0, PROGRESS_CURSORS.size() - 1)
+		if _progress >= 0.98:
+			idx = PROGRESS_CURSORS.size() - 1
+		_apply_cursor(PROGRESS_CURSORS[idx])
+		return
+
+	match _current_hint:
+		Player.InteractionHint.WAIT:
+			_apply_cursor(CURSOR_LOOK)
+		Player.InteractionHint.ATTACK:
+			_apply_cursor(CURSOR_TOOTHBRUSH)
+		Player.InteractionHint.TALK:
+			_apply_cursor(CURSOR_MESSAGE)
+		_:
+			_apply_cursor(CURSOR_DEFAULT)
+
+
+func _apply_cursor(tex: Texture2D) -> void:
+	if not tex or tex == _current_cursor:
+		return
+	_current_cursor = tex
+	Input.set_custom_mouse_cursor(tex, Input.CURSOR_ARROW, cursor_hotspot)
