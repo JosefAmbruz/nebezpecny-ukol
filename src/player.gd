@@ -46,6 +46,8 @@ var has_balloon: bool = false:
 		has_balloon = value
 		_sync_balloon_visual()
 var has_battery: bool = false
+var has_combined_item: bool = false
+var is_combining: bool = false
 var is_alive: bool = true
 var movement_locked: bool = false
 var current_lane: int = 0
@@ -206,6 +208,15 @@ func set_movement_locked(locked: bool) -> void:
 		_set_interaction_hint(InteractionHint.NONE)
 
 
+func set_combining(combining: bool) -> void:
+	is_combining = combining
+	if combining:
+		if _is_leaning:
+			_stop_leaning()
+		_cancel_interaction()
+		_set_interaction_hint(InteractionHint.NONE)
+
+
 func _handle_movement(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
@@ -250,6 +261,11 @@ func _update_footsteps(delta: float) -> void:
 
 func _update_gaze_and_visuals() -> void:
 	if not visuals:
+		return
+
+	if is_combining:
+		visuals.look_down_at_hands()
+		visuals.play_state(&"combine")
 		return
 
 	if _is_leaning:
@@ -550,9 +566,11 @@ func on_killed_by_assassin(attacker: Node3D) -> void:
 	velocity = Vector3.ZERO
 	_cancel_interaction()
 	_stop_leaning()
+	is_combining = false
 	if has_balloon and sfx_balloon_pop:
 		AudioManager.play_sfx(sfx_balloon_pop, -2.0, 0.06)
 	has_balloon = false
+	has_combined_item = false
 	collision_layer = 0
 	if lane_system:
 		lane_system.release_slot(self)

@@ -11,9 +11,9 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export_group("Match Rules (18:00 - 19:00)")
 @export var match_duration_seconds: float = 300.0
 @export var max_toothbrushes: int = 3
-@export var score_assassin_kill: int = 100
+@export var score_assassin_kill: int = 1300
 @export var score_civilian_penalty: int = -50
-@export var score_quest_bonus: int = 300
+@export var score_quest_bonus: int = 3000
 
 @export_group("Camera")
 @export var camera_half_width: float = 6.0
@@ -28,12 +28,17 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var assassinate_focus_y_offset: float = 1.05
 @export var assassinate_zoom_return_duration: float = 0.32
 @export var assassinate_time_scale: float = 0.25
+@export var combine_duration: float = 3.5
+@export var combine_zoom_factor: float = 0.6
+@export var combine_zoom_duration: float = 0.35
 
 @export_group("Audio (Hudba & SFX)")
 @export var background_music: AudioStream
 @export var sfx_assassin_tag: AudioStream = preload("res://assets/audio/sfx_assassin_tag.tres")
 @export var sfx_brush_break: AudioStream = preload("res://assets/sfx/sfx/vaultbroken.mp3")
 @export var sfx_quest_progress: AudioStream = preload("res://assets/audio/sfx_quest_progress.tres")
+@export var sfx_combine_start: AudioStream = preload("res://assets/sfx/sfx/item_in.mp3")
+@export var sfx_combine_complete: AudioStream = preload("res://assets/audio/sfx_quest_progress.tres")
 @export var sfx_quest_complete: AudioStream = preload("res://assets/sfx/sfx/logo sparkle.mp3")
 @export var sfx_list_toggle: AudioStream = preload("res://assets/sfx/sfx/quickSwap.mp3")
 @export var sfx_list_close: AudioStream = preload("res://assets/sfx/sfx/quickSwapClose.mp3")
@@ -65,6 +70,8 @@ var _camera_base_size: float = 6.8
 var _camera_zoom_tween: Tween = null
 var _is_list_open: bool = false
 var _is_leaning: bool = false
+var _is_combining: bool = false
+var _combine_elapsed: float = 0.0
 var _is_assassinating: bool = false
 var _assassinate_progress: float = 0.0
 var _assassinate_target: Node3D = null
@@ -121,6 +128,8 @@ func _ready() -> void:
 	_player.interaction_completed.connect(_on_player_interaction_completed)
 	if _assassin_list_ui:
 		_assassin_list_ui.list_visibility_changed.connect(_on_assassin_list_visibility_changed)
+	if _game_hud:
+		_game_hud.combine_requested.connect(_start_combining)
 	if _pause_menu:
 		_pause_menu.can_pause_callback = _can_pause_match
 
@@ -241,6 +250,13 @@ func _process(delta: float) -> void:
 		else:
 			_game_hud.set_defense_progress(float(remaining_ms) / DEFENSE_WINDOW_MS)
 		return
+	if _is_combining:
+		_combine_elapsed += delta
+		var combine_progress := clampf(_combine_elapsed / maxf(0.1, combine_duration), 0.0, 1.0)
+		if _game_hud:
+			_game_hud.set_combine_progress(combine_progress)
+		if _combine_elapsed >= combine_duration:
+			_finish_combining()
 	_update_match_clock(delta)
 
 
@@ -271,6 +287,8 @@ func _start_defense(attacker: NpcBase) -> void:
 		if attacker != _defense_attacker and attacker.visuals:
 			attacker.visuals.cancel_attack_windup()
 		return
+	if _is_combining:
+		_cancel_combining(false)
 	_defense_attacker = attacker
 	_defense_deadline_ms = Time.get_ticks_msec() + DEFENSE_WINDOW_MS
 	_sync_time_scale()
@@ -307,6 +325,7 @@ func _finish_defense(defended: bool) -> void:
 
 	if defended:
 		AudioManager.play_sfx(sfx_defense_success, -1.0, 0.05)
+		_assassin_list_ui.set_input_locked(false)
 		_assassin_list_ui.show()
 		$InteractionIndicator.show()
 		_on_assassin_list_visibility_changed(_is_list_open)
@@ -316,7 +335,7 @@ func _finish_defense(defended: bool) -> void:
 
 func _on_assassin_list_visibility_changed(is_open: bool) -> void:
 	_is_list_open = is_open
-	_player.set_movement_locked(is_open)
+	_player.set_movement_locked(is_open or _is_combining)
 	var list_sfx := sfx_list_toggle if is_open else (sfx_list_close if sfx_list_close else sfx_list_toggle)
 	AudioManager.play_sfx(list_sfx, -3.0, 0.04)
 	_update_resting_zoom(list_zoom_duration)
@@ -324,15 +343,73 @@ func _on_assassin_list_visibility_changed(is_open: bool) -> void:
 
 func _on_player_lean_state_changed(is_leaning: bool) -> void:
 	_is_leaning = is_leaning
-	if _defense_deadline_ms == 0 and not _is_assassinating and not _is_list_open:
+	if _defense_deadline_ms == 0 and not _is_assassinating and not _is_list_open and not _is_combining:
 		_update_resting_zoom(lean_zoom_duration)
+
+
+func _start_combining() -> void:
+	if _match_ended or _defense_deadline_ms != 0 or _is_combining or _is_assassinating:
+		return
+	if not _player or not _player.is_alive:
+		return
+	if not (_player.has_balloon and _player.has_battery) or _player.has_combined_item or _quest_completed:
+		return
+
+	_is_combining = true
+	_combine_elapsed = 0.0
+	if _assassin_list_ui:
+		_assassin_list_ui.set_input_locked(true)
+	_player.set_combining(true)
+	_player.set_movement_locked(true)
+	_update_resting_zoom(combine_zoom_duration)
+	if sfx_combine_start:
+		AudioManager.play_sfx(sfx_combine_start, -2.0, 0.04)
+	if _game_hud:
+		_game_hud.set_combining_state(true, 0.0)
+
+
+func _finish_combining() -> void:
+	if not _is_combining:
+		return
+	_is_combining = false
+	_combine_elapsed = 0.0
+	_player.has_combined_item = true
+	_player.set_combining(false)
+	_player.set_movement_locked(false)
+	if _assassin_list_ui:
+		_assassin_list_ui.set_input_locked(false)
+	_update_resting_zoom(combine_zoom_duration)
+	if sfx_combine_complete:
+		AudioManager.play_sfx(sfx_combine_complete)
+	if _game_hud:
+		_game_hud.set_combining_state(false, 0.0)
+		_game_hud.set_quest_state(_player.has_balloon, _player.has_battery, _quest_completed, _player.has_combined_item)
+
+
+func _cancel_combining(restore_controls: bool = true) -> void:
+	if not _is_combining:
+		return
+	_is_combining = false
+	_combine_elapsed = 0.0
+	if _player:
+		_player.set_combining(false)
+	if _game_hud:
+		_game_hud.set_combining_state(false, 0.0)
+	if restore_controls:
+		if _player:
+			_player.set_movement_locked(_is_list_open)
+		if _assassin_list_ui:
+			_assassin_list_ui.set_input_locked(false)
+		_update_resting_zoom(combine_zoom_duration)
 
 
 func _update_resting_zoom(duration: float) -> void:
 	if not _player_camera:
 		return
 	var target_size := _camera_base_size
-	if _is_list_open:
+	if _is_combining:
+		target_size = _camera_base_size * combine_zoom_factor
+	elif _is_list_open:
 		target_size = _camera_base_size * list_zoom_factor
 	elif _is_leaning:
 		target_size = _camera_base_size * lean_zoom_factor
@@ -411,7 +488,10 @@ func _update_camera_clamp(delta: float) -> void:
 
 	var target_world_x: float
 	var target_world_y: float
-	if _is_list_open:
+	if _is_combining:
+		target_world_x = _player.global_position.x
+		target_world_y = _player.global_position.y + zoom_focus_y_offset
+	elif _is_list_open:
 		target_world_x = _player.global_position.x + list_zoom_x_offset
 		target_world_y = _player.global_position.y + zoom_focus_y_offset
 	elif _is_leaning:
@@ -514,15 +594,16 @@ func _on_quest_npc_interacted(_npc: QuestNpc, actor: Node3D, role: QuestNpc.Role
 				_player.has_battery = true
 				AudioManager.play_sfx(sfx_quest_progress)
 		QuestNpc.Role.PADRINO_PACATO:
-			if _player.has_balloon and _player.has_battery and not _quest_completed:
+			if _player.has_combined_item and not _quest_completed:
 				_quest_completed = true
 				_player.has_balloon = false
 				_player.has_battery = false
+				_player.has_combined_item = false
 				AudioManager.play_sfx(sfx_quest_complete if sfx_quest_complete else sfx_quest_progress, 0.0, 0.0)
 				_add_score(score_quest_bonus)
 
 	if _game_hud:
-		_game_hud.set_quest_state(_player.has_balloon, _player.has_battery, _quest_completed)
+		_game_hud.set_quest_state(_player.has_balloon, _player.has_battery, _quest_completed, _player.has_combined_item)
 
 
 func _on_player_killed(attacker: Node3D, death_animation: Tween) -> void:
@@ -585,6 +666,8 @@ func _add_score(delta_score: int) -> void:
 func _end_match(title: String, summary: String, death_animation: Tween = null) -> void:
 	if _match_ended:
 		return
+	if _is_combining:
+		_cancel_combining(false)
 	_match_ended = true
 	_player.set_movement_locked(true)
 	_assassin_list_ui.hide()

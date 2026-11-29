@@ -69,6 +69,9 @@ var _walk_weight: float = 0.0
 var _walk_facing: float = 1.0
 var _is_leaning_pose: bool = false
 var _lean_weight: float = 0.0
+var _is_combining_pose: bool = false
+var _combine_weight: float = 0.0
+var _combine_phase: float = 0.0
 var _upper_arm_rest_z: Array[float] = []
 var _forearm_rest_z: Array[float] = []
 
@@ -94,11 +97,13 @@ func _process(delta: float) -> void:
 
 
 func _update_walk(delta: float) -> void:
+	var attack_running := _attack_tween and _attack_tween.is_running()
 	var prev_lean := _lean_weight
-	var target_lean := 1.0 if (_is_leaning_pose and not (_attack_tween and _attack_tween.is_running())) else 0.0
+	var target_lean := 1.0 if (_is_leaning_pose and not attack_running) else 0.0
 	_lean_weight = move_toward(_lean_weight, target_lean, delta * 8.5)
 
 	if _lean_weight > 0.0:
+		_combine_weight = move_toward(_combine_weight, 0.0, delta * 8.5)
 		_walk_weight = move_toward(_walk_weight, 0.0, delta * WALK_BLEND_RATE)
 		_pose_lean(_lean_weight, 1.0 if _facing_right else -1.0)
 		return
@@ -109,7 +114,23 @@ func _update_walk(delta: float) -> void:
 			_forearms[i].position.z = _forearm_rest_z[i]
 		_pose_walk(0.0, 0.0, _walk_facing)
 
-	var speed := 0.0 if _attack_tween and _attack_tween.is_running() else _move_speed
+	var prev_combine := _combine_weight
+	var target_combine := 1.0 if (_is_combining_pose and not attack_running) else 0.0
+	_combine_weight = move_toward(_combine_weight, target_combine, delta * 8.5)
+
+	if _combine_weight > 0.0:
+		_walk_weight = move_toward(_walk_weight, 0.0, delta * WALK_BLEND_RATE)
+		_combine_phase = fposmod(_combine_phase + delta * 6.5, TAU)
+		_pose_combine(_combine_weight, _combine_phase, 1.0 if _facing_right else -1.0)
+		return
+	elif prev_combine > 0.0:
+		head_pivot.position.x = 0.0
+		for i in range(2):
+			_upper_arms[i].position.z = _upper_arm_rest_z[i]
+			_forearms[i].position.z = _forearm_rest_z[i]
+		_pose_walk(0.0, 0.0, _walk_facing)
+
+	var speed := 0.0 if attack_running else _move_speed
 	var direction := 1.0 if _facing_right else -1.0
 	if speed == 0.0 and _walk_weight == 0.0:
 		_walk_facing = direction
@@ -181,6 +202,51 @@ func _pose_lean(weight: float, facing: float) -> void:
 		var hand := stand_hand.lerp(lean_hand, w)
 
 		var target_arm_z := 0.03 if i == 0 else 0.05
+		_upper_arms[i].position.z = lerpf(_upper_arm_rest_z[i], target_arm_z, w)
+		_forearms[i].position.z = lerpf(_forearm_rest_z[i], target_arm_z, w)
+		_pose_segment(_upper_arms[i], shoulder, elbow)
+		_pose_segment(_forearms[i], elbow, hand)
+
+
+func _pose_combine(weight: float, phase: float, facing: float) -> void:
+	var w := smoothstep(0.0, 1.0, weight)
+	var bob := sin(phase * 2.0) * 0.008 * w
+	_torso.position.y = _torso_rest_y - 0.015 * w + bob
+	_torso.rotation.z = -facing * 0.045 * w
+	head_pivot.position.y = _head_rest_y - 0.02 * w + bob
+	head_pivot.position.x = facing * 0.02 * w
+
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var hip := Vector2(side * 0.09, 0.33)
+		var ankle := Vector2(side * 0.13, 0.025)
+		var knee := hip.lerp(ankle, 0.5)
+		_pose_segment(_thighs[i], hip, knee)
+		_pose_segment(_shins[i], knee, ankle)
+		var shoe := _feet[i]
+		shoe.position.x = ankle.x
+		shoe.position.y = ankle.y
+		shoe.rotation.z = -PI * 0.5
+
+		if _toothbrush.visible:
+			continue
+
+		var stand_shoulder := Vector2(side * 0.13, 0.68)
+		var stand_hand := Vector2(side * 0.28, 0.34)
+		var stand_elbow := stand_shoulder.lerp(stand_hand, 0.53) + Vector2(side * 0.025, -0.015)
+
+		# Ruce u sebe před trupem s jemným pohybem vázání/utahování
+		var tie_x := sin(phase + i * PI) * 0.022
+		var tie_y := cos(phase * 2.0 + i * 1.2) * 0.018
+		var combine_shoulder := Vector2(side * 0.125, 0.665 + bob)
+		var combine_elbow := Vector2(side * 0.22 + tie_x * 0.35, 0.48 + tie_y * 0.3)
+		var combine_hand := Vector2(side * 0.045 + facing * 0.02 + tie_x, 0.50 + tie_y)
+
+		var shoulder := stand_shoulder.lerp(combine_shoulder, w)
+		var elbow := stand_elbow.lerp(combine_elbow, w)
+		var hand := stand_hand.lerp(combine_hand, w)
+
+		var target_arm_z := 0.04 if i == 0 else 0.055
 		_upper_arms[i].position.z = lerpf(_upper_arm_rest_z[i], target_arm_z, w)
 		_forearms[i].position.z = lerpf(_forearm_rest_z[i], target_arm_z, w)
 		_pose_segment(_upper_arms[i], shoulder, elbow)
@@ -324,6 +390,12 @@ func look_forward() -> void:
 	_target_yaw = 0.0
 	_target_pitch = 0.0
 
+
+## Skloní hlavu dolů k rukám (při kombinování předmětů)
+func look_down_at_hands() -> void:
+	_target_yaw = 0.0
+	_target_pitch = deg_to_rad(28.0)
+
 ## Nastaví směr těla (pro 2D sidescroller vlevo/vpravo) překlopením BodyPivotu včetně BalloonAnchoru
 func set_facing_right(right: bool) -> void:
 	if _facing_right == right:
@@ -344,6 +416,7 @@ func set_hover_glow(enabled: bool) -> void:
 func play_state(anim_name: StringName, speed: float = 0.0) -> void:
 	_move_speed = absf(speed)
 	_is_leaning_pose = (anim_name == &"lean")
+	_is_combining_pose = (anim_name == &"combine")
 	if not anim_player or not anim_player.has_animation(anim_name):
 		return
 	if anim_player.current_animation != anim_name:
