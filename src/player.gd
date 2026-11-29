@@ -510,12 +510,13 @@ func get_cursor_world_point(camera_z_offset: float = 1.5) -> Vector3:
 	var ray_origin := camera.project_ray_origin(mouse_pos)
 	var ray_dir := camera.project_ray_normal(mouse_pos)
 
-	# Svislá rovina kolmá na osu Z (předpokládá kameru na +Z hledící do -Z)
-	var target_z := global_position.z + camera_z_offset
+	# Svislá rovina kolmá na osu Z před skutečným vizuálem postavy (funguje ve všech 3 pruzích)
+	var base_z := visuals.global_position.z if visuals else global_position.z
+	var target_z := base_z + camera_z_offset
 	var plane := Plane(Vector3.BACK, target_z)
 
 	var hit_point = plane.intersects_ray(ray_origin, ray_dir)
 	if hit_point != null:
 		return hit_point
 
-	return global_position + Vector3(0.0, 0.0, camera_z_offset)
+	return Vector3(global_position.x, global_position.y, target_z)

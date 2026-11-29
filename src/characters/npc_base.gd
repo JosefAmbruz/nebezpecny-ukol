@@ -777,14 +777,15 @@ func _update_visuals() -> void:
 	if not visuals:
 		return
 
+	var origin := visuals.global_position
 	var look_point: Vector3
 	if _camera_glance_time_left > 0.0:
 		# Přirozený pohled směrem do kamery, aby byl obličej dobře čitelný
 		var subtle_x := 0.35 if _looking_right else -0.35
-		look_point = global_position + Vector3(subtle_x, 1.25 + _vertical_look_offset * 0.5, 4.0)
+		look_point = origin + Vector3(subtle_x, 1.25 + _vertical_look_offset * 0.5, 4.0)
 	else:
 		var look_offset_x := 3.0 if _looking_right else -3.0
-		look_point = global_position + Vector3(look_offset_x, 1.25 + _vertical_look_offset, 0.8)
+		look_point = origin + Vector3(look_offset_x, 1.25 + _vertical_look_offset, 0.8)
 
 	visuals.look_at_world_point(look_point)
 

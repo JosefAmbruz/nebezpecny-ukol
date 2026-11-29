@@ -14,7 +14,9 @@
 [ext_resource type="Texture2D" uid="uid://5tchf4ykr75s" path="res://assets/environment/dominikanske-namesti.png" id="8_8kjpi"]
 [ext_resource type="Script" uid="uid://nsybtej0atxt" path="res://src/world.gd" id="8_world"]
 [ext_resource type="PackedScene" uid="uid://cab0yvcvthnhc" path="res://src/ui/assassin_list_ui.tscn" id="9_listui"]
+[ext_resource type="Texture2D" uid="uid://v18q7npuxbpc" path="res://assets/environment/brno_silhouette.png" id="9_vmuob"]
 [ext_resource type="PackedScene" path="res://src/ui/game_hud.tscn" id="10_hud"]
+[ext_resource type="PackedScene" path="res://src/ui/pause_menu.tscn" id="13_pause"]
 [ext_resource type="Script" uid="uid://cc1emyuveghto" path="res://src/world/level_zone.gd" id="11_zone"]
 [ext_resource type="Script" uid="uid://bvrl8vu1qkm70" path="res://src/world/off_screen_director.gd" id="12_dir"]
 
@@ -26,7 +28,7 @@ fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.21011758, 0.18317169, 0.30610973, 1)
 fog_density = 0.1926
-fog_height = 2.0
+fog_height = 5.0
 fog_height_density = -0.15
 fog_depth_begin = 16.0
 fog_depth_end = 45.0
@@ -124,8 +126,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
 [node name="Environment" type="Node3D" parent="Levels/Level1" unique_id=904546934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40.209045)
 
-[node name="PalacJalta2" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
-transform = Transform3D(0.654857, 0, 0, 0, 0.74970937, 0, 0, 0, 1, -6.9893265, 5.423319, -5.924225)
+[node name="BrnoSilhouette" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.14393, 6.0607605, -15.002106)
+modulate = Color(0.10897947, 0.09127403, 0.18250734, 1)
+texture = ExtResource("9_vmuob")
+region_enabled = true
+region_rect = Rect2(0, 0, 27498.523, 720)
 
 [node name="DominikanskeNamesti" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=665004512]
 transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, 2.6589594, 4.424451, -8.6779175)
@@ -204,3 +210,5 @@ player = NodePath("../Player")
 [node name="AssassinListUI" parent="." unique_id=1819227641 instance=ExtResource("9_listui")]
 
 [node name="GameHud" parent="." unique_id=1956841486 instance=ExtResource("10_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("13_pause")]

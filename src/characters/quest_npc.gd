@@ -178,7 +178,7 @@ func _physics_process(delta: float) -> void:
 
 	if visuals:
 		var look_x := 2.5 if _looking_right else -2.5
-		visuals.look_at_world_point(global_position + Vector3(look_x, 1.25, 2.0))
+		visuals.look_at_world_point(visuals.global_position + Vector3(look_x, 1.25, 2.0))
 		if absf(velocity.x) > 0.1:
 			visuals.set_facing_right(velocity.x > 0.0)
 			visuals.play_state(&"run", velocity.x)

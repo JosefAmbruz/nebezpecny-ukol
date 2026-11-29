@@ -43,6 +43,7 @@ const DEFENSE_TIME_SCALE := 0.18
 @onready var _levels_root: Node3D = $Levels
 @onready var _assassin_list_ui: AssassinListUI = $AssassinListUI
 @onready var _game_hud: GameHud = $GameHud
+@onready var _pause_menu: PauseMenu = get_node_or_null("PauseMenu") as PauseMenu
 
 var assassins: Array[CharacterData] = []
 var reserved_signatures: Dictionary = {}
@@ -112,8 +113,14 @@ func _ready() -> void:
 	_player.interaction_completed.connect(_on_player_interaction_completed)
 	if _assassin_list_ui:
 		_assassin_list_ui.list_visibility_changed.connect(_on_assassin_list_visibility_changed)
+	if _pause_menu:
+		_pause_menu.can_pause_callback = _can_pause_match
 
 	_start_match()
+
+
+func _can_pause_match() -> bool:
+	return not _match_ended and _defense_deadline_ms == 0 and is_processing()
 
 
 func _start_match() -> void:
