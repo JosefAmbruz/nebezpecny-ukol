@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://f12q4urfflk6"
+path="res://.godot/imported/fire broke out deep.mp3-02e8ea558f78a6055cb99c9683b0bd7e.mp3str"
+
+[deps]
+
+source_file="res://assets/sfx/sfx/fire broke out deep.mp3"
+dest_files=["res://.godot/imported/fire broke out deep.mp3-02e8ea558f78a6055cb99c9683b0bd7e.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

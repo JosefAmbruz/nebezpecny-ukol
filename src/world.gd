@@ -31,11 +31,17 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 
 @export_group("Audio (Hudba & SFX)")
 @export var background_music: AudioStream
-@export var sfx_assassin_tag: AudioStream
-@export var sfx_brush_break: AudioStream
-@export var sfx_quest_progress: AudioStream
-@export var sfx_list_toggle: AudioStream
-@export var sfx_player_killed: AudioStream
+@export var sfx_assassin_tag: AudioStream = preload("res://assets/audio/sfx_assassin_tag.tres")
+@export var sfx_brush_break: AudioStream = preload("res://assets/sfx/sfx/vaultbroken.mp3")
+@export var sfx_quest_progress: AudioStream = preload("res://assets/audio/sfx_quest_progress.tres")
+@export var sfx_quest_complete: AudioStream = preload("res://assets/sfx/sfx/logo sparkle.mp3")
+@export var sfx_list_toggle: AudioStream = preload("res://assets/sfx/sfx/quickSwap.mp3")
+@export var sfx_list_close: AudioStream = preload("res://assets/sfx/sfx/quickSwapClose.mp3")
+@export var sfx_player_killed: AudioStream = preload("res://assets/sfx/sfx/KO.mp3")
+@export var sfx_defense_start: AudioStream = preload("res://assets/sfx/sfx/sharpen.mp3")
+@export var sfx_defense_success: AudioStream = preload("res://assets/sfx/sfx/shield_up.mp3")
+@export var sfx_victory: AudioStream = preload("res://assets/sfx/sfx/tv_applause.mp3")
+@export var sfx_defeat: AudioStream = preload("res://assets/sfx/sfx/ghost_fizzle_lose.mp3")
 
 @onready var _player: Player = $Player
 @onready var _player_camera: Camera3D = $Player/Camera3D
@@ -279,6 +285,7 @@ func _start_defense(attacker: NpcBase) -> void:
 	var tween := _zoom_camera(_camera_base_size * 0.48, 0.28)
 	tween.parallel().tween_property(_player_camera, "global_position:x", focus_x, 0.28)
 	tween.parallel().tween_property(_player_camera, "global_position:y", focus_y, 0.28)
+	AudioManager.play_sfx(sfx_defense_start, -1.0, 0.04)
 	_game_hud.show_defense_prompt()
 
 
@@ -299,6 +306,7 @@ func _finish_defense(defended: bool) -> void:
 				attacker.visuals.play_attack(_player)
 
 	if defended:
+		AudioManager.play_sfx(sfx_defense_success, -1.0, 0.05)
 		_assassin_list_ui.show()
 		$InteractionIndicator.show()
 		_on_assassin_list_visibility_changed(_is_list_open)
@@ -309,7 +317,8 @@ func _finish_defense(defended: bool) -> void:
 func _on_assassin_list_visibility_changed(is_open: bool) -> void:
 	_is_list_open = is_open
 	_player.set_movement_locked(is_open)
-	AudioManager.play_sfx(sfx_list_toggle)
+	var list_sfx := sfx_list_toggle if is_open else (sfx_list_close if sfx_list_close else sfx_list_toggle)
+	AudioManager.play_sfx(list_sfx, -3.0, 0.04)
 	_update_resting_zoom(list_zoom_duration)
 
 
@@ -435,6 +444,7 @@ func _update_match_clock(delta: float) -> void:
 		_assassin_list_ui.set_clock_progress(progress)
 
 	if _elapsed_time >= match_duration_seconds:
+		AudioManager.play_sfx(sfx_victory, -1.0, 0.0)
 		_end_match("Čas vypršel (19:00)", "Tvoje konečné skóre: %d" % _score)
 
 
@@ -458,6 +468,8 @@ func _on_level_activated(zone: LevelZone) -> void:
 	_active_zone = zone
 	if _game_hud:
 		_game_hud.set_level(zone.level_name, zone.level_id)
+	if _player:
+		_player.set_footstep_stream(zone.footstep_stream)
 	AudioManager.play_ambient(zone.ambient_stream)
 	AudioManager.set_ambient_oneshots(zone.ambient_oneshots)
 	if zone.music_override:
@@ -480,6 +492,7 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 			_broken_toothbrushes += 1
 			_game_hud.set_toothbrushes(max_toothbrushes, _broken_toothbrushes)
 			if _broken_toothbrushes >= max_toothbrushes:
+				AudioManager.play_sfx(sfx_defeat, -1.0, 0.0)
 				_end_match("Zlomil jsi všechny kartáčky!", "Omylem jsi vyřadil %d civilisty.\nKonečné skóre: %d" % [_broken_toothbrushes, _score])
 	elif killer is NpcBase and killer.character_data and killer.character_data.is_assassin:
 		killer.character_data.has_killed = true
@@ -505,7 +518,7 @@ func _on_quest_npc_interacted(_npc: QuestNpc, actor: Node3D, role: QuestNpc.Role
 				_quest_completed = true
 				_player.has_balloon = false
 				_player.has_battery = false
-				AudioManager.play_sfx(sfx_quest_progress)
+				AudioManager.play_sfx(sfx_quest_complete if sfx_quest_complete else sfx_quest_progress, 0.0, 0.0)
 				_add_score(score_quest_bonus)
 
 	if _game_hud:

@@ -21,6 +21,7 @@ extends Node3D
 @export var ambient_stream: AudioStream
 @export var ambient_oneshots: AudioStream
 @export var music_override: AudioStream
+@export var footstep_stream: AudioStream
 
 @export_group("Editor Preview")
 @export var preview_color: Color = Color(0.25, 0.85, 0.55, 1.0)

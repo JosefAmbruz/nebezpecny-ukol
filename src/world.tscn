@@ -19,6 +19,9 @@
 [ext_resource type="Script" uid="uid://bvrl8vu1qkm70" path="res://src/world/off_screen_director.gd" id="12_dir"]
 [ext_resource type="PackedScene" path="res://src/ui/pause_menu.tscn" id="13_pause"]
 [ext_resource type="Script" uid="uid://dgd2hwf7ky330" path="res://src/world/safe_object.gd" id="14_safescript"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_oneshots_street.tres" id="15_amb_street"]
+[ext_resource type="AudioStream" path="res://assets/audio/ambient_oneshots_square.tres" id="16_amb_square"]
+[ext_resource type="AudioStream" path="res://assets/audio/step_asphalt.tres" id="17_step_asphalt"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -30,8 +33,8 @@ fog_light_color = Color(0.21011758, 0.18317169, 0.30610973, 1)
 fog_density = 0.1926
 fog_height = 5.0
 fog_height_density = -0.15
-fog_depth_begin = 16.0
-fog_depth_end = 45.0
+fog_depth_begin = 40.0
+fog_depth_end = 140.0
 volumetric_fog_density = 0.01
 volumetric_fog_length = 20.0
 volumetric_fog_detail_spread = 2.4367583
@@ -106,8 +109,6 @@ background_music = ExtResource("2_yyjdi")
 
 [node name="LaneSystem" type="Node" parent="." unique_id=997997417]
 script = ExtResource("3_yyjdi")
-lane_character_z_starts = Array[float]([10.0, 2.0, -6.0])
-lane_safe_object_z = Array[float]([9.0, 1.0, -7.0])
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=540334264]
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
@@ -142,6 +143,9 @@ left_bound = NodePath("LeftBound")
 right_bound = NodePath("RightBound")
 quest_npc_spawn = NodePath("QuestNpcSpawn")
 quest_npc_appearance = SubResource("Resource_7vlx1")
+ambient_stream = ExtResource("7_8kjpi")
+ambient_oneshots = ExtResource("15_amb_street")
+footstep_stream = ExtResource("17_step_asphalt")
 
 [node name="LeftBound" type="Marker3D" parent="Levels/Level1" unique_id=1937204990]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.065002, 0.6, 0)
@@ -165,7 +169,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.9716873, 1.4000001, 0)
 shape = SubResource("BoxShape3D_start_safe")
 
 [node name="ZoneVisual" type="Sprite3D" parent="Levels/Level1/StartSafeZone" unique_id=1663683467]
-transform = Transform3D(5.0566254, 0, 0, 0, 2.8, 0, 0, 0, 1, -1.9716873, 1.4000001, -2.5)
+transform = Transform3D(5.0566254, 0, 0, 0, 2.8, 0, 0, 0, 1, -1.9716873, 1.4000001, -72)
 pixel_size = 0.015625
 texture = SubResource("GradientTexture2D_start_safe")
 
@@ -173,7 +177,7 @@ texture = SubResource("GradientTexture2D_start_safe")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
 
 [node name="Environment" type="Node3D" parent="Levels/Level1" unique_id=904546934]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -40.209045)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -80)
 
 [node name="BrnoSilhouette" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.14393, 6.924246, -15.002106)
@@ -213,6 +217,8 @@ quest_npc_spawn = NodePath("QuestNpcSpawn")
 quest_npc_role = 1
 quest_npc_appearance = SubResource("Resource_lsgvq")
 ambient_stream = ExtResource("7_8kjpi")
+ambient_oneshots = ExtResource("16_amb_square")
+footstep_stream = ExtResource("17_step_asphalt")
 preview_color = Color(0.3, 0.65, 0.95, 1)
 
 [node name="LeftBound" type="Marker3D" parent="Levels/Level2" unique_id=1431897030]
@@ -242,6 +248,9 @@ right_bound = NodePath("RightBound")
 quest_npc_spawn = NodePath("QuestNpcSpawn")
 quest_npc_role = 2
 quest_npc_appearance = SubResource("Resource_i1wtg")
+ambient_stream = ExtResource("7_8kjpi")
+ambient_oneshots = ExtResource("16_amb_square")
+footstep_stream = ExtResource("17_step_asphalt")
 preview_color = Color(0.95, 0.55, 0.25, 1)
 
 [node name="LeftBound" type="Marker3D" parent="Levels/Level3" unique_id=1714491107]

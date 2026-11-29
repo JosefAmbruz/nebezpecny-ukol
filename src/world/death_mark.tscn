@@ -15,6 +15,7 @@ info_label = NodePath("InfoLabel")
 
 [node name="Sprite3D" type="Sprite3D" parent="." unique_id=1719482120]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5250466, 0)
+alpha_cut = 1
 texture = ExtResource("1_jed43")
 hframes = 6
 region_rect = Rect2(0, 0, 115.5, 148)

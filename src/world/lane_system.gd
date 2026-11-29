@@ -8,14 +8,14 @@ const LANE_LAYER_FIRST_BIT: int = 3
 
 @export var lane_scales: Array[float] = [1.0, 0.88, 0.78]
 @export var lane_y_offsets: Array[float] = [0.0, 0.35, 0.70]
-## Garantovaně oddělená vizuální Z pásma (každý pruh má ~24 m = místo až pro 15 postav bez prolínání).
-@export var lane_character_z_starts: Array[float] = [4.0, -22.0, -48.0]
+## Garantovaně oddělená vizuální Z pásma (každý pruh má 36 m = místo až pro 17 postav bez prolínání).
+@export var lane_character_z_starts: Array[float] = [6.0, -30.0, -66.0]
 ## Vizuální Z pro SafeObject v daném pruhu: za všemi postavami v pruhu, ale před zadnějším pruhem.
-@export var lane_safe_object_z: Array[float] = [2.0, -24.0, -50.0]
+@export var lane_safe_object_z: Array[float] = [4.0, -32.0, -68.0]
 ## Vizuální Z pro mrtvoly v daném pruhu: vždy před všemi živými postavami v pruhu, ale za bližším pruhem.
-@export var lane_corpse_z: Array[float] = [26.0, 0.0, -26.0]
-## Rozestup mezi sub-sloty v rámci stejného pruhu (větší než hloubka 3D hlavy + vlasů + obrysu).
-@export var sub_slot_spacing: float = 1.6
+@export var lane_corpse_z: Array[float] = [38.0, 2.0, -34.0]
+## Rozestup mezi sub-sloty v rámci stejného pruhu (větší než hloubka 3D hlavy + vlasů + obrysu + balónku).
+@export var sub_slot_spacing: float = 1.8
 @export var transition_duration: float = 0.22
 
 ## lane_index -> Dictionary(slot_idx: int -> instance_id: int)
@@ -44,12 +44,12 @@ func get_lane_y_offset(lane_index: int) -> float:
 
 func get_safe_object_z(lane_index: int) -> float:
 	var idx := clamp_lane(lane_index)
-	return lane_safe_object_z[idx] if idx < lane_safe_object_z.size() else -50.0
+	return lane_safe_object_z[idx] if idx < lane_safe_object_z.size() else -68.0
 
 
 func get_corpse_z(lane_index: int) -> float:
 	var idx := clamp_lane(lane_index)
-	return lane_corpse_z[idx] if idx < lane_corpse_z.size() else 26.0
+	return lane_corpse_z[idx] if idx < lane_corpse_z.size() else 38.0
 
 
 ## Přiřadí postavě unikátní volný vizuální Z sub-slot v cílovém pruhu a uvolní její předchozí slot.

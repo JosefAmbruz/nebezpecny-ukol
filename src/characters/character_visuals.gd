@@ -7,6 +7,7 @@ signal hit_frame
 
 const DEFAULT_HAIR_MATERIAL: ShaderMaterial = preload("res://assets/hair/toon_hair_material.tres")
 const ATTACK_CONTACT_TIME := 0.12
+const ATTACK_DEPTH_CLEARANCE := 1.8
 const BRUSH_REVEAL_PROGRESS := 0.82
 const WALK_BLEND_RATE := 9.0
 # x = délka kroku, y = zdvih chodidla, z = náklon chodidla v radiánech.
@@ -423,13 +424,14 @@ func _bring_attack_forward(foreground_z: float) -> void:
 	global_position.z += offset
 
 
-func _clear_attack_pose() -> void:
+func _clear_attack_pose(restore_depth: bool = true) -> void:
 	_charging_attack = false
 	_attack_charge = 0.0
 	_toothbrush.hide()
 	position.x = 0.0
 	rotation_degrees.z = 0.0
-	global_position.z -= _attack_depth_offset
+	if restore_depth:
+		global_position.z -= _attack_depth_offset
 	_attack_depth_offset = 0.0
 	_pose_walk(_walk_phase, _walk_weight, _walk_facing)
 
@@ -442,7 +444,7 @@ func play_attack(target: Node3D) -> void:
 		_attack_tween.kill()
 	var target_visuals := target.get(&"visuals") as Node3D
 	var target_z: float = target_visuals.global_position.z if target_visuals else target.global_position.z
-	_bring_attack_forward(target_z + 0.16)
+	_bring_attack_forward(target_z + ATTACK_DEPTH_CLEARANCE)
 	_brush_handle.show()
 	var distance := absf(target.global_position.x - global_position.x)
 	var lunge := maxf(0.08, distance - 0.87)
@@ -471,7 +473,7 @@ func _transition_attack_pose(progress: float, from: Vector4, to: Vector4, angle_
 func play_death(attacker: Node3D) -> Tween:
 	if _attack_tween:
 		_attack_tween.kill()
-	_clear_attack_pose()
+	_clear_attack_pose(false)
 	set_hover_glow(false)
 	anim_player.stop()
 	head_pivot.rotation = Vector3.ZERO

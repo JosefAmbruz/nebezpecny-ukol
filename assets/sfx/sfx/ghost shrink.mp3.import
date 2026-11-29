@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b7frsu7mysuwa"
+path="res://.godot/imported/ghost shrink.mp3-b4e3732b4672773007fc69e77efe2814.mp3str"
+
+[deps]
+
+source_file="res://assets/sfx/sfx/ghost shrink.mp3"
+dest_files=["res://.godot/imported/ghost shrink.mp3-b4e3732b4672773007fc69e77efe2814.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

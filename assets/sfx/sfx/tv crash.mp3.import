@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://qsgdaupga4a2"
+path="res://.godot/imported/tv crash.mp3-da22b107593e0c8276ebf0fcb4ba37fd.mp3str"
+
+[deps]
+
+source_file="res://assets/sfx/sfx/tv crash.mp3"
+dest_files=["res://.godot/imported/tv crash.mp3-da22b107593e0c8276ebf0fcb4ba37fd.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

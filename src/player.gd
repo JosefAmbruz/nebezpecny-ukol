@@ -27,10 +27,19 @@ const BALLOON_SCENE: PackedScene = preload("res://src/characters/balloon_visual.
 @export var interact_range: float = 2.0
 ## Krátké okno pro reakci hráče, aby stihl pustit tlačítko myši, když se NPC otočí.
 @export var reaction_grace_time: float = 0.22
-@export var raycast_length: float = 100.0
+@export var raycast_length: float = 250.0
 
 @export_group("Lean / Safe")
 @export var lean_cooldown: float = 1.5
+
+@export_group("Audio (SFX)")
+@export var sfx_step_default: AudioStream = preload("res://assets/audio/step_asphalt.tres")
+@export var step_interval: float = 0.32
+@export var sfx_lane_switch: AudioStream = preload("res://assets/sfx/sfx/swing.mp3")
+@export var sfx_lean_start: AudioStream = preload("res://assets/sfx/sfx/umbrella in.mp3")
+@export var sfx_lean_stop: AudioStream = preload("res://assets/sfx/sfx/umbrella out.mp3")
+@export var sfx_attack_swing: AudioStream = preload("res://assets/sfx/sfx/slap_swing_1.mp3")
+@export var sfx_balloon_pop: AudioStream = preload("res://assets/sfx/sfx/balloonPop.mp3")
 
 var has_balloon: bool = false:
 	set(value):
@@ -66,6 +75,8 @@ var _hovered_glow_target: InteractableNpc = null
 var _interaction_hint: InteractionHint = InteractionHint.NONE
 var _interact_elapsed: float = 0.0
 var _caught_grace_elapsed: float = 0.0
+var _footstep_override: AudioStream = null
+var _step_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -90,6 +101,10 @@ func _ready() -> void:
 func set_lane_system(sys: LaneSystem, initial_lane: int = 0) -> void:
 	lane_system = sys
 	move_to_lane(initial_lane, true)
+
+
+func set_footstep_stream(stream: AudioStream) -> void:
+	_footstep_override = stream
 
 
 func set_intro_marker_visible(marker_visible: bool) -> void:
@@ -131,13 +146,16 @@ func move_to_lane(target_lane: int, instant: bool = false) -> void:
 		return
 
 	var dur := lane_system.transition_duration
+	if sfx_lane_switch:
+		AudioManager.play_sfx(sfx_lane_switch, -8.0, 0.08)
 	_lane_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if visuals:
-		_lane_tween.tween_property(visuals, "position:z", target_z, dur)
+		# V ortografické kameře mění Z pouze pořadí vykreslení — přepneme hned, aby hlavy neprolétaly skrz ostatní
+		visuals.position.z = target_z
 		_lane_tween.tween_property(visuals, "scale", Vector3.ONE * target_scale, dur)
 		_lane_tween.tween_property(visuals, "position:y", target_y, dur)
 	if _name_marker:
-		_lane_tween.tween_property(_name_marker, "position:z", target_z, dur)
+		_name_marker.position.z = target_z
 		_lane_tween.tween_property(_name_marker, "position:y", _name_marker_base_y * target_scale + target_y, dur)
 
 
@@ -215,6 +233,19 @@ func _handle_movement(delta: float) -> void:
 	velocity.x = input_x * move_speed
 	velocity.z = 0.0
 	move_and_slide()
+	_update_footsteps(delta)
+
+
+func _update_footsteps(delta: float) -> void:
+	if absf(velocity.x) > 0.1 and is_on_floor():
+		_step_timer -= delta
+		if _step_timer <= 0.0:
+			var stream := _footstep_override if _footstep_override else sfx_step_default
+			if stream:
+				AudioManager.play_sfx(stream, -10.0, 0.08)
+			_step_timer = step_interval
+	else:
+		_step_timer = minf(_step_timer, 0.08)
 
 
 func _update_gaze_and_visuals() -> void:
@@ -275,6 +306,8 @@ func _start_leaning(safe_obj: SafeObject) -> void:
 	_lean_align_tween.set_trans(Tween.TRANS_QUAD)
 	_lean_align_tween.set_ease(Tween.EASE_OUT)
 	_lean_align_tween.tween_property(self, "global_position:x", safe_obj.global_position.x, 0.18)
+	if sfx_lean_start:
+		AudioManager.play_sfx(sfx_lean_start, -6.0, 0.05)
 	lean_state_changed.emit(true)
 
 
@@ -288,6 +321,8 @@ func _stop_leaning() -> void:
 		_current_lean_object.unregister_occupant(self)
 		_current_lean_object = null
 	_lean_cooldown_left = lean_cooldown
+	if sfx_lean_stop:
+		AudioManager.play_sfx(sfx_lean_stop, -6.0, 0.05)
 	lean_state_changed.emit(false)
 
 
@@ -515,6 +550,8 @@ func on_killed_by_assassin(attacker: Node3D) -> void:
 	velocity = Vector3.ZERO
 	_cancel_interaction()
 	_stop_leaning()
+	if has_balloon and sfx_balloon_pop:
+		AudioManager.play_sfx(sfx_balloon_pop, -2.0, 0.06)
 	has_balloon = false
 	collision_layer = 0
 	if lane_system:
@@ -526,8 +563,8 @@ func on_killed_by_assassin(attacker: Node3D) -> void:
 
 
 func _on_attack_hit() -> void:
-	# Rezerva pro zvuk/efekt ťuknutí kartáčkem přesně na snímku animace
-	pass
+	if sfx_attack_swing:
+		AudioManager.play_sfx(sfx_attack_swing, -3.0, 0.08)
 
 
 func _on_safe_area_entered(area: Area3D) -> void:

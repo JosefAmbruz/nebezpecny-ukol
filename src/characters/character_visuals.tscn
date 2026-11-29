@@ -84,6 +84,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.093)
 
 [node name="BodySprite" type="Sprite3D" parent="BodyRig" unique_id=852741146]
 transform = Transform3D(0.93, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.554, 0)
+alpha_cut = 1
 texture = ExtResource("1_g4g0v")
 region_enabled = true
 region_rect = Rect2(23, 0, 29.423996, 59.02861)
@@ -134,7 +135,7 @@ transform = Transform3D(7.54979e-08, 1, 0, -1, 7.54979e-08, 0, 0, 0, 1, 0.13, 0.
 mesh = SubResource("Mesh_foot")
 
 [node name="BalloonAnchor" type="Marker3D" parent="BodyRig" unique_id=2047666363]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44141692, 0.54948056, -0.6943695)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.44141692, 0.54948056, -0.35)
 
 [node name="HeadPivot" type="Marker3D" parent="." unique_id=54102647]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72800577, 0)
@@ -147,11 +148,13 @@ mesh = SubResource("SphereMesh_kakee")
 
 [node name="EarR" type="Sprite3D" parent="HeadPivot" unique_id=479131079]
 transform = Transform3D(0.3321228, 0, -0.3967372, 0, 0.38902172, 0, 0.14354596, 0, 0.9179323, -0.5531513, 0.46698785, 0.033141136)
+alpha_cut = 1
 texture = ExtResource("5_4drbo")
 
 [node name="EarR2" type="Sprite3D" parent="HeadPivot" unique_id=815399290]
 transform = Transform3D(0.3316418, 0, 0.39979857, 0, 0.38902172, 0, -0.14465359, 0, 0.916603, 0.5443757, 0.46698785, 0.06740439)
 flip_h = true
+alpha_cut = 1
 texture = ExtResource("5_4drbo")
 
 [node name="HeadwearAnchor" type="Marker3D" parent="HeadPivot" unique_id=2060358200]
@@ -189,7 +192,7 @@ modulate = Color(1, 1, 1, 0.5411765)
 texture = ExtResource("6_0axh6")
 
 [node name="HoverGlow" type="Sprite3D" parent="."]
-transform = Transform3D(0.8, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 1.275055, -0.654297)
+transform = Transform3D(0.8, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 1.275055, -0.35)
 visible = false
 modulate = Color(1, 1, 1, 0.18039216)
 texture = ExtResource("7_glow")

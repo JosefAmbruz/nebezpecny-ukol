@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://b3sm25nk3y46b"
+path="res://.godot/imported/spitoon hit.mp3-f541bba8595db9963231619360df16c1.mp3str"
+
+[deps]
+
+source_file="res://assets/sfx/sfx/spitoon hit.mp3"
+dest_files=["res://.godot/imported/spitoon hit.mp3-f541bba8595db9963231619360df16c1.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

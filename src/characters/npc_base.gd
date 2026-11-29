@@ -51,9 +51,10 @@ const STALK_TIME_LIMIT := 8.0
 @export var vertical_look_range: float = 1.1
 
 @export_group("Audio (Dabing / Výkřiky)")
-@export var voice_flee: AudioStream
-@export var voice_death: AudioStream
-@export var voice_chatter: AudioStream
+@export var voice_flee: AudioStream = preload("res://assets/audio/npc_voice_flee.tres")
+@export var voice_death: AudioStream = preload("res://assets/audio/npc_voice_death.tres")
+@export var voice_chatter: AudioStream = preload("res://assets/audio/npc_voice_chatter.tres")
+@export var sfx_balloon_pop: AudioStream = preload("res://assets/sfx/sfx/balloonPop.mp3")
 
 @export_group("Assassin AI")
 @export var detect_range: float = 6.5
@@ -112,6 +113,7 @@ var _attack_cooldown: float = 0.0
 var _evade_timer: float = 0.0
 var _evade_target_x: float = 0.0
 var _flee_exit_side: int = 1
+var _chatter_timer: float = randf_range(6.0, 18.0)
 
 
 func _ready() -> void:
@@ -181,11 +183,12 @@ func move_to_lane(target_lane: int, instant: bool = false) -> void:
 	var dur := lane_system.transition_duration
 	_lane_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	if visuals:
-		_lane_tween.tween_property(visuals, "position:z", target_z, dur)
+		# V ortografické kameře mění Z pouze pořadí vykreslení — přepneme hned, aby hlavy neprolétaly skrz ostatní
+		visuals.position.z = target_z
 		_lane_tween.tween_property(visuals, "scale", Vector3.ONE * target_scale, dur)
 		_lane_tween.tween_property(visuals, "position:y", target_y, dur)
 	if interactable:
-		_lane_tween.tween_property(interactable, "position:z", target_z, dur)
+		interactable.position.z = target_z
 		_lane_tween.tween_property(interactable, "scale", Vector3.ONE * target_scale, dur)
 		_lane_tween.tween_property(interactable, "position:y", target_y, dur)
 
@@ -279,8 +282,21 @@ func _physics_process(delta: float) -> void:
 	velocity.z = 0.0
 	move_and_slide()
 	global_position.x = clampf(global_position.x, level_min_x, level_max_x)
+	_update_crowd_chatter(delta)
 	_update_head_look_variety(delta)
 	_update_visuals()
+
+
+func _update_crowd_chatter(delta: float) -> void:
+	if not voice_chatter or not _voice_player:
+		return
+	if state != State.WANDER and state != State.LEAN:
+		return
+	_chatter_timer -= delta
+	if _chatter_timer <= 0.0:
+		_chatter_timer = randf_range(10.0, 24.0)
+		_voice_player.volume_db = -8.0
+		AudioManager.try_play_crowd_voice_3d(_voice_player, voice_chatter, 5.5)
 
 
 func _exit_tree() -> void:
@@ -631,6 +647,7 @@ func _enter_flee() -> void:
 	state = State.FLEE
 
 	if voice_flee and _voice_player:
+		_voice_player.volume_db = 0.0
 		AudioManager.try_play_crowd_voice_3d(_voice_player, voice_flee, 1.5)
 
 	# Vybere nejbližší platný okraj levelu, ze kterého vede cesta do sousedního levelu
@@ -707,6 +724,8 @@ func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKi
 		state = State.DEAD
 		collision_layer = 0
 		velocity = Vector3.ZERO
+		if has_balloon and sfx_balloon_pop:
+			AudioManager.play_sfx(sfx_balloon_pop, -2.0, 0.06)
 		has_balloon = false
 		if interactable:
 			interactable.monitorable = false

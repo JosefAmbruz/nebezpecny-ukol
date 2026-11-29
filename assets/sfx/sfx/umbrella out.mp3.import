@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://g3vpsogww5of"
+path="res://.godot/imported/umbrella out.mp3-425325a668e3c0abc909aa9c3f4cbc2d.mp3str"
+
+[deps]
+
+source_file="res://assets/sfx/sfx/umbrella out.mp3"
+dest_files=["res://.godot/imported/umbrella out.mp3-425325a668e3c0abc909aa9c3f4cbc2d.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
