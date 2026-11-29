@@ -1,0 +1,25 @@
+class_name PlayerProfile
+extends Resource
+
+const SAVE_PATH := "user://player_profile.tres"
+const DEFAULT_NAME := "Assassin"
+
+@export var player_name: String = ""
+@export var family: String = ""
+
+
+func get_effective_name() -> String:
+	var trimmed := player_name.strip_edges()
+	return DEFAULT_NAME if trimmed.is_empty() else trimmed
+
+
+static func load_or_create(path: String = SAVE_PATH) -> PlayerProfile:
+	if ResourceLoader.exists(path):
+		var loaded := ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if loaded is PlayerProfile:
+			return loaded
+	return PlayerProfile.new()
+
+
+func save_to_disk(path: String = SAVE_PATH) -> Error:
+	return ResourceSaver.save(self, path)

@@ -82,19 +82,26 @@ func set_lane_system(sys: LaneSystem, initial_lane: int) -> void:
 	current_lane = sys.clamp_lane(initial_lane) if sys else clampi(initial_lane, 0, LaneSystem.LANE_COUNT - 1)
 	if not sys:
 		return
-	global_position.z = sys.claim_slot(self, current_lane)
+	# Fyzické tělo zůstává na z = 0 v kolizní vrstvě pruhu, posouvá se pouze vizuál
+	global_position.z = 0.0
+	collision_layer = sys.get_lane_collision_layer(current_lane)
+	var target_z := sys.claim_slot(self, current_lane)
 	var s := sys.get_lane_scale(current_lane)
 	var y_off := sys.get_lane_y_offset(current_lane)
 	if visuals:
+		visuals.position.z = target_z
 		visuals.scale = Vector3.ONE * s
 		visuals.position.y = y_off
 	if interactable:
+		interactable.position.z = target_z
 		interactable.scale = Vector3.ONE * s
 		interactable.position.y = y_off
 	var nm := get_node_or_null("NameMarker") as Node3D
 	if nm:
+		nm.position.z = target_z
 		nm.position.y = _name_marker_base_y * s + y_off
 	if balloon_bunch:
+		balloon_bunch.position.z = target_z
 		balloon_bunch.position.y = _balloon_bunch_base_y * s + y_off
 
 

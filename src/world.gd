@@ -448,7 +448,12 @@ func _on_player_killed(attacker: Node3D, death_animation: Tween) -> void:
 		if _player and _player.visuals and _player.visuals.appearance
 		else CharacterAppearance.Gender.MALE
 	)
-	_director.spawn_death_mark(_player.global_position, "Ty", true, player_gender, _player.current_lane)
+	var player_mark_pos := Vector3(
+		_player.global_position.x,
+		_player.global_position.y,
+		_player.visuals.global_position.z if _player.visuals else _player.global_position.z
+	)
+	_director.spawn_death_mark(player_mark_pos, "Ty", true, player_gender, _player.current_lane)
 
 	var killer_name := "neznámý assassin"
 	var killer_is_female := false

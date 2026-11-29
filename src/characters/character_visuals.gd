@@ -345,7 +345,9 @@ func play_attack(target: Node3D) -> void:
 	_charging_attack = false
 	if _attack_tween:
 		_attack_tween.kill()
-	_bring_attack_forward(target.global_position.z + 0.16)
+	var target_visuals := target.get(&"visuals") as Node3D
+	var target_z: float = target_visuals.global_position.z if target_visuals else target.global_position.z
+	_bring_attack_forward(target_z + 0.16)
 	_brush_handle.show()
 	var distance := absf(target.global_position.x - global_position.x)
 	var lunge := maxf(0.08, distance - 0.87)

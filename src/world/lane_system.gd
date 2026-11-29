@@ -3,15 +3,19 @@ extends Node
 
 ## Počet diskrétních pruhů: 0 = Přední (nejblíž kameře), 1 = Střední, 2 = Zadní (u zdi).
 const LANE_COUNT: int = 3
+## Fyzikální vrstvy pro jednotlivé pruhy: Layer 4 = Lane0, Layer 5 = Lane1, Layer 6 = Lane2.
+const LANE_LAYER_FIRST_BIT: int = 3
 
 @export var lane_scales: Array[float] = [1.0, 0.88, 0.78]
 @export var lane_y_offsets: Array[float] = [0.0, 0.35, 0.70]
-## Začátek Z pásma postav pro každý pruh (každý pruh má vlastní oddělené Z pásmo).
-@export var lane_character_z_starts: Array[float] = [6.0, -6.0, -18.0]
-## Z souřadnice pro SafeObject v daném pruhu: za všemi postavami v pruhu, ale před zadnějším pruhem.
-@export var lane_safe_object_z: Array[float] = [5.0, -7.0, -19.0]
-## Rozestup mezi sub-sloty v rámci stejného pruhu, aby se 3D hlavy nikdy neprolínaly.
-@export var sub_slot_spacing: float = 1.15
+## Garantovaně oddělená vizuální Z pásma (každý pruh má ~24 m = místo až pro 15 postav bez prolínání).
+@export var lane_character_z_starts: Array[float] = [4.0, -22.0, -48.0]
+## Vizuální Z pro SafeObject v daném pruhu: za všemi postavami v pruhu, ale před zadnějším pruhem.
+@export var lane_safe_object_z: Array[float] = [2.0, -24.0, -50.0]
+## Vizuální Z pro mrtvoly v daném pruhu: vždy před všemi živými postavami v pruhu, ale za bližším pruhem.
+@export var lane_corpse_z: Array[float] = [26.0, 0.0, -26.0]
+## Rozestup mezi sub-sloty v rámci stejného pruhu (větší než hloubka 3D hlavy + vlasů + obrysu).
+@export var sub_slot_spacing: float = 1.6
 @export var transition_duration: float = 0.22
 
 ## lane_index -> Dictionary(slot_idx: int -> instance_id: int)
@@ -22,6 +26,10 @@ var _actor_slot: Dictionary = {}
 
 func clamp_lane(lane_index: int) -> int:
 	return clampi(lane_index, 0, LANE_COUNT - 1)
+
+
+func get_lane_collision_layer(lane_index: int) -> int:
+	return 1 << (LANE_LAYER_FIRST_BIT + clamp_lane(lane_index))
 
 
 func get_lane_scale(lane_index: int) -> float:
@@ -36,10 +44,15 @@ func get_lane_y_offset(lane_index: int) -> float:
 
 func get_safe_object_z(lane_index: int) -> float:
 	var idx := clamp_lane(lane_index)
-	return lane_safe_object_z[idx] if idx < lane_safe_object_z.size() else -19.0
+	return lane_safe_object_z[idx] if idx < lane_safe_object_z.size() else -50.0
 
 
-## Přiřadí postavě unikátní volný Z sub-slot v cílovém pruhu a uvolní její předchozí slot.
+func get_corpse_z(lane_index: int) -> float:
+	var idx := clamp_lane(lane_index)
+	return lane_corpse_z[idx] if idx < lane_corpse_z.size() else 26.0
+
+
+## Přiřadí postavě unikátní volný vizuální Z sub-slot v cílovém pruhu a uvolní její předchozí slot.
 func claim_slot(actor: Object, lane_index: int) -> float:
 	var target_lane := clamp_lane(lane_index)
 	var actor_id := actor.get_instance_id()

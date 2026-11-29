@@ -31,11 +31,16 @@ func align_to_lane_system(lane_system: LaneSystem) -> void:
 	if not _base_y_recorded:
 		_base_y = position.y
 		_base_y_recorded = true
-	global_position.z = lane_system.get_safe_object_z(lane_index)
+	# Fyzická detekční zóna zůstává na z = 0 (pro SafeDetector postav), vizuál se posune za pruh
+	global_position.z = 0.0
+	var target_z := lane_system.get_safe_object_z(lane_index)
 	var s := lane_system.get_lane_scale(lane_index)
 	var y_off := lane_system.get_lane_y_offset(lane_index)
 	position.y = _base_y + y_off
-	scale = Vector3(s, s, 1.0)
+	for child in get_children():
+		if child is Node3D and not (child is CollisionShape3D):
+			child.position.z = target_z
+			child.scale = Vector3(s, s, 1.0)
 
 
 func can_lean(actor: Node3D) -> bool:

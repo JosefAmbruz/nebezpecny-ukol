@@ -1,50 +1,31 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://us40ay8occxd"]
 
-[ext_resource type="Script" path="res://src/ui/title_screen.gd" id="1"]
+[ext_resource type="Script" uid="uid://v5rwc5arftbc" path="res://src/ui/title_screen.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://i0lmd7fx0i6p" path="res://assets/environment/main_menu_bg.jpg" id="2_bg"]
+[ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="3_theme"]
+[ext_resource type="Texture2D" uid="uid://6mvsdy4vi0bt" path="res://assets/ui/ui/icons settings.png" id="4_icon_settings"]
+[ext_resource type="Texture2D" uid="uid://calj7r1vo6egs" path="res://assets/ui/ui/icons cross.png" id="5_icon_exit"]
+[ext_resource type="Texture2D" uid="uid://dciw4cnm3m5wo" path="res://assets/misc/toothbrush.png" id="6_brush"]
+[ext_resource type="PackedScene" uid="uid://c7qxmfn0njj55" path="res://src/characters/character_visuals.tscn" id="7_char"]
+[ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="8_25vo7"]
 
-[sub_resource type="StyleBoxFlat" id="button_normal"]
-bg_color = Color(0.83, 0.7, 0.31, 1)
-content_margin_left = 28.0
-content_margin_top = 12.0
-content_margin_right = 28.0
-content_margin_bottom = 12.0
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
+[sub_resource type="Environment" id="Environment_preview"]
+background_mode = 1
+background_color = Color(0, 0, 0, 0)
+ambient_light_source = 2
+ambient_light_color = Color(1, 1, 1, 1)
 
-[sub_resource type="StyleBoxFlat" id="button_hover"]
-bg_color = Color(1, 0.85, 0.43, 1)
-content_margin_left = 28.0
-content_margin_top = 12.0
-content_margin_right = 28.0
-content_margin_bottom = 12.0
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_how_to"]
-bg_color = Color(0.11, 0.15, 0.17, 1)
-content_margin_left = 22.0
-content_margin_top = 16.0
-content_margin_right = 22.0
-content_margin_bottom = 16.0
-corner_radius_top_left = 8
-corner_radius_top_right = 8
-corner_radius_bottom_right = 8
-corner_radius_bottom_left = 8
-
-[node name="TitleScreen" type="Control"]
+[node name="TitleScreen" type="Control" unique_id=1140968174]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+theme = ExtResource("3_theme")
 script = ExtResource("1")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="TextureRect" parent="." unique_id=73091559]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -52,91 +33,386 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.075, 0.105, 0.13, 1)
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="LogoContainer" type="VBoxContainer" parent="." unique_id=1892602087]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -380.0
+offset_top = 48.0
+offset_right = 380.0
+offset_bottom = 240.0
 grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Content" type="VBoxContainer" parent="Center"]
-layout_mode = 2
-theme_override_constants/separation = 18
+mouse_filter = 2
+theme_override_constants/separation = -8
 alignment = 1
 
-[node name="Title" type="Label" parent="Center/Content"]
+[node name="TitleLine1" type="Label" parent="LogoContainer" unique_id=1604612858]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.94, 0.86, 1)
-theme_override_font_sizes/font_size = 54
-text = "Nebezpečný úkol"
+theme_override_colors/font_color = Color(0.98, 0.98, 0.98, 1)
+theme_override_constants/outline_size = 18
+theme_override_font_sizes/font_size = 78
+text = "NEBEZPEČNÝ"
 horizontal_alignment = 1
 
-[node name="Subtitle" type="Label" parent="Center/Content"]
+[node name="TitleLine2" type="Label" parent="LogoContainer" unique_id=591476849]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.73, 0.78, 0.75, 1)
-theme_override_font_sizes/font_size = 20
-text = "Poznej assassiny podle portrétů a přežij do 19:00."
+theme_override_colors/font_color = Color(0.86, 0.22, 0.19, 1)
+theme_override_constants/outline_size = 18
+theme_override_font_sizes/font_size = 78
+text = "ÚKOL"
 horizontal_alignment = 1
 
-[node name="Spacer" type="Control" parent="Center/Content"]
-custom_minimum_size = Vector2(0, 8)
-layout_mode = 2
+[node name="TopRightActions" type="HBoxContainer" parent="." unique_id=344839962]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -182.0
+offset_top = 28.0
+offset_right = -28.0
+offset_bottom = 100.0
+grow_horizontal = 0
+theme_override_constants/separation = 14
+alignment = 2
 
-[node name="Start" type="Button" parent="Center/Content"]
-custom_minimum_size = Vector2(260, 54)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_colors/font_color = Color(0.1, 0.12, 0.13, 1)
-theme_override_colors/font_hover_color = Color(0.1, 0.12, 0.13, 1)
-theme_override_colors/font_focus_color = Color(0.1, 0.12, 0.13, 1)
-theme_override_font_sizes/font_size = 22
-theme_override_styles/normal = SubResource("button_normal")
-theme_override_styles/hover = SubResource("button_hover")
-theme_override_styles/pressed = SubResource("button_hover")
-text = "Hrát"
-
-[node name="Actions" type="HBoxContainer" parent="Center/Content"]
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 12
-
-[node name="HowTo" type="Button" parent="Center/Content/Actions"]
+[node name="SettingsButton" type="Button" parent="TopRightActions" unique_id=1448511051]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(110, 36)
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
-toggle_mode = true
-text = "Jak hrát"
+tooltip_text = "Nastavení"
+focus_neighbor_left = NodePath("../../CustomizeButton")
+focus_neighbor_right = NodePath("../QuitButton")
+focus_neighbor_bottom = NodePath("../../CustomizeButton")
+theme_type_variation = &"SquareIconButton"
+icon = ExtResource("4_icon_settings")
+icon_alignment = 1
+expand_icon = true
 
-[node name="Quit" type="Button" parent="Center/Content/Actions"]
-custom_minimum_size = Vector2(110, 36)
+[node name="QuitButton" type="Button" parent="TopRightActions" unique_id=917029851]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
-text = "Ukončit"
+tooltip_text = "Ukončit spolupráci"
+focus_neighbor_left = NodePath("../SettingsButton")
+focus_neighbor_bottom = NodePath("../../CustomizeButton")
+theme_type_variation = &"SquareIconButton"
+icon = ExtResource("5_icon_exit")
+icon_alignment = 1
+expand_icon = true
 
-[node name="HowToContent" type="PanelContainer" parent="Center/Content"]
+[node name="CharacterPreviewContainer" type="SubViewportContainer" parent="." unique_id=236735281]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -280.0
+offset_top = -170.0
+offset_right = 280.0
+offset_bottom = 390.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+
+[node name="CharacterViewport" type="SubViewport" parent="CharacterPreviewContainer" unique_id=236735282]
+unique_name_in_owner = true
+own_world_3d = true
+transparent_bg = true
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(560, 560)
+render_target_update_mode = 4
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="CharacterPreviewContainer/CharacterViewport" unique_id=236735283]
+environment = SubResource("Environment_preview")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="CharacterPreviewContainer/CharacterViewport" unique_id=236735284]
+transform = Transform3D(0.939693, -0.144544, 0.310002, 0, 0.906308, 0.422618, -0.34202, -0.397131, 0.851651, 0, 2.5, 2.5)
+light_energy = 1.1
+
+[node name="PreviewCamera" type="Camera3D" parent="CharacterPreviewContainer/CharacterViewport" unique_id=236735285]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 4)
+projection = 1
+current = true
+size = 2.35
+
+[node name="CharacterVisuals" parent="CharacterPreviewContainer/CharacterViewport" unique_id=236735286 instance=ExtResource("7_char")]
+unique_name_in_owner = true
+
+[node name="LeftPanel" type="VBoxContainer" parent="." unique_id=120693335]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 88.0
+offset_top = -230.0
+offset_right = 532.0
+offset_bottom = 260.0
+grow_vertical = 2
+theme_override_constants/separation = 18
+
+[node name="BriefingButton" type="Button" parent="LeftPanel" unique_id=1052857191]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(444, 96)
+layout_mode = 2
+focus_neighbor_top = NodePath("../../TopRightActions/SettingsButton")
+focus_neighbor_right = NodePath("../../CustomizeButton")
+focus_neighbor_bottom = NodePath("../PlayButton")
+text = "BRIEFING"
+
+[node name="PlayButton" type="Button" parent="LeftPanel" unique_id=1052857193]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(444, 126)
+layout_mode = 2
+focus_neighbor_top = NodePath("../BriefingButton")
+focus_neighbor_right = NodePath("../../CustomizeButton")
+focus_neighbor_bottom = NodePath("../NameRow/NameInput")
+theme_type_variation = &"PlayButton"
+text = "HRÁT"
+
+[node name="Spacer" type="Control" parent="LeftPanel" unique_id=1052857194]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+
+[node name="NameRow" type="HBoxContainer" parent="LeftPanel" unique_id=1052857195]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="NameLabel" type="Label" parent="LeftPanel/NameRow" unique_id=1052857196]
+custom_minimum_size = Vector2(142, 0)
+layout_mode = 2
+text = "JMÉNO:"
+
+[node name="NameInput" type="LineEdit" parent="LeftPanel/NameRow" unique_id=1052857197]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../PlayButton")
+focus_neighbor_right = NodePath("../../../CustomizeButton")
+focus_neighbor_bottom = NodePath("../../FamilyRow/FamilyOption")
+placeholder_text = "Assassin"
+max_length = 28
+
+[node name="FamilyRow" type="HBoxContainer" parent="LeftPanel" unique_id=1052857198]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="FamilyLabel" type="Label" parent="LeftPanel/FamilyRow" unique_id=1052857199]
+custom_minimum_size = Vector2(142, 0)
+layout_mode = 2
+text = "RODINA:"
+
+[node name="FamilyOption" type="OptionButton" parent="LeftPanel/FamilyRow" unique_id=1052857200]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../NameRow/NameInput")
+focus_neighbor_right = NodePath("../../../CustomizeButton")
+focus_neighbor_bottom = NodePath("../../../CustomizeButton")
+
+[node name="CustomizeButton" type="Button" parent="." unique_id=1052857201]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(360, 86)
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -180.0
+offset_top = -138.0
+offset_right = 180.0
+offset_bottom = -52.0
+grow_horizontal = 2
+grow_vertical = 0
+focus_neighbor_left = NodePath("../LeftPanel/PlayButton")
+focus_neighbor_top = NodePath("../LeftPanel/FamilyRow/FamilyOption")
+focus_neighbor_right = NodePath("../TopRightActions/SettingsButton")
+theme_type_variation = &"CyanButton"
+text = "Upravit vzhled"
+
+[node name="FocusToothbrush" type="TextureRect" parent="." unique_id=1052857202]
+unique_name_in_owner = true
+z_index = 5
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 0
+offset_left = 49.0
+offset_top = 393.0
+offset_right = 218.0
+offset_bottom = 562.0
+pivot_offset = Vector2(85, 85)
+mouse_filter = 2
+texture = ExtResource("6_brush")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextureRect" type="TextureRect" parent="FocusToothbrush" unique_id=1631138775]
+modulate = Color(1, 1, 1, 0.36078432)
+show_behind_parent = true
+layout_mode = 0
+offset_left = 18.0
+offset_top = 164.0
+offset_right = 203.44623
+offset_bottom = 197.41003
+rotation = -0.8554992
+texture = ExtResource("8_25vo7")
+expand_mode = 1
+
+[node name="EnterKeyHint" type="PanelContainer" parent="." unique_id=1052857208]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(580, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_how_to")
+z_index = 6
+custom_minimum_size = Vector2(58, 56)
+layout_mode = 0
+offset_left = 544.0
+offset_top = 560.0
+offset_right = 602.0
+offset_bottom = 616.0
+mouse_filter = 2
+theme_type_variation = &"StudioLogoPanel"
 
-[node name="Instructions" type="RichTextLabel" parent="Center/Content/HowToContent"]
+[node name="EnterKeyLabel" type="Label" parent="EnterKeyHint" unique_id=1052857209]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.99, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 26
+text = "↵"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="VersionLabel" type="Label" parent="." unique_id=1052857203]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -48.0
+offset_right = 320.0
+offset_bottom = -16.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.9, 0.92, 0.94, 0.88)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "verze 0.1.0"
+
+[node name="StudioLogoButton" type="PanelContainer" parent="." unique_id=1052857204]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -188.0
+offset_top = -148.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 0
+grow_vertical = 0
+pivot_offset = Vector2(82, 64)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"StudioLogoPanel"
+
+[node name="StudioLogoVBox" type="VBoxContainer" parent="StudioLogoButton" unique_id=1052857205]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/default_color = Color(0.85, 0.89, 0.87, 1)
-theme_override_constants/line_separation = 6
+alignment = 1
+
+[node name="StudioLogoTexture" type="TextureRect" parent="StudioLogoButton/StudioLogoVBox" unique_id=1052857206]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(120, 80)
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="StudioLogoLabel" type="Label" parent="StudioLogoButton/StudioLogoVBox" unique_id=1052857207]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "RUVIDO
+STUDIO"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OverlayBackdrop" type="ColorRect" parent="." unique_id=1913575000]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.62)
+
+[node name="OverlayCenter" type="CenterContainer" parent="OverlayBackdrop" unique_id=1913575002]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="OverlayPanel" type="PanelContainer" parent="OverlayBackdrop/OverlayCenter" unique_id=1913575001]
+custom_minimum_size = Vector2(720, 0)
+layout_mode = 2
+
+[node name="OverlayContent" type="VBoxContainer" parent="OverlayBackdrop/OverlayCenter/OverlayPanel" unique_id=1913575003]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="OverlayTitle" type="Label" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=1913575004]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "Briefing"
+horizontal_alignment = 1
+
+[node name="BriefingText" type="RichTextLabel" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748454]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
 bbcode_enabled = true
-fit_content = true
-scroll_active = false
 text = "[b]A / D nebo šipky[/b] | Pohyb. Myší se rozhlížej a pohledem odraď útočníka.
 [b]Tab[/b] | Porovnej portréty s tvářemi v davu.
 [b]Drž levé tlačítko[/b] | Zblízka promluvíš nebo zaútočíš. Když se cíl otočí k tobě, pusť tlačítko.
 [b]E u stojanu[/b] | Opři se a na chvíli se chraň před útokem.
 [b]F[/b] | Odraz útok, když se čas zpomalí a objeví se výzva.
 [b]Skóre[/b] | Assassin body přidá, civilista je ubere. Úkol je za bonus."
+fit_content = true
+scroll_active = false
 
-[connection signal="pressed" from="Center/Content/Start" to="." method="_on_start_pressed"]
-[connection signal="toggled" from="Center/Content/Actions/HowTo" to="." method="_on_how_to_toggled"]
-[connection signal="pressed" from="Center/Content/Actions/Quit" to="." method="_on_quit_pressed"]
+[node name="PlaceholderText" type="Label" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748455]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "Tahle obrazovka se zatím připravuje."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="CloseOverlayButton" type="Button" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748456]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 68)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 28
+text = "Zavřít"

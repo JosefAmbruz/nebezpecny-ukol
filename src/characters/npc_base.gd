@@ -75,7 +75,10 @@ var lane_system: LaneSystem = null
 
 var _balloon_instance: Node3D = null
 var _lane_tween: Tween = null
+var _avoidance_cooldown: float = 0.0
 @onready var _voice_player: AudioStreamPlayer3D = get_node_or_null("VoicePlayer") as AudioStreamPlayer3D
+@onready var _ray_right: RayCast3D = get_node_or_null("RayRight") as RayCast3D
+@onready var _ray_left: RayCast3D = get_node_or_null("RayLeft") as RayCast3D
 
 var _looking_right: bool = true
 var _wander_target_x: float = 0.0
@@ -140,6 +143,15 @@ func move_to_lane(target_lane: int, instant: bool = false) -> void:
 		return
 	current_lane = clamped
 
+	# Fyzické tělo zůstává na z = 0 v kolizní vrstvě pruhu; posouvá se pouze vizuál a hitbox
+	global_position.z = 0.0
+	var lane_layer := lane_system.get_lane_collision_layer(clamped)
+	collision_layer = 0 if state == State.DEAD else lane_layer
+	if _ray_right:
+		_ray_right.collision_mask = lane_layer
+	if _ray_left:
+		_ray_left.collision_mask = lane_layer
+
 	var target_z := lane_system.claim_slot(self, clamped)
 	var target_scale := lane_system.get_lane_scale(clamped)
 	var target_y := lane_system.get_lane_y_offset(clamped)
@@ -148,22 +160,24 @@ func move_to_lane(target_lane: int, instant: bool = false) -> void:
 		_lane_tween.kill()
 
 	if instant:
-		global_position.z = target_z
 		if visuals:
+			visuals.position.z = target_z
 			visuals.scale = Vector3.ONE * target_scale
 			visuals.position.y = target_y
 		if interactable:
+			interactable.position.z = target_z
 			interactable.scale = Vector3.ONE * target_scale
 			interactable.position.y = target_y
 		return
 
 	var dur := lane_system.transition_duration
 	_lane_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_lane_tween.tween_property(self, "global_position:z", target_z, dur)
 	if visuals:
+		_lane_tween.tween_property(visuals, "position:z", target_z, dur)
 		_lane_tween.tween_property(visuals, "scale", Vector3.ONE * target_scale, dur)
 		_lane_tween.tween_property(visuals, "position:y", target_y, dur)
 	if interactable:
+		_lane_tween.tween_property(interactable, "position:z", target_z, dur)
 		_lane_tween.tween_property(interactable, "scale", Vector3.ONE * target_scale, dur)
 		_lane_tween.tween_property(interactable, "position:y", target_y, dur)
 
@@ -210,6 +224,8 @@ func _physics_process(delta: float) -> void:
 
 	if _attack_cooldown > 0.0:
 		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
+	if _avoidance_cooldown > 0.0:
+		_avoidance_cooldown = maxf(0.0, _avoidance_cooldown - delta)
 
 	match state:
 		State.WANDER:
@@ -275,7 +291,68 @@ func _process_wander(delta: float) -> void:
 		_idle_timer = randf_range(idle_time_range.x, idle_time_range.y)
 		_reset_glance_timer()
 	else:
-		_move_horizontally(signf(dist), walk_speed * _wander_speed_factor)
+		var move_dir := signf(dist)
+		if _avoidance_cooldown <= 0.0 and _handle_raycast_avoidance(move_dir):
+			return
+		_move_horizontally(move_dir, walk_speed * _wander_speed_factor)
+
+
+func _handle_raycast_avoidance(move_dir: float) -> bool:
+	var forward_ray := _ray_right if move_dir > 0.0 else _ray_left
+	var back_ray := _ray_left if move_dir > 0.0 else _ray_right
+	if not forward_ray or not forward_ray.is_colliding():
+		return false
+
+	_avoidance_cooldown = 0.85
+	var blocked_behind := back_ray != null and back_ray.is_colliding()
+
+	if blocked_behind:
+		# Překážka vepředu i vzadu -> zkusíme přejít do volného sousedního pruhu
+		var free_lane := _find_clear_adjacent_lane()
+		if free_lane >= 0:
+			move_to_lane(free_lane)
+			return false
+		velocity.x = 0.0
+		_idle_timer = randf_range(0.4, 0.9)
+		return true
+
+	# Překážka jen vepředu -> buď přejdeme do volného sousedního pruhu, nebo se otočíme a vrátíme
+	var adj_lane := _find_clear_adjacent_lane()
+	if adj_lane >= 0 and randf() < 0.55:
+		move_to_lane(adj_lane)
+		return false
+
+	_wander_target_x = clampf(global_position.x - move_dir * randf_range(2.5, 6.0), level_min_x, level_max_x)
+	_move_horizontally(-move_dir, walk_speed * _wander_speed_factor)
+	return true
+
+
+func _find_clear_adjacent_lane() -> int:
+	if not lane_system:
+		return -1
+	var candidates: Array[int] = []
+	if current_lane > 0:
+		candidates.append(current_lane - 1)
+	if current_lane < LaneSystem.LANE_COUNT - 1:
+		candidates.append(current_lane + 1)
+	candidates.shuffle()
+
+	for lane in candidates:
+		if _is_lane_clear_near_me(lane):
+			return lane
+	return -1
+
+
+func _is_lane_clear_near_me(lane_idx: int) -> bool:
+	var space := get_world_3d().direct_space_state
+	if not space:
+		return true
+	var mask := lane_system.get_lane_collision_layer(lane_idx)
+	var from := Vector3(global_position.x - 0.9, global_position.y + 1.0, 0.0)
+	var to := Vector3(global_position.x + 0.9, global_position.y + 1.0, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(from, to, mask)
+	query.exclude = [get_rid()]
+	return space.intersect_ray(query).is_empty()
 
 
 func _enter_lean(safe_obj: SafeObject) -> void:
@@ -587,11 +664,16 @@ func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKi
 		if _is_leaning:
 			_exit_lean()
 		state = State.DEAD
+		collision_layer = 0
 		velocity = Vector3.ZERO
 		has_balloon = false
 		if interactable:
 			interactable.monitorable = false
 			interactable.collision_layer = 0
+		if lane_system:
+			lane_system.release_slot(self)
+			if visuals:
+				visuals.position.z = lane_system.get_corpse_z(current_lane)
 		if visuals:
 			visuals.play_death(actor)
 		if voice_death:

@@ -121,24 +121,30 @@ func get_zone_for_x(x: float) -> LevelZone:
 
 
 func _despawn_active_level() -> void:
-	# Uložíme pozice a stav aktivních assassinů zpět do zmraženého poolu
+	# Uložíme pozice a stav aktivních assassinů zpět do zmraženého poolu a okamžitě uvolníme Z-sloty
 	for rec in _assassin_records:
 		var npc := rec["node"] as NpcBase
 		if is_instance_valid(npc):
 			rec["x_pos"] = npc.global_position.x
 			rec["lane_id"] = npc.current_lane
 			rec["time_frozen"] = 0.0
+			if lane_system:
+				lane_system.release_slot(npc)
 			npc.queue_free()
 		rec["node"] = null
 
 	for civ in _active_civilians:
 		if is_instance_valid(civ):
+			if lane_system:
+				lane_system.release_slot(civ)
 			civ.queue_free()
 	_active_civilians.clear()
 
 	if is_instance_valid(_active_quest_npc):
 		if _active_quest_npc.role != QuestNpc.Role.PADRINO_PACATO:
 			_quest_npc_x_by_level[active_level_id] = _active_quest_npc.global_position.x
+		if lane_system:
+			lane_system.release_slot(_active_quest_npc)
 		_active_quest_npc.queue_free()
 	_active_quest_npc = null
 
@@ -377,7 +383,12 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		if npc.appearance
 		else CharacterAppearance.Gender.MALE
 	)
-	spawn_death_mark(npc.global_position, victim_name, npc.is_assassin, victim_gender, npc.current_lane)
+	var mark_pos := Vector3(
+		npc.global_position.x,
+		npc.global_position.y,
+		npc.visuals.global_position.z if npc.visuals else npc.global_position.z
+	)
+	spawn_death_mark(mark_pos, victim_name, npc.is_assassin, victim_gender, npc.current_lane)
 	npc_died.emit(npc, killer)
 
 

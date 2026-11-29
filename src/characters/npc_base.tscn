@@ -1,12 +1,14 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://yoqhaey1ifp2"]
 
-[ext_resource type="Script" path="res://src/characters/npc_base.gd" id="1_npc"]
+[ext_resource type="Script" uid="uid://blbxiytvml2bl" path="res://src/characters/npc_base.gd" id="1_npc"]
 [ext_resource type="PackedScene" uid="uid://c7qxmfn0njj55" path="res://src/characters/character_visuals.tscn" id="2_vis"]
-[ext_resource type="Script" path="res://src/characters/interactable_npc.gd" id="3_int"]
+[ext_resource type="Script" uid="uid://irvssc7anbd1" path="res://src/characters/interactable_npc.gd" id="3_int"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.28
-height = 1.94
+height = 1.7732227
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_bktlc"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
 size = Vector3(0.95, 2.05, 0.8)
@@ -14,43 +16,57 @@ size = Vector3(0.95, 2.05, 0.8)
 [sub_resource type="BoxShape3D" id="BoxShape3D_safe"]
 size = Vector3(0.8, 1.8, 1.2)
 
-[node name="NpcBase" type="CharacterBody3D" node_paths=PackedStringArray("visuals", "interactable", "safe_detector")]
+[node name="NpcBase" type="CharacterBody3D" unique_id=1776741746 node_paths=PackedStringArray("visuals", "interactable", "safe_detector")]
 collision_layer = 0
 script = ExtResource("1_npc")
 visuals = NodePath("CharacterVisuals")
 interactable = NodePath("InteractableNpc")
 safe_detector = NodePath("SafeDetector")
 
-[node name="CharacterVisuals" parent="." instance=ExtResource("2_vis")]
+[node name="CharacterVisuals" parent="." unique_id=1849399458 instance=ExtResource("2_vis")]
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.97, 0)
+[node name="BodyCollisionShape" type="CollisionShape3D" parent="." unique_id=2011479906]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88661134, 0)
 shape = SubResource("CapsuleShape3D_body")
 
-[node name="InteractableNpc" type="Area3D" parent="." node_paths=PackedStringArray("character_root")]
+[node name="HeadCollisionShape" type="CollisionShape3D" parent="." unique_id=1294118566]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2525928, 0)
+shape = SubResource("SphereShape3D_bktlc")
+
+[node name="InteractableNpc" type="Area3D" parent="." unique_id=216918495 node_paths=PackedStringArray("character_root")]
 collision_layer = 2
 collision_mask = 0
 monitoring = false
 script = ExtResource("3_int")
 character_root = NodePath("..")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractableNpc"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractableNpc" unique_id=166425897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("BoxShape3D_hitbox")
 
-[node name="BalloonAnchor" type="Marker3D" parent="."]
+[node name="BalloonAnchor" type="Marker3D" parent="." unique_id=628732011]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0)
 
-[node name="SafeDetector" type="Area3D" parent="."]
+[node name="SafeDetector" type="Area3D" parent="." unique_id=19776450]
 collision_layer = 0
 collision_mask = 4
 monitorable = false
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="SafeDetector"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="SafeDetector" unique_id=1515090459]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 0)
 shape = SubResource("BoxShape3D_safe")
 
-[node name="VoicePlayer" type="AudioStreamPlayer3D" parent="."]
+[node name="VoicePlayer" type="AudioStreamPlayer3D" parent="." unique_id=746792192]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
-bus = &"Voice"
 max_distance = 18.0
+bus = &"Voice"
+
+[node name="RayRight" type="RayCast3D" parent="." unique_id=252753318]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+target_position = Vector3(1.35, 0, 0)
+collision_mask = 8
+
+[node name="RayLeft" type="RayCast3D" parent="." unique_id=113169662]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+target_position = Vector3(-1.35, 0, 0)
+collision_mask = 8

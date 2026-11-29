@@ -100,6 +100,10 @@ func move_to_lane(target_lane: int, instant: bool = false) -> void:
 		_stop_leaning()
 	current_lane = clamped
 
+	# Fyzické tělo zůstává na z = 0 ve své kolizní vrstvě pruhu; posouvá se pouze vizuál
+	global_position.z = 0.0
+	collision_layer = lane_system.get_lane_collision_layer(clamped)
+
 	var target_z := lane_system.claim_slot(self, clamped)
 	var target_scale := lane_system.get_lane_scale(clamped)
 	var target_y := lane_system.get_lane_y_offset(clamped)
@@ -108,21 +112,23 @@ func move_to_lane(target_lane: int, instant: bool = false) -> void:
 		_lane_tween.kill()
 
 	if instant:
-		global_position.z = target_z
 		if visuals:
+			visuals.position.z = target_z
 			visuals.scale = Vector3.ONE * target_scale
 			visuals.position.y = target_y
 		if _name_marker:
+			_name_marker.position.z = target_z
 			_name_marker.position.y = _name_marker_base_y * target_scale + target_y
 		return
 
 	var dur := lane_system.transition_duration
 	_lane_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_lane_tween.tween_property(self, "global_position:z", target_z, dur)
 	if visuals:
+		_lane_tween.tween_property(visuals, "position:z", target_z, dur)
 		_lane_tween.tween_property(visuals, "scale", Vector3.ONE * target_scale, dur)
 		_lane_tween.tween_property(visuals, "position:y", target_y, dur)
 	if _name_marker:
+		_lane_tween.tween_property(_name_marker, "position:z", target_z, dur)
 		_lane_tween.tween_property(_name_marker, "position:y", _name_marker_base_y * target_scale + target_y, dur)
 
 
@@ -457,6 +463,11 @@ func on_killed_by_assassin(attacker: Node3D) -> void:
 	_cancel_interaction()
 	_stop_leaning()
 	has_balloon = false
+	collision_layer = 0
+	if lane_system:
+		lane_system.release_slot(self)
+		if visuals:
+			visuals.position.z = lane_system.get_corpse_z(current_lane)
 	var death_animation := visuals.play_death(attacker) if visuals else null
 	killed_by_assassin.emit(attacker, death_animation)
 

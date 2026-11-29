@@ -1,17 +1,517 @@
 extends Control
 
+const WORLD_SCENE_PATH := "res://src/world.tscn"
+
+@export var families: PackedStringArray = PackedStringArray([
+	"Benedetti",
+	"Constanza",
+	"Fettuccione",
+	"Gambino",
+	"Longitudo",
+	"Melagrana",
+	"Mortifera",
+	"Quixote",
+	"Riccio",
+	"Ruvido",
+	"Stivali",
+	"Vega",
+])
+
+@export var default_face_texture: Texture2D = preload("res://assets/faces/face1.png")
+@export var default_skin_color: Color = Color(0.89, 0.67, 0.50, 1.0)
+@export var studio_logo_texture: Texture2D
+
+@export_group("Audio (UI SFX)")
+@export var sfx_hover: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/hover.wav")
+@export var sfx_click: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/click.wav")
+@export var sfx_confirm: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/confirm.wav")
+@export var sfx_select: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/select.wav")
+@export var sfx_cancel: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/cancel.wav")
+@export var sfx_logo_boop: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/toggle_on.wav")
+
+@onready var _briefing_button: Button = %BriefingButton
+@onready var _play_button: Button = %PlayButton
+@onready var _customize_button: Button = %CustomizeButton
+@onready var _settings_button: BaseButton = %SettingsButton
+@onready var _quit_button: BaseButton = %QuitButton
+@onready var _name_input: LineEdit = %NameInput
+@onready var _enter_key_hint: PanelContainer = %EnterKeyHint
+@onready var _family_option: OptionButton = %FamilyOption
+@onready var _focus_toothbrush: TextureRect = %FocusToothbrush
+@onready var _version_label: Label = %VersionLabel
+@onready var _studio_logo_button: PanelContainer = %StudioLogoButton
+@onready var _studio_logo_texture_rect: TextureRect = %StudioLogoTexture
+@onready var _character_preview_container: SubViewportContainer = %CharacterPreviewContainer
+@onready var _character_visuals: CharacterVisuals = %CharacterVisuals
+@onready var _overlay_backdrop: ColorRect = %OverlayBackdrop
+@onready var _overlay_title: Label = %OverlayTitle
+@onready var _briefing_text: RichTextLabel = %BriefingText
+@onready var _placeholder_text: Label = %PlaceholderText
+@onready var _close_overlay_button: Button = %CloseOverlayButton
+
+var profile: PlayerProfile
+var _brush_tween: Tween
+var _logo_tween: Tween
+var _return_focus_control: Control
+var _brush_targets: Array[Control] = []
+var _is_editing_name: bool = false
+var _sfx_ready: bool = false
+var _is_quitting: bool = false
+
 
 func _ready() -> void:
-	$Center/Content/Start.grab_focus()
+	_setup_version()
+	_setup_studio_logo()
+	_setup_character_preview()
+	_setup_families()
+	_load_profile()
+	_name_input.editable = false
+	_setup_focus_navigation()
+	_connect_signals()
+
+	_play_button.grab_focus()
+	call_deferred("_snap_toothbrush_to_control", _play_button)
+	call_deferred("_enable_ui_sfx")
 
 
-func _on_start_pressed() -> void:
-	get_tree().change_scene_to_file("res://src/world.tscn")
+func _process(_delta: float) -> void:
+	_update_character_look()
 
 
-func _on_how_to_toggled(expanded: bool) -> void:
-	%HowToContent.visible = expanded
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey and event.pressed and not event.echo):
+		return
+
+	var viewport := get_viewport()
+	if not viewport:
+		return
+
+	if _overlay_backdrop.visible:
+		if event.is_action_pressed(&"ui_cancel"):
+			_close_overlay()
+			viewport.set_input_as_handled()
+		elif event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"ui_select") or event.is_action_pressed(&"ui_accept"):
+			_close_overlay()
+			viewport.set_input_as_handled()
+		return
+
+	if _family_option.get_popup().visible:
+		return
+
+	var focused := viewport.gui_get_focus_owner()
+	if focused == _name_input:
+		if _is_editing_name:
+			if _is_enter_key(event):
+				_stop_editing_name(true, false)
+				viewport.set_input_as_handled()
+			elif event.is_action_pressed(&"ui_cancel"):
+				_stop_editing_name(true, true)
+				viewport.set_input_as_handled()
+			return
+		if _is_enter_key(event):
+			_start_editing_name()
+			viewport.set_input_as_handled()
+			return
+
+	if _handle_directional_navigation(event, focused):
+		viewport.set_input_as_handled()
+		return
+
+	if event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"ui_select"):
+		if _can_activate_focused_control(focused):
+			viewport.set_input_as_handled()
+			_activate_focused_control(focused)
+
+
+func _is_enter_key(event: InputEventKey) -> bool:
+	return event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER
+
+
+func _setup_version() -> void:
+	var version := str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
+	if version.is_empty():
+		version = "0.1.0"
+	_version_label.text = "verze %s" % version
+
+
+func _setup_studio_logo() -> void:
+	_studio_logo_button.pivot_offset = _studio_logo_button.size * 0.5
+	if studio_logo_texture:
+		_studio_logo_texture_rect.texture = studio_logo_texture
+		_studio_logo_texture_rect.visible = true
+		var label := _studio_logo_button.get_node_or_null("StudioLogoVBox/StudioLogoLabel") as Label
+		if label:
+			label.visible = false
+
+
+func _setup_character_preview() -> void:
+	if not _character_visuals:
+		return
+	var appearance := CharacterAppearance.new()
+	appearance.face_texture = default_face_texture
+	appearance.skin_color = default_skin_color
+	_character_visuals.appearance = appearance
+	_character_visuals.look_forward()
+
+
+func _setup_families() -> void:
+	_family_option.clear()
+	for family_name in families:
+		_family_option.add_item(family_name)
+
+
+func _load_profile() -> void:
+	profile = PlayerProfile.load_or_create()
+
+	var saved_name := profile.player_name.strip_edges()
+	if saved_name.is_empty() or saved_name == PlayerProfile.DEFAULT_NAME:
+		_name_input.text = ""
+	else:
+		_name_input.text = saved_name
+
+	var selected_index := 0
+	if not profile.family.is_empty():
+		for i in range(_family_option.item_count):
+			if _family_option.get_item_text(i) == profile.family:
+				selected_index = i
+				break
+	if _family_option.item_count > 0:
+		_family_option.select(selected_index)
+		profile.family = _family_option.get_item_text(selected_index)
+
+
+func _save_profile() -> void:
+	if not profile:
+		profile = PlayerProfile.new()
+	var entered_name := _name_input.text.strip_edges()
+	profile.player_name = PlayerProfile.DEFAULT_NAME if entered_name.is_empty() else entered_name
+	if _family_option.selected >= 0 and _family_option.selected < _family_option.item_count:
+		profile.family = _family_option.get_item_text(_family_option.selected)
+	profile.save_to_disk()
+
+
+func _setup_focus_navigation() -> void:
+	_brush_targets = [
+		_briefing_button,
+		_play_button,
+		_customize_button,
+		_settings_button,
+		_quit_button,
+	]
+
+
+func _connect_signals() -> void:
+	_briefing_button.pressed.connect(_on_briefing_pressed)
+	_play_button.pressed.connect(_on_play_pressed)
+	_customize_button.pressed.connect(_on_customize_pressed)
+	_settings_button.pressed.connect(_on_settings_pressed)
+	_quit_button.pressed.connect(_on_quit_pressed)
+	_close_overlay_button.pressed.connect(_close_overlay)
+
+	_name_input.text_changed.connect(_on_name_changed)
+	_family_option.item_selected.connect(_on_family_selected)
+
+	_studio_logo_button.gui_input.connect(_on_studio_logo_gui_input)
+	_overlay_backdrop.gui_input.connect(_on_overlay_backdrop_gui_input)
+	resized.connect(_on_viewport_resized)
+
+	for ctrl in _brush_targets:
+		ctrl.focus_entered.connect(_on_brush_target_focused.bind(ctrl))
+		ctrl.mouse_entered.connect(_on_brush_target_hovered.bind(ctrl))
+
+	_name_input.focus_entered.connect(_on_name_input_focus_entered)
+	_name_input.focus_exited.connect(_on_name_input_focus_exited)
+	_name_input.gui_input.connect(_on_name_input_gui_input)
+	_family_option.focus_entered.connect(_on_family_option_focus_entered)
+	_family_option.pressed.connect(_on_family_option_pressed)
+	_family_option.get_popup().id_focused.connect(_on_dropdown_item_focused)
+	_close_overlay_button.mouse_entered.connect(_play_hover_sfx)
+
+
+func _handle_directional_navigation(event: InputEvent, focused: Control) -> bool:
+	var side: Side
+	if event.is_action_pressed(&"move_up") or event.is_action_pressed(&"ui_up"):
+		side = SIDE_TOP
+	elif event.is_action_pressed(&"move_down") or event.is_action_pressed(&"ui_down"):
+		side = SIDE_BOTTOM
+	elif event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
+		side = SIDE_LEFT
+	elif event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
+		side = SIDE_RIGHT
+	else:
+		return false
+
+	if not is_instance_valid(focused):
+		_play_button.grab_focus()
+		return true
+
+	var next_ctrl := focused.find_valid_focus_neighbor(side)
+	if is_instance_valid(next_ctrl):
+		next_ctrl.grab_focus()
+		return true
+	return false
+
+
+func _can_activate_focused_control(focused: Control) -> bool:
+	return is_instance_valid(focused) and (focused is OptionButton or focused is BaseButton)
+
+
+func _activate_focused_control(focused: Control) -> bool:
+	if not is_instance_valid(focused):
+		return false
+	if focused is OptionButton:
+		(focused as OptionButton).show_popup()
+		return true
+	if focused is BaseButton:
+		(focused as BaseButton).pressed.emit()
+		return true
+	return false
+
+
+func _enable_ui_sfx() -> void:
+	_sfx_ready = true
+
+
+func _play_ui_sfx(stream: AudioStream, volume_db: float = 0.0, pitch_jitter: float = 0.04) -> void:
+	if stream:
+		AudioManager.play_sfx(stream, volume_db, pitch_jitter)
+
+
+func _play_hover_sfx() -> void:
+	if _sfx_ready:
+		_play_ui_sfx(sfx_hover, -4.0, 0.05)
+
+
+func _on_family_option_focus_entered() -> void:
+	_hide_toothbrush()
+	_play_hover_sfx()
+
+
+func _on_family_option_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+
+
+func _on_dropdown_item_focused(_id: int) -> void:
+	_play_hover_sfx()
+
+
+func _on_name_input_focus_entered() -> void:
+	_hide_toothbrush()
+	_show_enter_key_hint()
+	_play_hover_sfx()
+
+
+func _on_name_input_focus_exited() -> void:
+	_stop_editing_name(false, false)
+	_hide_enter_key_hint()
+
+
+func _on_name_input_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if not _is_editing_name:
+			_start_editing_name()
+
+
+func _start_editing_name() -> void:
+	_is_editing_name = true
+	_name_input.editable = true
+	_name_input.grab_focus()
+	_name_input.caret_column = _name_input.text.length()
+	_show_enter_key_hint()
+	_play_ui_sfx(sfx_click)
+
+
+func _stop_editing_name(play_sound: bool = false, cancelled: bool = false) -> void:
+	if _is_editing_name:
+		_is_editing_name = false
+		_name_input.editable = false
+		_save_profile()
+		if play_sound:
+			_play_ui_sfx(sfx_cancel if cancelled else sfx_confirm)
+	if _name_input.has_focus():
+		_show_enter_key_hint()
+
+
+func _show_enter_key_hint() -> void:
+	if not is_instance_valid(_enter_key_hint):
+		return
+	_enter_key_hint.visible = true
+	_enter_key_hint.modulate = Color(0.55, 0.92, 1.0, 1.0) if _is_editing_name else Color.WHITE
+	call_deferred("_position_enter_key_hint")
+
+
+func _hide_enter_key_hint() -> void:
+	if is_instance_valid(_enter_key_hint):
+		_enter_key_hint.visible = false
+
+
+func _position_enter_key_hint() -> void:
+	if not is_instance_valid(_enter_key_hint) or not is_instance_valid(_name_input):
+		return
+	var rect := _name_input.get_global_rect()
+	var hint_size := _enter_key_hint.size
+	_enter_key_hint.global_position = Vector2(
+		rect.end.x + 10.0,
+		rect.position.y + (rect.size.y - hint_size.y) * 0.5
+	)
+
+
+func _on_brush_target_hovered(ctrl: Control) -> void:
+	if _overlay_backdrop.visible:
+		return
+	if get_viewport().gui_get_focus_owner() == _name_input:
+		return
+	ctrl.grab_focus()
+
+
+func _on_brush_target_focused(ctrl: Control) -> void:
+	_move_toothbrush_to_control(ctrl, false)
+	_play_hover_sfx()
+
+
+func _snap_toothbrush_to_control(ctrl: Control) -> void:
+	_move_toothbrush_to_control(ctrl, true)
+
+
+func _get_toothbrush_target_position(ctrl: Control) -> Vector2:
+	var rect := ctrl.get_global_rect()
+	var brush_size := _focus_toothbrush.size
+	if ctrl == _settings_button or ctrl == _quit_button:
+		return Vector2(rect.position.x - brush_size.x * 0.72, rect.position.y + (rect.size.y - brush_size.y) * 0.5)
+	return Vector2(rect.position.x - brush_size.x * 0.24, rect.position.y + (rect.size.y - brush_size.y) * 0.5)
+
+
+func _move_toothbrush_to_control(ctrl: Control, instant: bool) -> void:
+	if not is_instance_valid(ctrl) or not is_instance_valid(_focus_toothbrush):
+		return
+	var target_pos := _get_toothbrush_target_position(ctrl)
+	_focus_toothbrush.visible = true
+	if _brush_tween and _brush_tween.is_valid():
+		_brush_tween.kill()
+	if instant:
+		_focus_toothbrush.global_position = target_pos
+		_focus_toothbrush.scale = Vector2.ONE
+		return
+
+	_brush_tween = create_tween().set_parallel(true)
+	_brush_tween.tween_property(_focus_toothbrush, "global_position", target_pos, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_brush_tween.tween_property(_focus_toothbrush, "scale", Vector2(1.14, 0.9), 0.07).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_brush_tween.chain().tween_property(_focus_toothbrush, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+
+
+func _hide_toothbrush() -> void:
+	if _focus_toothbrush:
+		_focus_toothbrush.visible = false
+
+
+func _on_viewport_resized() -> void:
+	_studio_logo_button.pivot_offset = _studio_logo_button.size * 0.5
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused in _brush_targets:
+		call_deferred("_snap_toothbrush_to_control", focused)
+	if _enter_key_hint.visible:
+		call_deferred("_position_enter_key_hint")
+
+
+func _update_character_look() -> void:
+	if not is_instance_valid(_character_visuals) or not is_instance_valid(_character_preview_container):
+		return
+	if _overlay_backdrop.visible:
+		_character_visuals.look_forward()
+		return
+
+	var rect := _character_preview_container.get_global_rect()
+	var center := rect.get_center()
+	var mouse_pos := get_viewport().get_mouse_position()
+	var offset := (mouse_pos - center) / maxf(get_viewport_rect().size.x * 0.35, 1.0)
+	var look_point := Vector3(
+		clampf(offset.x, -1.2, 1.2) * 2.2,
+		1.26 - clampf(offset.y, -1.0, 1.0) * 1.1,
+		3.2
+	)
+	_character_visuals.look_at_world_point(look_point)
+
+
+func _on_name_changed(_new_text: String) -> void:
+	_save_profile()
+
+
+func _on_family_selected(_index: int) -> void:
+	_save_profile()
+	_play_ui_sfx(sfx_select)
+
+
+func _on_play_pressed() -> void:
+	_save_profile()
+	_play_ui_sfx(sfx_confirm)
+	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
+
+
+func _on_briefing_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+	_open_overlay("Briefing", true, "", _briefing_button)
+
+
+func _on_settings_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+	_open_overlay("Nastavení", false, "Nastavení hry se zatím připravuje.", _settings_button)
+
+
+func _on_customize_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+	_open_overlay("Upravit vzhled", false, "Editor vzhledu postavy se zatím připravuje.", _customize_button)
 
 
 func _on_quit_pressed() -> void:
+	if _is_quitting:
+		return
+	_is_quitting = true
+	_save_profile()
+	_play_ui_sfx(sfx_cancel)
+	await get_tree().create_timer(0.12).timeout
 	get_tree().quit()
+
+
+func _open_overlay(title: String, show_briefing: bool, placeholder_msg: String, return_focus: Control) -> void:
+	_return_focus_control = return_focus
+	_overlay_title.text = title
+	_briefing_text.visible = show_briefing
+	_placeholder_text.visible = not show_briefing
+	_placeholder_text.text = placeholder_msg
+	_overlay_backdrop.visible = true
+	_close_overlay_button.grab_focus()
+
+
+func _close_overlay() -> void:
+	_play_ui_sfx(sfx_cancel)
+	_overlay_backdrop.visible = false
+	_sfx_ready = false
+	if is_instance_valid(_return_focus_control):
+		_return_focus_control.grab_focus()
+	else:
+		_play_button.grab_focus()
+	call_deferred("_enable_ui_sfx")
+
+
+func _on_overlay_backdrop_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_close_overlay()
+
+
+func _on_studio_logo_gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_play_ui_sfx(sfx_logo_boop, -2.0, 0.08)
+		_play_studio_logo_juice()
+
+
+func _play_studio_logo_juice() -> void:
+	_studio_logo_button.pivot_offset = _studio_logo_button.size * 0.5
+	if _logo_tween and _logo_tween.is_valid():
+		_logo_tween.kill()
+	_logo_tween = create_tween().set_parallel(true)
+	_logo_tween.tween_property(_studio_logo_button, "scale", Vector2(1.18, 0.84), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_logo_tween.tween_property(_studio_logo_button, "rotation_degrees", randf_range(-8.0, 8.0), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_logo_tween.chain().set_parallel(true)
+	_logo_tween.tween_property(_studio_logo_button, "scale", Vector2(0.94, 1.08), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_logo_tween.tween_property(_studio_logo_button, "rotation_degrees", 0.0, 0.22).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	_logo_tween.chain().tween_property(_studio_logo_button, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
