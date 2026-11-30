@@ -2,7 +2,8 @@
 
 [ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://src/ui/menu_theme.tres" id="2_theme"]
-[ext_resource type="Script" path="res://src/ui/volume_settings.gd" id="3_volume"]
+[ext_resource type="PackedScene" path="res://src/ui/settings_panel.tscn" id="3_settings"]
+[ext_resource type="PackedScene" path="res://src/ui/briefing_panel.tscn" id="4_briefing"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -62,15 +63,24 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 72)
 layout_mode = 2
 focus_neighbor_top = NodePath("../ResumeButton")
-focus_neighbor_bottom = NodePath("../SettingsButton")
+focus_neighbor_bottom = NodePath("../BriefingButton")
 theme_override_font_sizes/font_size = 30
 text = "Restartovat level"
+
+[node name="BriefingButton" type="Button" parent="Backdrop/Center/MainPanel/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(380, 72)
+layout_mode = 2
+focus_neighbor_top = NodePath("../RestartButton")
+focus_neighbor_bottom = NodePath("../SettingsButton")
+theme_override_font_sizes/font_size = 30
+text = "Briefing"
 
 [node name="SettingsButton" type="Button" parent="Backdrop/Center/MainPanel/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(380, 72)
 layout_mode = 2
-focus_neighbor_top = NodePath("../RestartButton")
+focus_neighbor_top = NodePath("../BriefingButton")
 focus_neighbor_bottom = NodePath("../MainMenuButton")
 theme_override_font_sizes/font_size = 30
 text = "Nastavení"
@@ -84,30 +94,12 @@ focus_neighbor_bottom = NodePath("../ResumeButton")
 theme_override_font_sizes/font_size = 30
 text = "Hlavní menu"
 
-[node name="SettingsPanel" type="PanelContainer" parent="Backdrop/Center"]
+[node name="BriefingPanel" parent="Backdrop/Center" instance=ExtResource("4_briefing")]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
 
-[node name="SettingsContent" type="VBoxContainer" parent="Backdrop/Center/SettingsPanel"]
-layout_mode = 2
-theme_override_constants/separation = 22
-
-[node name="SettingsTitle" type="Label" parent="Backdrop/Center/SettingsPanel/SettingsContent"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 38
-text = "Nastavení"
-horizontal_alignment = 1
-
-[node name="VolumeSettings" type="GridContainer" parent="Backdrop/Center/SettingsPanel/SettingsContent"]
-layout_mode = 2
-script = ExtResource("3_volume")
-
-[node name="CloseSettingsButton" type="Button" parent="Backdrop/Center/SettingsPanel/SettingsContent"]
+[node name="SettingsPanel" parent="Backdrop/Center" instance=ExtResource("3_settings")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 68)
+visible = false
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 28
-text = "Zpět"

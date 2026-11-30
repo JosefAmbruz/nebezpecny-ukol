@@ -216,11 +216,17 @@ func _spawn_assassins_for_zone(zone: LevelZone) -> void:
 			continue
 		if rec["level_id"] != zone.level_id:
 			continue
-		_spawn_assassin(rec, zone)
+		_spawn_assassin_record(rec, zone)
 
 
-func _spawn_assassin(rec: Dictionary, zone: LevelZone) -> void:
+func _spawn_assassin_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
 	var data := rec["data"] as CharacterData
+	if not data or not data.is_alive or not zone or not _spawn_parent:
+		return null
+	var existing := rec["node"] as NpcBase
+	if is_instance_valid(existing):
+		return existing
+
 	var npc := NPC_BASE_SCENE.instantiate() as NpcBase
 	npc.level_min_x = zone.min_x + 0.8
 	npc.level_max_x = zone.max_x - 0.8
@@ -231,13 +237,16 @@ func _spawn_assassin(rec: Dictionary, zone: LevelZone) -> void:
 
 	var lane_idx: int = rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1))
 	var lane_z := _allocate_z_lane() if not lane_system else 0.0
-	npc.position = _spawn_parent.to_local(Vector3(rec["x_pos"], zone.floor_y, lane_z))
+	var clamped_x := clampf(float(rec["x_pos"]), npc.level_min_x, npc.level_max_x)
+	rec["x_pos"] = clamped_x
+	npc.position = _spawn_parent.to_local(Vector3(clamped_x, zone.floor_y, lane_z))
 	_spawn_parent.add_child(npc)
 	if lane_system:
 		npc.set_lane_system(lane_system, lane_idx)
 	npc.died.connect(_on_npc_died)
 	npc.fled_level.connect(_on_assassin_fled)
 	rec["node"] = npc
+	return npc
 
 
 func _spawn_civilians_for_zone(zone: LevelZone) -> void:
@@ -279,6 +288,11 @@ func _on_director_tick() -> void:
 		if not data or not data.is_alive:
 			continue
 		if rec["level_id"] == active_level_id:
+			# Pojistka: živý assassin v aktivním levelu musí mít vždy instanci ve světě
+			if not is_instance_valid(rec["node"]):
+				var active_zone := _get_zone(active_level_id)
+				if active_zone:
+					_spawn_assassin_record(rec, active_zone)
 			continue
 
 		rec["time_frozen"] = float(rec["time_frozen"]) + tick_interval
@@ -339,17 +353,34 @@ func _assign_record_to_level(rec: Dictionary, target_lvl: int) -> void:
 	var zone := _get_zone(target_lvl)
 	if not zone:
 		return
+	var prev_lvl: int = int(rec["level_id"])
 	var data := rec["data"] as CharacterData
-	var from_lvl: int = rec["level_id"]
 	rec["level_id"] = target_lvl
 	data.current_level_id = target_lvl
-	rec["x_pos"] = zone.get_random_x()
 
-	# Přesun do právě aktivního levelu: assassin musí hned vzniknout ve světě (přijde od okraje),
-	# jinak by byl v seznamu, ale neviditelný, dokud hráč level neopustí a nevrátí se.
-	if target_lvl == active_level_id and not is_instance_valid(rec["node"]):
-		rec["x_pos"] = zone.min_x + 1.0 if from_lvl < target_lvl else zone.max_x - 1.0
-		_spawn_assassin(rec, zone)
+	# Přesun do právě aktivního levelu: assassin musí hned vzniknout ve světě (přijde od okraje)
+	if target_lvl == active_level_id:
+		var entry_dir := 0.0
+		if prev_lvl < target_lvl:
+			rec["x_pos"] = zone.min_x + 1.0
+			entry_dir = 1.0
+		elif prev_lvl > target_lvl:
+			rec["x_pos"] = zone.max_x - 1.0
+			entry_dir = -1.0
+		else:
+			rec["x_pos"] = zone.get_random_x()
+
+		var npc := _spawn_assassin_record(rec, zone)
+		if npc and entry_dir != 0.0:
+			npc._looking_right = entry_dir > 0.0
+			npc._idle_timer = 0.0
+			npc._wander_target_x = clampf(
+				npc.global_position.x + entry_dir * randf_range(4.0, 8.5),
+				npc.level_min_x,
+				npc.level_max_x
+			)
+	else:
+		rec["x_pos"] = zone.get_random_x()
 
 
 func _on_assassin_fled(npc: NpcBase, exit_side: int) -> void:

@@ -1,0 +1,115 @@
+[gd_scene format=3 uid="uid://y5tf0ucbmqwe"]
+
+[ext_resource type="Script" uid="uid://cb6pjju7k7r3y" path="res://src/ui/briefing_panel.gd" id="1_script"]
+[ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="2_theme"]
+
+[node name="BriefingPanel" type="PanelContainer" unique_id=664983950]
+custom_minimum_size = Vector2(1080, 0)
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Content" type="VBoxContainer" parent="." unique_id=664415767]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TitleLabel" type="Label" parent="Content" unique_id=1362588496]
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "BRIEFING"
+horizontal_alignment = 1
+
+[node name="Columns" type="HBoxContainer" parent="Content" unique_id=336848510]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="StoryPanel" type="PanelContainer" parent="Content/Columns" unique_id=913300340]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"BriefingStoryPanel"
+
+[node name="StoryVBox" type="VBoxContainer" parent="Content/Columns/StoryPanel" unique_id=182211307]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="StoryHeading" type="Label" parent="Content/Columns/StoryPanel/StoryVBox" unique_id=1851975643]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.56, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "ZADÁNÍ OD PADRINA PACATA"
+
+[node name="StorySeparator" type="HSeparator" parent="Content/Columns/StoryPanel/StoryVBox" unique_id=970095636]
+layout_mode = 2
+
+[node name="StoryText" type="RichTextLabel" parent="Content/Columns/StoryPanel/StoryVBox" unique_id=1841841680]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 20
+theme_override_font_sizes/bold_font_size = 20
+theme_override_font_sizes/italics_font_size = 20
+bbcode_enabled = true
+text = "[i]„Zdravím tě. Mám pro tebe jeden malý, ale nebezpečný úkol.“[/i]
+
+Od [b]18:00[/b] budu stát u dveří na Dominikánském náměstí. Dokud stojíš v mé blízkosti, máš [b]imunitu[/b] — tady si na tebe nikdo nedovolí sáhnout.
+
+Tvůj úkol musíš splnit do [b]19:00[/b]:
+• Vyzvedni balónek u [b]Madriny Metticulosy[/b].
+• Vyzvedni baterii u [b]Padrina Morettiho[/b].
+• Oba předměty zkombinuj a dones je zpět ke mně.
+
+V ulicích ale nejsi sám. Pohybují se tam i další [b]assassini[/b] se stejným cílem — zbav se jich kartáčkem dřív, než si vyhlédnou tebe. Civilisty nech na pokoji!
+
+[i]— Padrino Pacato[/i]"
+fit_content = true
+scroll_active = false
+
+[node name="ControlsPanel" type="PanelContainer" parent="Content/Columns" unique_id=651417426]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SubPanel"
+
+[node name="ControlsVBox" type="VBoxContainer" parent="Content/Columns/ControlsPanel" unique_id=201620757]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="ControlsHeading" type="Label" parent="Content/Columns/ControlsPanel/ControlsVBox" unique_id=995567241]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.92, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "OVLÁDÁNÍ A PRAVIDLA"
+
+[node name="ControlsSeparator" type="HSeparator" parent="Content/Columns/ControlsPanel/ControlsVBox" unique_id=1990496180]
+layout_mode = 2
+
+[node name="ControlsText" type="RichTextLabel" parent="Content/Columns/ControlsPanel/ControlsVBox" unique_id=717208361]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_font_sizes/normal_font_size = 20
+theme_override_font_sizes/bold_font_size = 20
+bbcode_enabled = true
+text = "[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_a.png[/img][img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_d.png[/img] / [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_arrow_left.png[/img][img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_arrow_right.png[/img] | Pohyb doleva a doprava.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_w.png[/img][img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_s.png[/img] / [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_arrow_up.png[/img][img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_arrow_down.png[/img] | Pohyb dopředu a dozadu mezi řadami davu. Kliknutím na postavu v jiné řadě do ní přejdeš sám.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/mouse_move.png[/img] | Rozhlížej se a pohledem odraď útočníka.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_tab.png[/img] | Otevři mobil se seznamem assassinů a časem.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/mouse_left.png[/img] [b](drž)[/b] | Zblízka promluvíš nebo zaútočíš. Když se cíl otočí k tobě, pusť tlačítko.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_e.png[/img] / [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_space.png[/img] | Opři se u stojanu a na chvíli se chraň před útokem.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_f.png[/img] | Odraz útok, když se čas zpomalí a objeví se výzva.
+[b]Výpad zezadu[/b] | Assassin se může rozběhnout od kraje obrazovky. Otoč se na něj, nebo máš na [img width=26 height=26 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_f.png[/img] jen zlomek vteřiny.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_escape.png[/img] | Pauza a nastavení.
+[b]Skóre[/b] | Assassin body přidá, civilista je ubere a zlomí kartáček. Úkol je za bonus."
+fit_content = true
+scroll_active = false
+
+[node name="CloseButton" type="Button" parent="Content" unique_id=1937604966]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_type_variation = &"CyanButton"
+theme_override_font_sizes/font_size = 28
+text = "Zavřít"
