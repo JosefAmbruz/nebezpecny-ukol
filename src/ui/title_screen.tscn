@@ -8,7 +8,8 @@
 [ext_resource type="Texture2D" uid="uid://dciw4cnm3m5wo" path="res://assets/misc/toothbrush.png" id="6_brush"]
 [ext_resource type="PackedScene" uid="uid://c7qxmfn0njj55" path="res://src/characters/character_visuals.tscn" id="7_char"]
 [ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="8_25vo7"]
-[ext_resource type="Script" path="res://src/ui/volume_settings.gd" id="9_volume"]
+[ext_resource type="PackedScene" path="res://src/ui/settings_panel.tscn" id="9_settings"]
+[ext_resource type="PackedScene" path="res://src/ui/briefing_panel.tscn" id="10_briefing"]
 
 [sub_resource type="Environment" id="Environment_preview"]
 background_mode = 1
@@ -391,49 +392,12 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="OverlayPanel" type="PanelContainer" parent="OverlayBackdrop/OverlayCenter" unique_id=1913575001]
-custom_minimum_size = Vector2(720, 0)
-layout_mode = 2
-
-[node name="OverlayContent" type="VBoxContainer" parent="OverlayBackdrop/OverlayCenter/OverlayPanel" unique_id=1913575003]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="OverlayTitle" type="Label" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=1913575004]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 38
-text = "Briefing"
-horizontal_alignment = 1
-
-[node name="BriefingText" type="RichTextLabel" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748454]
-unique_name_in_owner = true
-layout_mode = 2
-mouse_filter = 2
-bbcode_enabled = true
-text = "[b]A / D nebo ← / →[/b] | Pohyb do stran.
-[b]W / S nebo ↑ / ↓[/b] | Krok dozadu / dopředu mezi řadami davu. Kliknutím na postavu v jiné řadě do ní přejdeš sám.
-[b]Myš[/b] | Rozhlížej se a pohledem odraď útočníka.
-[b]Tab[/b] | Porovnej portréty s tvářemi v davu.
-[b]Drž levé tlačítko[/b] | Zblízka promluvíš nebo zaútočíš. Když se cíl otočí k tobě, pusť tlačítko.
-[b]E nebo mezerník u stojanu[/b] | Opři se a na chvíli se chraň před útokem.
-[b]F[/b] | Odraz útok, když se čas zpomalí a objeví se výzva.
-[b]Výpad zezadu[/b] | Assassin se může rozběhnout od kraje obrazovky. Otoč se na něj, nebo máš na F jen zlomek vteřiny.
-[b]Esc[/b] | Pauza a nastavení zvuku.
-[b]Skóre[/b] | Assassin body přidá, civilista je ubere. Úkol je za bonus."
-fit_content = true
-scroll_active = false
-
-[node name="VolumeSettings" type="GridContainer" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent"]
+[node name="BriefingPanel" parent="OverlayBackdrop/OverlayCenter" instance=ExtResource("10_briefing")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-script = ExtResource("9_volume")
 
-[node name="CloseOverlayButton" type="Button" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748456]
+[node name="SettingsPanel" parent="OverlayBackdrop/OverlayCenter" instance=ExtResource("9_settings")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 68)
+visible = false
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 28
-text = "Zavřít"

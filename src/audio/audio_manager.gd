@@ -1,13 +1,13 @@
 extends Node
 
+const BUS_MASTER: StringName = &"Master"
 const BUS_MUSIC: StringName = &"Music"
 const BUS_AMBIENT: StringName = &"Ambient"
 const BUS_SFX: StringName = &"SFX"
 const BUS_VOICE: StringName = &"Voice"
 
 const SILENT_DB: float = -80.0
-const SETTINGS_PATH := "user://settings.cfg"
-const VOLUME_BUSES: Array[StringName] = [&"Master", BUS_MUSIC, BUS_AMBIENT, BUS_SFX, BUS_VOICE]
+const VOLUME_BUSES: Array[StringName] = [BUS_MASTER, BUS_MUSIC, BUS_AMBIENT, BUS_SFX, BUS_VOICE]
 const SFX_POOL_SIZE: int = 8
 
 var _music_players: Array[AudioStreamPlayer] = []
@@ -28,10 +28,11 @@ var _sfx_index: int = 0
 
 var _crowd_voice_cooldown: float = 0.0
 var _duck_tween: Tween = null
-## Hlasitost z bus layoutu (mix) – uživatelské nastavení se k ní přičítá.
-var _layout_db: Dictionary = {}
-## Uživatelská hlasitost 0..1 pro každý bus.
-var _volume: Dictionary = {}
+var _default_bus_db: Dictionary = {}
+var _bus_linear_volume: Dictionary = {}
+var _base_music_bus_db: float = -4.0
+var _base_ambient_bus_db: float = -6.0
+var _current_duck_offset_db: float = 0.0
 
 
 func _ready() -> void:
@@ -68,42 +69,15 @@ func _ready() -> void:
 		add_child(sp)
 		_sfx_pool.append(sp)
 
-	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
-	for bus in VOLUME_BUSES:
-		var idx := AudioServer.get_bus_index(bus)
-		_layout_db[bus] = AudioServer.get_bus_volume_db(idx) if idx >= 0 else 0.0
-		_volume[bus] = clampf(float(cfg.get_value("audio", String(bus), 1.0)), 0.0, 1.0)
-		_apply_volume(bus)
+	for bus_name in VOLUME_BUSES:
+		var idx := AudioServer.get_bus_index(bus_name)
+		_default_bus_db[bus_name] = AudioServer.get_bus_volume_db(idx) if idx >= 0 else 0.0
+		_bus_linear_volume[bus_name] = 1.0
 
+	_base_music_bus_db = float(_default_bus_db.get(BUS_MUSIC, _base_music_bus_db))
+	_base_ambient_bus_db = float(_default_bus_db.get(BUS_AMBIENT, _base_ambient_bus_db))
 
-#region Nastavení hlasitosti
-
-func get_volume(bus: StringName) -> float:
-	return float(_volume.get(bus, 1.0))
-
-
-func set_volume(bus: StringName, value: float) -> void:
-	_volume[bus] = clampf(value, 0.0, 1.0)
-	_apply_volume(bus)
-	var cfg := ConfigFile.new()
-	cfg.load(SETTINGS_PATH)
-	cfg.set_value("audio", String(bus), _volume[bus])
-	cfg.save(SETTINGS_PATH)
-
-
-func _bus_target_db(bus: StringName) -> float:
-	return float(_layout_db.get(bus, 0.0)) + linear_to_db(maxf(get_volume(bus), 0.0001))
-
-
-func _apply_volume(bus: StringName) -> void:
-	var idx := AudioServer.get_bus_index(bus)
-	if idx < 0:
-		return
-	AudioServer.set_bus_volume_db(idx, _bus_target_db(bus))
-	AudioServer.set_bus_mute(idx, get_volume(bus) <= 0.0)
-
-#endregion
+	GameSettings.load_and_apply()
 
 
 func _process(delta: float) -> void:
@@ -182,8 +156,7 @@ func play_ambient(stream: AudioStream, fade_time: float = 1.8, target_db: float 
 
 
 func stop_ambient(fade_time: float = 1.2) -> void:
-	set_ambient_oneshots(null)
-	_oneshot_player.stop()
+	stop_ambient_oneshots()
 	var current := _ambient_players[_ambient_index]
 	if not current.playing:
 		return
@@ -194,6 +167,14 @@ func stop_ambient(fade_time: float = 1.2) -> void:
 	_ambient_tween.tween_callback(current.stop)
 
 
+func stop_ambient_oneshots() -> void:
+	_oneshot_stream = null
+	if is_instance_valid(_oneshot_timer):
+		_oneshot_timer.stop()
+	if is_instance_valid(_oneshot_player) and _oneshot_player.playing:
+		_oneshot_player.stop()
+
+
 ## Nastaví náhodné jednorázové zvuky Brna (šalina, holubi...) přes AudioStreamRandomizer.
 func set_ambient_oneshots(stream: AudioStream, interval_range: Vector2 = Vector2(7.0, 16.0)) -> void:
 	_oneshot_stream = stream
@@ -201,6 +182,8 @@ func set_ambient_oneshots(stream: AudioStream, interval_range: Vector2 = Vector2
 	_oneshot_timer.stop()
 	if _oneshot_stream:
 		_schedule_next_oneshot()
+	elif is_instance_valid(_oneshot_player) and _oneshot_player.playing:
+		_oneshot_player.stop()
 
 
 func _schedule_next_oneshot() -> void:
@@ -261,6 +244,7 @@ func _on_important_voice_finished() -> void:
 
 
 func _duck_background(offset_db: float, duration: float) -> void:
+	_current_duck_offset_db = offset_db
 	if _duck_tween and _duck_tween.is_valid():
 		_duck_tween.kill()
 	_duck_tween = create_tween()
@@ -269,7 +253,7 @@ func _duck_background(offset_db: float, duration: float) -> void:
 	var music_idx := AudioServer.get_bus_index(BUS_MUSIC)
 	if music_idx >= 0:
 		var start_m := AudioServer.get_bus_volume_db(music_idx)
-		var end_m := _bus_target_db(BUS_MUSIC) + offset_db
+		var end_m := _base_music_bus_db + offset_db
 		_duck_tween.tween_method(
 			func(v: float) -> void: AudioServer.set_bus_volume_db(music_idx, v),
 			start_m,
@@ -280,12 +264,52 @@ func _duck_background(offset_db: float, duration: float) -> void:
 	var amb_idx := AudioServer.get_bus_index(BUS_AMBIENT)
 	if amb_idx >= 0:
 		var start_a := AudioServer.get_bus_volume_db(amb_idx)
-		var end_a := _bus_target_db(BUS_AMBIENT) + offset_db * 0.7
+		var end_a := _base_ambient_bus_db + offset_db * 0.7
 		_duck_tween.tween_method(
 			func(v: float) -> void: AudioServer.set_bus_volume_db(amb_idx, v),
 			start_a,
 			end_a,
 			duration
 		)
+
+
+func get_volume(bus_name: StringName) -> float:
+	return float(_bus_linear_volume.get(bus_name, 1.0))
+
+
+func set_volume(bus_name: StringName, linear: float) -> void:
+	set_bus_linear_volume(bus_name, linear)
+	var settings := GameSettings.load_or_create()
+	settings.set_volume(bus_name, linear)
+	settings.save_to_disk()
+
+
+## Nastaví hlasitost audio busu (0.0 = ztlumeno, 1.0 = výchozí mix z default_bus_layout.tres).
+func set_bus_linear_volume(bus_name: StringName, linear: float) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	var clamped := clampf(linear, 0.0, 1.0)
+	_bus_linear_volume[bus_name] = clamped
+	var default_db := float(_default_bus_db.get(bus_name, 0.0))
+	if clamped <= 0.0001:
+		AudioServer.set_bus_mute(idx, true)
+		AudioServer.set_bus_volume_db(idx, SILENT_DB)
+		if bus_name == BUS_MUSIC:
+			_base_music_bus_db = SILENT_DB
+		elif bus_name == BUS_AMBIENT:
+			_base_ambient_bus_db = SILENT_DB
+		return
+
+	AudioServer.set_bus_mute(idx, false)
+	var base_db := default_db + linear_to_db(clamped)
+	if bus_name == BUS_MUSIC:
+		_base_music_bus_db = base_db
+		AudioServer.set_bus_volume_db(idx, base_db + _current_duck_offset_db)
+	elif bus_name == BUS_AMBIENT:
+		_base_ambient_bus_db = base_db
+		AudioServer.set_bus_volume_db(idx, base_db + _current_duck_offset_db * 0.7)
+	else:
+		AudioServer.set_bus_volume_db(idx, base_db)
 
 #endregion
