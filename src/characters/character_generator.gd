@@ -1,6 +1,12 @@
 class_name CharacterGenerator
 extends RefCounted
 
+## Režim reálných fotek (nastavuje svět podle profilu): assassin = fotka podle jména,
+## civilisté = fotky ostatních lidí.
+static var use_real_photos: bool = false
+
+const FALLBACK_NAME := "Neznámý assassin"
+
 
 ## Vygeneruje `total_count` unikátních assassinů (50/50 muži/ženy s respektem k dostupným jménům).
 ## Prvních `quest_count` začíná v Levelu 1 u Padrina Pacata a jako jediní (spolu s hráčem) mohou plnit quest.
@@ -26,7 +32,16 @@ static func generate_assassins(
 
 	for i in range(total_count):
 		var gender := _pick_gender_for_assassin(male_names, female_names)
-		var app := _generate_unique_appearance_for_gender(pool, gender, used_signatures)
+		var person_name := ""
+		var app: CharacterAppearance
+		if use_real_photos:
+			person_name = _pop_unused_photo_name(gender, male_names, female_names, used_signatures)
+			if person_name.is_empty():
+				break
+			app = RealPhotos.make_appearance(person_name, pool)
+			gender = app.gender
+		else:
+			app = _generate_unique_appearance_for_gender(pool, gender, used_signatures)
 		if not app:
 			# Zkusíme druhé pohlaví, pokud pro první došly unikátní kombinace
 			var other := (
@@ -43,7 +58,7 @@ static func generate_assassins(
 
 		var data := CharacterData.new()
 		data.id = StringName("assassin_%d" % i)
-		data.display_name = _pop_name_for_gender(gender, male_names, female_names)
+		data.display_name = person_name if use_real_photos else _pop_name_for_gender(gender, male_names, female_names)
 		data.appearance = app
 		data.is_assassin = true
 		data.is_alive = true
@@ -127,7 +142,22 @@ static func _pop_name_for_gender(
 	if not own.is_empty():
 		return own.pop_back()
 	# ponytail: jména dojdou až při víc assassinech, než je hráčů v poolu
-	return other.pop_back() if not other.is_empty() else "Neznámý assassin"
+	return other.pop_back() if not other.is_empty() else FALLBACK_NAME
+
+
+static func _pop_unused_photo_name(
+	gender: CharacterAppearance.Gender,
+	male_names: Array[String],
+	female_names: Array[String],
+	used_signatures: Dictionary
+) -> String:
+	while true:
+		var person := _pop_name_for_gender(gender, male_names, female_names)
+		if person == FALLBACK_NAME:
+			return ""
+		if RealPhotos.has_photo(person) and not used_signatures.has("photo|" + person):
+			return person
+	return ""
 
 
 static func _generate_unique_appearance_for_gender(
@@ -149,6 +179,10 @@ static func _generate_unique_appearance_for_gender(
 
 
 static func _sample_random_appearance(pool: AppearancePool, gender: CharacterAppearance.Gender) -> CharacterAppearance:
+	if use_real_photos:
+		var people := pool.male_names if gender == CharacterAppearance.Gender.MALE else pool.female_names
+		if not people.is_empty():
+			return RealPhotos.make_appearance(people.pick_random(), pool)
 	var app := CharacterAppearance.new()
 	app.gender = gender
 
@@ -174,6 +208,11 @@ static func _build_all_unique_appearances(
 	gender: CharacterAppearance.Gender
 ) -> Array[CharacterAppearance]:
 	var list: Array[CharacterAppearance] = []
+	if use_real_photos:
+		for person in (pool.male_names if gender == CharacterAppearance.Gender.MALE else pool.female_names):
+			if RealPhotos.has_photo(person):
+				list.append(RealPhotos.make_appearance(person, pool))
+		return list
 	var faces := pool.get_faces_for(gender)
 	var skins: Array[Color] = pool.skin_colors if not pool.skin_colors.is_empty() else [Color.WHITE]
 	var hairs := pool.get_hair_scenes_for(gender)

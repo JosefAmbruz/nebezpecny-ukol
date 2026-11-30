@@ -7,6 +7,7 @@ signal closed
 
 const POOL: AppearancePool = preload("res://src/characters/default_appearance_pool.tres")
 const ROWS: Array[Array] = [
+	[&"photo", "Fotka"],
 	[&"gender", "Pohlaví"],
 	[&"face", "Obličej"],
 	[&"skin", "Kůže"],
@@ -16,7 +17,8 @@ const ROWS: Array[Array] = [
 
 var appearance: CharacterAppearance
 var _value_labels: Dictionary = {}
-var _first_button: Button
+var _row_controls: Dictionary = {} # key -> Array[Control] (popisek, ◀, hodnota, ▶)
+var _photo_mode: bool = false
 var _done_button: Button
 
 
@@ -47,8 +49,6 @@ func _ready() -> void:
 
 		var prev := _make_button("◀", _step.bind(key, -1))
 		grid.add_child(prev)
-		if not _first_button:
-			_first_button = prev
 
 		var value := Label.new()
 		value.custom_minimum_size = Vector2(150, 0)
@@ -57,7 +57,9 @@ func _ready() -> void:
 		grid.add_child(value)
 		_value_labels[key] = value
 
-		grid.add_child(_make_button("▶", _step.bind(key, 1)))
+		var next := _make_button("▶", _step.bind(key, 1))
+		grid.add_child(next)
+		_row_controls[key] = [label, prev, value, next]
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -68,11 +70,38 @@ func _ready() -> void:
 	actions.add_child(_done_button)
 
 
-func open(current: CharacterAppearance) -> void:
-	appearance = current.duplicate() if current else CharacterGenerator.generate_civilian_appearance(POOL, {})
+## V režimu reálných fotek se vybírá jen fotka (pohlaví, kůže i vlasy jsou z ní).
+func open(current: CharacterAppearance, photo_mode: bool = false) -> void:
+	_photo_mode = photo_mode
+	if current:
+		appearance = current.duplicate()
+	elif photo_mode:
+		appearance = RealPhotos.make_appearance(RealPhotos.list_people(POOL)[0], POOL)
+	else:
+		appearance = _random_drawn_appearance()
+	for key: StringName in _row_controls:
+		for ctrl: Control in _row_controls[key]:
+			ctrl.visible = (key == &"photo") == photo_mode
+	if photo_mode:
+		# Šířka podle nejdelšího jména, aby panel při listování fotkami neskákal
+		var value_label: Label = _value_labels[&"photo"]
+		var font := value_label.get_theme_font(&"font")
+		var font_size := value_label.get_theme_font_size(&"font_size")
+		var widest := 150.0
+		for person in RealPhotos.list_people(POOL):
+			widest = maxf(widest, font.get_string_size(person, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+		value_label.custom_minimum_size.x = ceilf(widest)
 	visible = true
 	_changed()
-	_first_button.grab_focus()
+	(_row_controls[&"photo" if photo_mode else &"gender"][1] as Control).grab_focus()
+
+
+func _random_drawn_appearance() -> CharacterAppearance:
+	var was_photo := CharacterGenerator.use_real_photos
+	CharacterGenerator.use_real_photos = false
+	var app := CharacterGenerator.generate_civilian_appearance(POOL, {})
+	CharacterGenerator.use_real_photos = was_photo
+	return app
 
 
 func _make_button(text: String, on_pressed: Callable, min_width: float = 56.0) -> Button:
@@ -86,13 +115,18 @@ func _make_button(text: String, on_pressed: Callable, min_width: float = 56.0) -
 
 
 func _randomize() -> void:
-	appearance = CharacterGenerator.generate_civilian_appearance(POOL, {})
+	if _photo_mode:
+		appearance = RealPhotos.make_appearance(RealPhotos.list_people(POOL).pick_random(), POOL)
+	else:
+		appearance = _random_drawn_appearance()
 	_changed()
 
 
 func _step(key: StringName, dir: int) -> void:
 	var a := appearance
 	match key:
+		&"photo":
+			appearance = RealPhotos.make_appearance(_cycle(RealPhotos.list_people(POOL), a.photo_name, dir), POOL)
 		&"gender":
 			a.gender = CharacterAppearance.Gender.FEMALE if a.gender == CharacterAppearance.Gender.MALE else CharacterAppearance.Gender.MALE
 			var faces := POOL.get_faces_for(a.gender)
@@ -124,6 +158,7 @@ func _changed() -> void:
 	var a := appearance
 	var hairs: Array = [null]
 	hairs.append_array(POOL.get_hair_scenes_for(a.gender))
+	_value_labels[&"photo"].text = a.photo_name
 	_value_labels[&"gender"].text = "Žena" if a.gender == CharacterAppearance.Gender.FEMALE else "Muž"
 	_value_labels[&"face"].text = _index_text(POOL.get_faces_for(a.gender), a.face_texture)
 	_value_labels[&"skin"].text = _index_text(POOL.skin_colors, a.skin_color)

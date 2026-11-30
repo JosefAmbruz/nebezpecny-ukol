@@ -241,13 +241,16 @@ func _spawn_assassin(rec: Dictionary, zone: LevelZone) -> void:
 
 
 func _spawn_civilians_for_zone(zone: LevelZone) -> void:
+	# Civilisté v jednom levelu se mezi sebou neopakují (u reálných fotek by to byl tentýž člověk)
+	var used_signatures := _reserved_signatures.duplicate()
 	for i in range(zone.civilian_count):
 		var civ := NPC_BASE_SCENE.instantiate() as NpcBase
 		civ.is_assassin = false
 		civ.display_name = "Civilista"
 		civ.level_min_x = zone.min_x + 0.8
 		civ.level_max_x = zone.max_x - 0.8
-		civ.appearance = CharacterGenerator.generate_civilian_appearance(_pool, _reserved_signatures)
+		civ.appearance = CharacterGenerator.generate_civilian_appearance(_pool, used_signatures)
+		used_signatures[civ.appearance.get_signature()] = true
 
 		var lane_idx := i % LaneSystem.LANE_COUNT
 		var lane_z := _allocate_z_lane() if not lane_system else 0.0

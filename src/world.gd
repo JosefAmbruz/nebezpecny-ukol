@@ -144,7 +144,9 @@ func _can_pause_match() -> bool:
 func _start_match() -> void:
 	set_process(false)
 	# Vzhled z úpravy postavy; žádný assassin ani civilista nesmí vypadat stejně jako hráč.
-	var custom_appearance := PlayerProfile.load_or_create().appearance
+	var profile := PlayerProfile.load_or_create()
+	var custom_appearance := profile.get_play_appearance(appearance_pool)
+	CharacterGenerator.use_real_photos = profile.use_real_photos and custom_appearance != null
 	var player_reserved: Dictionary = {}
 	if custom_appearance:
 		player_reserved[custom_appearance.get_signature()] = true

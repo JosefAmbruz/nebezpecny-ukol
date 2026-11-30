@@ -8,6 +8,16 @@ const DEFAULT_NAME := "Assassin"
 @export var family: String = ""
 ## Vzhled zvolený hráčem; null = náhodný vzhled při každé hře.
 @export var appearance: CharacterAppearance
+## Režim reálných fotek a fotka, za kterou hráč hraje (jméno souboru bez přípony).
+@export var use_real_photos: bool = false
+@export var photo_name: String = ""
+
+
+## Vzhled, se kterým hráč hraje v aktuálním režimu (null = náhodný kreslený).
+func get_play_appearance(pool: AppearancePool) -> CharacterAppearance:
+	if use_real_photos:
+		return RealPhotos.make_appearance(photo_name, pool) if RealPhotos.has_photo(photo_name) else null
+	return appearance
 
 
 func get_effective_name() -> String:

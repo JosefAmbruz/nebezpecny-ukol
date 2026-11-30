@@ -220,7 +220,27 @@ layout_mode = 2
 size_flags_horizontal = 3
 focus_neighbor_top = NodePath("../../NameRow/NameInput")
 focus_neighbor_right = NodePath("../../../CustomizeButton")
+focus_neighbor_bottom = NodePath("../../PhotosRow/RealPhotosToggle")
+
+[node name="PhotosRow" type="HBoxContainer" parent="LeftPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="PhotosLabel" type="Label" parent="LeftPanel/PhotosRow"]
+custom_minimum_size = Vector2(142, 0)
+layout_mode = 2
+text = "FOTKY:"
+
+[node name="RealPhotosToggle" type="CheckButton" parent="LeftPanel/PhotosRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../FamilyRow/FamilyOption")
+focus_neighbor_right = NodePath("../../../CustomizeButton")
 focus_neighbor_bottom = NodePath("../../../CustomizeButton")
+theme_override_font_sizes/font_size = 24
+text = "Reálné fotky hráčů"
 
 [node name="CustomizeButton" type="Button" parent="." unique_id=1052857201]
 unique_name_in_owner = true
@@ -238,7 +258,7 @@ offset_bottom = -52.0
 grow_horizontal = 2
 grow_vertical = 0
 focus_neighbor_left = NodePath("../LeftPanel/PlayButton")
-focus_neighbor_top = NodePath("../LeftPanel/FamilyRow/FamilyOption")
+focus_neighbor_top = NodePath("../LeftPanel/PhotosRow/RealPhotosToggle")
 focus_neighbor_right = NodePath("../TopRightActions/SettingsButton")
 theme_type_variation = &"CyanButton"
 text = "Upravit vzhled"

@@ -6,6 +6,7 @@ signal action_finished(action_name: StringName)
 signal hit_frame
 
 const DEFAULT_HAIR_MATERIAL: ShaderMaterial = preload("res://assets/hair/toon_hair_material.tres")
+const PHOTO_FACE_SHADER: Shader = preload("res://src/shaders/photo_face.gdshader")
 const ATTACK_CONTACT_TIME := 0.12
 const ATTACK_DEPTH_CLEARANCE := 1.8
 const BRUSH_REVEAL_PROGRESS := 0.82
@@ -75,10 +76,15 @@ var _combine_phase: float = 0.0
 var _upper_arm_rest_z: Array[float] = []
 var _forearm_rest_z: Array[float] = []
 
+var _drawn_face_material: StandardMaterial3D
+var _photo_face_material: ShaderMaterial
+
+
 func _ready() -> void:
 	# Zajistí, že každá instance postavy má vlastní kopii materiálu hlavy
 	if head_mesh.material_override:
 		head_mesh.material_override = head_mesh.material_override.duplicate()
+		_drawn_face_material = head_mesh.material_override as StandardMaterial3D
 	for i in range(2):
 		_upper_arm_rest_z.append(_upper_arms[i].position.z)
 		_forearm_rest_z.append(_forearms[i].position.z)
@@ -317,15 +323,25 @@ func _apply_appearance() -> void:
 	if not appearance:
 		return
 	
-	var mat := head_mesh.get_active_material(0) as StandardMaterial3D
-	if mat:
-		mat.albedo_color = appearance.skin_color
-		mat.albedo_texture = appearance.face_texture
+	var photo := RealPhotos.get_texture(appearance.photo_name) if not appearance.photo_name.is_empty() else null
+	if photo:
+		if not _photo_face_material:
+			_photo_face_material = ShaderMaterial.new()
+			_photo_face_material.shader = PHOTO_FACE_SHADER
+			if _drawn_face_material:
+				_photo_face_material.next_pass = _drawn_face_material.next_pass
+		_photo_face_material.set_shader_parameter(&"photo", photo)
+		head_mesh.material_override = _photo_face_material
+	elif _drawn_face_material:
+		_drawn_face_material.albedo_color = appearance.skin_color
+		_drawn_face_material.albedo_texture = appearance.face_texture
+		head_mesh.material_override = _drawn_face_material
 
-	if ear_r:
-		ear_r.modulate = appearance.skin_color
-	if ear_l:
-		ear_l.modulate = appearance.skin_color
+	# Fotka pokrývá celou hlavu i s ušima z fotky – kreslené uši by trčely navíc
+	for ear in [ear_r, ear_l]:
+		if ear:
+			ear.modulate = appearance.skin_color
+			ear.visible = photo == null
 
 	set_headwear(appearance.headwear_scene, appearance.hair_color)
 

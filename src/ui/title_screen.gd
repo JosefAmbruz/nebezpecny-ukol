@@ -37,6 +37,7 @@ const WORLD_SCENE_PATH := "res://src/world.tscn"
 @onready var _name_input: LineEdit = %NameInput
 @onready var _enter_key_hint: PanelContainer = %EnterKeyHint
 @onready var _family_option: OptionButton = %FamilyOption
+@onready var _real_photos_toggle: CheckButton = %RealPhotosToggle
 @onready var _focus_toothbrush: TextureRect = %FocusToothbrush
 @onready var _version_label: Label = %VersionLabel
 @onready var _studio_logo_button: PanelContainer = %StudioLogoButton
@@ -163,11 +164,13 @@ func _setup_character_preview() -> void:
 
 
 func _setup_appearance_editor() -> void:
-	if profile.appearance:
-		_character_visuals.appearance = profile.appearance
+	_refresh_preview()
 	_appearance_editor = AppearanceEditor.new()
 	add_child(_appearance_editor)
 	_appearance_editor.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 88)
+	# Pravý okraj drží na místě, při delším obsahu se panel roztahuje doleva
+	_appearance_editor.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_appearance_editor.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_appearance_editor.appearance_changed.connect(func(a: CharacterAppearance) -> void:
 		_character_visuals.appearance = a
 		_play_hover_sfx()
@@ -175,8 +178,40 @@ func _setup_appearance_editor() -> void:
 	_appearance_editor.closed.connect(_close_appearance_editor)
 
 
+## Náhled ukazuje vzhled, se kterým hráč v aktuálním režimu půjde do hry.
+func _refresh_preview() -> void:
+	var play_appearance := profile.get_play_appearance(AppearanceEditor.POOL)
+	if play_appearance:
+		_character_visuals.appearance = play_appearance
+	else:
+		_setup_character_preview()
+
+
+func _open_appearance_editor() -> void:
+	# Editor je vpravo mimo overlay, aby byla postava uprostřed vidět.
+	_left_panel.visible = false
+	_customize_button.visible = false
+	_appearance_editor.open(profile.get_play_appearance(AppearanceEditor.POOL), profile.use_real_photos)
+	# Počet řádků se liší podle režimu – panel se zmenší na obsah a znovu ukotví vpravo.
+	_appearance_editor.reset_size()
+	_appearance_editor.set_anchors_and_offsets_preset.call_deferred(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 88)
+
+
+func _on_real_photos_toggled(enabled: bool) -> void:
+	profile.use_real_photos = enabled
+	_save_profile()
+	_play_ui_sfx(sfx_select)
+	_refresh_preview()
+	# S reálnými fotkami musí mít hráč vybranou svou fotku
+	if enabled and not profile.get_play_appearance(AppearanceEditor.POOL):
+		_open_appearance_editor()
+
+
 func _close_appearance_editor() -> void:
-	profile.appearance = _appearance_editor.appearance
+	if _appearance_editor.appearance.photo_name.is_empty():
+		profile.appearance = _appearance_editor.appearance
+	else:
+		profile.photo_name = _appearance_editor.appearance.photo_name
 	_save_profile()
 	_play_ui_sfx(sfx_confirm)
 	_appearance_editor.visible = false
@@ -209,6 +244,7 @@ func _load_profile() -> void:
 	if _family_option.item_count > 0:
 		_family_option.select(selected_index)
 		profile.family = _family_option.get_item_text(selected_index)
+	_real_photos_toggle.set_pressed_no_signal(profile.use_real_photos)
 
 
 func _save_profile() -> void:
@@ -241,6 +277,7 @@ func _connect_signals() -> void:
 
 	_name_input.text_changed.connect(_on_name_changed)
 	_family_option.item_selected.connect(_on_family_selected)
+	_real_photos_toggle.toggled.connect(_on_real_photos_toggled)
 
 	_studio_logo_button.gui_input.connect(_on_studio_logo_gui_input)
 	_overlay_backdrop.gui_input.connect(_on_overlay_backdrop_gui_input)
@@ -295,6 +332,9 @@ func _activate_focused_control(focused: Control) -> bool:
 		return false
 	if focused is OptionButton:
 		(focused as OptionButton).show_popup()
+		return true
+	if focused is BaseButton and (focused as BaseButton).toggle_mode:
+		(focused as BaseButton).button_pressed = not (focused as BaseButton).button_pressed
 		return true
 	if focused is BaseButton:
 		(focused as BaseButton).pressed.emit()
@@ -491,6 +531,9 @@ func _on_family_selected(_index: int) -> void:
 
 
 func _on_play_pressed() -> void:
+	if profile.use_real_photos and not profile.get_play_appearance(AppearanceEditor.POOL):
+		_open_appearance_editor()
+		return
 	_save_profile()
 	_play_ui_sfx(sfx_confirm)
 	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
@@ -508,10 +551,7 @@ func _on_settings_pressed() -> void:
 
 func _on_customize_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	# Editor je vpravo mimo overlay, aby byla postava uprostřed vidět.
-	_left_panel.visible = false
-	_customize_button.visible = false
-	_appearance_editor.open(profile.appearance)
+	_open_appearance_editor()
 
 
 func _on_quit_pressed() -> void:
