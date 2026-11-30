@@ -44,10 +44,12 @@ const WORLD_SCENE_PATH := "res://src/world.tscn"
 @onready var _character_preview_container: SubViewportContainer = %CharacterPreviewContainer
 @onready var _character_visuals: CharacterVisuals = %CharacterVisuals
 @onready var _overlay_backdrop: ColorRect = %OverlayBackdrop
+@onready var _overlay_panel: PanelContainer = %OverlayPanel
 @onready var _overlay_title: Label = %OverlayTitle
-@onready var _briefing_text: RichTextLabel = %BriefingText
 @onready var _placeholder_text: Label = %PlaceholderText
 @onready var _close_overlay_button: Button = %CloseOverlayButton
+@onready var _briefing_panel: BriefingPanel = %BriefingPanel
+@onready var _settings_panel: SettingsPanel = %SettingsPanel
 
 var profile: PlayerProfile
 var _brush_tween: Tween
@@ -60,6 +62,7 @@ var _is_quitting: bool = false
 
 
 func _ready() -> void:
+	AudioManager.stop_ambient(0.2)
 	_setup_version()
 	_setup_studio_logo()
 	_setup_character_preview()
@@ -87,6 +90,34 @@ func _input(event: InputEvent) -> void:
 		return
 
 	if _overlay_backdrop.visible:
+		if _settings_panel.visible:
+			if _settings_panel.has_open_popup():
+				return
+			if event.is_action_pressed(&"ui_cancel"):
+				_close_overlay()
+				viewport.set_input_as_handled()
+				return
+			var overlay_focused := viewport.gui_get_focus_owner()
+			if overlay_focused is Slider:
+				if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_right"):
+					return
+				if event.is_action_pressed(&"move_left"):
+					(overlay_focused as Slider).value -= (overlay_focused as Slider).step
+					viewport.set_input_as_handled()
+					return
+				if event.is_action_pressed(&"move_right"):
+					(overlay_focused as Slider).value += (overlay_focused as Slider).step
+					viewport.set_input_as_handled()
+					return
+			if _handle_directional_navigation(event, overlay_focused):
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"ui_select") or event.is_action_pressed(&"ui_accept"):
+				if _can_activate_focused_control(overlay_focused):
+					viewport.set_input_as_handled()
+					_activate_focused_control(overlay_focused)
+			return
+
 		if event.is_action_pressed(&"ui_cancel"):
 			_close_overlay()
 			viewport.set_input_as_handled()
@@ -207,6 +238,8 @@ func _connect_signals() -> void:
 	_settings_button.pressed.connect(_on_settings_pressed)
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_close_overlay_button.pressed.connect(_close_overlay)
+	_briefing_panel.close_requested.connect(_close_overlay)
+	_settings_panel.close_requested.connect(_close_overlay)
 
 	_name_input.text_changed.connect(_on_name_changed)
 	_family_option.item_selected.connect(_on_family_selected)
@@ -263,7 +296,11 @@ func _activate_focused_control(focused: Control) -> bool:
 		(focused as OptionButton).show_popup()
 		return true
 	if focused is BaseButton:
-		(focused as BaseButton).pressed.emit()
+		var btn := focused as BaseButton
+		if btn.toggle_mode:
+			btn.button_pressed = not btn.button_pressed
+		else:
+			btn.pressed.emit()
 		return true
 	return false
 
@@ -449,17 +486,17 @@ func _on_play_pressed() -> void:
 
 func _on_briefing_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Briefing", true, "", _briefing_button)
+	_open_briefing_overlay(_briefing_button)
 
 
 func _on_settings_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Nastavení", false, "Nastavení hry se zatím připravuje.", _settings_button)
+	_open_settings_overlay(_settings_button)
 
 
 func _on_customize_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Upravit vzhled", false, "Editor vzhledu postavy se zatím připravuje.", _customize_button)
+	_open_placeholder_overlay("Upravit vzhled", "Editor vzhledu postavy se zatím připravuje.", _customize_button)
 
 
 func _on_quit_pressed() -> void:
@@ -472,12 +509,31 @@ func _on_quit_pressed() -> void:
 	get_tree().quit()
 
 
-func _open_overlay(title: String, show_briefing: bool, placeholder_msg: String, return_focus: Control) -> void:
+func _open_briefing_overlay(return_focus: Control) -> void:
 	_return_focus_control = return_focus
+	_overlay_panel.visible = false
+	_settings_panel.visible = false
+	_briefing_panel.visible = true
+	_overlay_backdrop.visible = true
+	_briefing_panel.open_panel("Zavřít")
+
+
+func _open_settings_overlay(return_focus: Control) -> void:
+	_return_focus_control = return_focus
+	_overlay_panel.visible = false
+	_briefing_panel.visible = false
+	_settings_panel.visible = true
+	_overlay_backdrop.visible = true
+	_settings_panel.open_panel("Zavřít")
+
+
+func _open_placeholder_overlay(title: String, placeholder_msg: String, return_focus: Control) -> void:
+	_return_focus_control = return_focus
+	_briefing_panel.visible = false
+	_settings_panel.visible = false
 	_overlay_title.text = title
-	_briefing_text.visible = show_briefing
-	_placeholder_text.visible = not show_briefing
 	_placeholder_text.text = placeholder_msg
+	_overlay_panel.visible = true
 	_overlay_backdrop.visible = true
 	_close_overlay_button.grab_focus()
 
@@ -485,6 +541,9 @@ func _open_overlay(title: String, show_briefing: bool, placeholder_msg: String, 
 func _close_overlay() -> void:
 	_play_ui_sfx(sfx_cancel)
 	_overlay_backdrop.visible = false
+	_overlay_panel.visible = false
+	_briefing_panel.visible = false
+	_settings_panel.visible = false
 	_sfx_ready = false
 	if is_instance_valid(_return_focus_control):
 		_return_focus_control.grab_focus()

@@ -1,0 +1,198 @@
+class_name SettingsPanel
+extends PanelContainer
+
+signal close_requested
+
+@export_group("Audio (UI SFX)")
+@export var sfx_hover: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/hover.wav")
+@export var sfx_click: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/click.wav")
+@export var sfx_select: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/select.wav")
+@export var sfx_cancel: AudioStream = preload("res://assets/sfx/ui/01_Core_Interaction/cancel.wav")
+
+@onready var _master_slider: HSlider = %MasterSlider
+@onready var _master_value: Label = %MasterValue
+@onready var _music_slider: HSlider = %MusicSlider
+@onready var _music_value: Label = %MusicValue
+@onready var _ambient_slider: HSlider = %AmbientSlider
+@onready var _ambient_value: Label = %AmbientValue
+@onready var _sfx_slider: HSlider = %SfxSlider
+@onready var _sfx_value: Label = %SfxValue
+@onready var _voice_slider: HSlider = %VoiceSlider
+@onready var _voice_value: Label = %VoiceValue
+@onready var _window_mode_option: OptionButton = %WindowModeOption
+@onready var _vsync_button: Button = %VsyncButton
+@onready var _reset_button: Button = %ResetButton
+@onready var _close_button: Button = %CloseButton
+
+var _settings: GameSettings
+var _is_populating: bool = false
+var _sfx_ready: bool = false
+var _last_slider_sfx_ms: int = 0
+var _bus_rows: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	_bus_rows = [
+		{"bus": &"Master", "slider": _master_slider, "label": _master_value},
+		{"bus": &"Music", "slider": _music_slider, "label": _music_value},
+		{"bus": &"Ambient", "slider": _ambient_slider, "label": _ambient_value},
+		{"bus": &"SFX", "slider": _sfx_slider, "label": _sfx_value},
+		{"bus": &"Voice", "slider": _voice_slider, "label": _voice_value},
+	]
+
+	_setup_window_mode_options()
+	_connect_signals()
+	_load_and_sync_ui()
+
+
+func open_panel(close_button_text: String = "Zpět") -> void:
+	_sfx_ready = false
+	_close_button.text = close_button_text
+	_load_and_sync_ui()
+	_master_slider.grab_focus()
+	call_deferred("_enable_sfx")
+
+
+func has_open_popup() -> bool:
+	return is_instance_valid(_window_mode_option) and _window_mode_option.get_popup().visible
+
+
+func get_default_focus_control() -> Control:
+	return _master_slider
+
+
+func _setup_window_mode_options() -> void:
+	_window_mode_option.clear()
+	_window_mode_option.add_item("Okno", GameSettings.WindowModeOption.WINDOWED)
+	_window_mode_option.add_item("Celá obrazovka", GameSettings.WindowModeOption.FULLSCREEN)
+	_window_mode_option.add_item("Bezokrajové okno", GameSettings.WindowModeOption.BORDERLESS)
+
+
+func _connect_signals() -> void:
+	for row in _bus_rows:
+		var slider: HSlider = row["slider"]
+		var bus_name: StringName = row["bus"]
+		var value_label: Label = row["label"]
+		slider.value_changed.connect(_on_volume_slider_changed.bind(bus_name, value_label))
+		slider.focus_entered.connect(_play_hover_sfx)
+		slider.mouse_entered.connect(_on_control_hovered.bind(slider))
+
+	_window_mode_option.item_selected.connect(_on_window_mode_selected)
+	_window_mode_option.focus_entered.connect(_play_hover_sfx)
+	_window_mode_option.pressed.connect(_play_click_sfx)
+	_window_mode_option.get_popup().id_focused.connect(_on_popup_item_focused)
+
+	_vsync_button.toggled.connect(_on_vsync_toggled)
+	_vsync_button.focus_entered.connect(_play_hover_sfx)
+	_vsync_button.mouse_entered.connect(_on_control_hovered.bind(_vsync_button))
+
+	_reset_button.pressed.connect(_on_reset_pressed)
+	_reset_button.focus_entered.connect(_play_hover_sfx)
+	_reset_button.mouse_entered.connect(_on_control_hovered.bind(_reset_button))
+
+	_close_button.pressed.connect(_on_close_pressed)
+	_close_button.focus_entered.connect(_play_hover_sfx)
+	_close_button.mouse_entered.connect(_on_control_hovered.bind(_close_button))
+
+
+func _load_and_sync_ui() -> void:
+	_is_populating = true
+	_settings = GameSettings.load_or_create()
+	for row in _bus_rows:
+		var slider: HSlider = row["slider"]
+		var label: Label = row["label"]
+		var bus_name: StringName = row["bus"]
+		var pct := roundi(_settings.get_volume(bus_name) * 100.0)
+		slider.value = pct
+		label.text = "%d %%" % pct
+
+	_window_mode_option.select(_settings.window_mode)
+	_vsync_button.button_pressed = _settings.vsync_enabled
+	_update_vsync_button_text(_settings.vsync_enabled)
+	_is_populating = false
+
+
+func _on_volume_slider_changed(value: float, bus_name: StringName, value_label: Label) -> void:
+	var pct := roundi(value)
+	value_label.text = "%d %%" % pct
+	if _is_populating or not _settings:
+		return
+	var linear := clampf(value / 100.0, 0.0, 1.0)
+	_settings.set_volume(bus_name, linear)
+	AudioManager.set_bus_linear_volume(bus_name, linear)
+	_settings.save_to_disk()
+	_play_slider_tick_sfx()
+
+
+func _on_window_mode_selected(index: int) -> void:
+	if _is_populating or not _settings:
+		return
+	_settings.window_mode = index
+	GameSettings.apply_window_mode(index)
+	_settings.save_to_disk()
+	_play_ui_sfx(sfx_select)
+
+
+func _on_vsync_toggled(toggled_on: bool) -> void:
+	_update_vsync_button_text(toggled_on)
+	if _is_populating or not _settings:
+		return
+	_settings.vsync_enabled = toggled_on
+	GameSettings.apply_vsync(toggled_on)
+	_settings.save_to_disk()
+	_play_ui_sfx(sfx_select)
+
+
+func _update_vsync_button_text(enabled: bool) -> void:
+	_vsync_button.text = "Zapnuto" if enabled else "Vypnuto"
+
+
+func _on_reset_pressed() -> void:
+	if not _settings:
+		_settings = GameSettings.new()
+	_settings.reset_to_defaults()
+	_settings.apply_all()
+	_settings.save_to_disk()
+	_load_and_sync_ui()
+	_play_ui_sfx(sfx_click)
+
+
+func _on_close_pressed() -> void:
+	close_requested.emit()
+
+
+func _on_control_hovered(ctrl: Control) -> void:
+	if is_visible_in_tree() and not has_open_popup():
+		ctrl.grab_focus()
+
+
+func _on_popup_item_focused(_id: int) -> void:
+	_play_hover_sfx()
+
+
+func _enable_sfx() -> void:
+	_sfx_ready = true
+
+
+func _play_ui_sfx(stream: AudioStream, volume_db: float = 0.0, pitch_jitter: float = 0.04) -> void:
+	if stream:
+		AudioManager.play_sfx(stream, volume_db, pitch_jitter)
+
+
+func _play_hover_sfx() -> void:
+	if _sfx_ready:
+		_play_ui_sfx(sfx_hover, -4.0, 0.05)
+
+
+func _play_click_sfx() -> void:
+	_play_ui_sfx(sfx_click)
+
+
+func _play_slider_tick_sfx() -> void:
+	if not _sfx_ready:
+		return
+	var now := Time.get_ticks_msec()
+	if now - _last_slider_sfx_ms < 75:
+		return
+	_last_slider_sfx_ms = now
+	_play_ui_sfx(sfx_hover, -7.0, 0.03)

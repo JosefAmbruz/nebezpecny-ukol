@@ -1,0 +1,283 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/settings_panel.gd" id="1_script"]
+[ext_resource type="Theme" path="res://src/ui/menu_theme.tres" id="2_theme"]
+
+[node name="SettingsPanel" type="PanelContainer"]
+custom_minimum_size = Vector2(720, 0)
+theme = ExtResource("2_theme")
+script = ExtResource("1_script")
+
+[node name="Content" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="TitleLabel" type="Label" parent="Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 38
+text = "NASTAVENÍ"
+horizontal_alignment = 1
+
+[node name="AudioSection" type="PanelContainer" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"SubPanel"
+
+[node name="AudioVBox" type="VBoxContainer" parent="Content/AudioSection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="AudioHeading" type="Label" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.92, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "ZVUK"
+
+[node name="AudioSeparator" type="HSeparator" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+
+[node name="MasterRow" type="HBoxContainer" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MasterLabel" type="Label" parent="Content/AudioSection/AudioVBox/MasterRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Hlavní"
+
+[node name="MasterSlider" type="HSlider" parent="Content/AudioSection/AudioVBox/MasterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_neighbor_top = NodePath("../../../../FooterRow/CloseButton")
+focus_neighbor_bottom = NodePath("../../MusicRow/MusicSlider")
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="MasterValue" type="Label" parent="Content/AudioSection/AudioVBox/MasterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "100 %"
+horizontal_alignment = 2
+
+[node name="MusicRow" type="HBoxContainer" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MusicLabel" type="Label" parent="Content/AudioSection/AudioVBox/MusicRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Hudba"
+
+[node name="MusicSlider" type="HSlider" parent="Content/AudioSection/AudioVBox/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_neighbor_top = NodePath("../../MasterRow/MasterSlider")
+focus_neighbor_bottom = NodePath("../../AmbientRow/AmbientSlider")
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="MusicValue" type="Label" parent="Content/AudioSection/AudioVBox/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "100 %"
+horizontal_alignment = 2
+
+[node name="AmbientRow" type="HBoxContainer" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="AmbientLabel" type="Label" parent="Content/AudioSection/AudioVBox/AmbientRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Ambient"
+
+[node name="AmbientSlider" type="HSlider" parent="Content/AudioSection/AudioVBox/AmbientRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_neighbor_top = NodePath("../../MusicRow/MusicSlider")
+focus_neighbor_bottom = NodePath("../../SfxRow/SfxSlider")
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="AmbientValue" type="Label" parent="Content/AudioSection/AudioVBox/AmbientRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "100 %"
+horizontal_alignment = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="SfxLabel" type="Label" parent="Content/AudioSection/AudioVBox/SfxRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Efekty"
+
+[node name="SfxSlider" type="HSlider" parent="Content/AudioSection/AudioVBox/SfxRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_neighbor_top = NodePath("../../AmbientRow/AmbientSlider")
+focus_neighbor_bottom = NodePath("../../VoiceRow/VoiceSlider")
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="SfxValue" type="Label" parent="Content/AudioSection/AudioVBox/SfxRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "100 %"
+horizontal_alignment = 2
+
+[node name="VoiceRow" type="HBoxContainer" parent="Content/AudioSection/AudioVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="VoiceLabel" type="Label" parent="Content/AudioSection/AudioVBox/VoiceRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Dabing"
+
+[node name="VoiceSlider" type="HSlider" parent="Content/AudioSection/AudioVBox/VoiceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_neighbor_top = NodePath("../../SfxRow/SfxSlider")
+focus_neighbor_bottom = NodePath("../../../../DisplaySection/DisplayVBox/WindowModeRow/WindowModeOption")
+max_value = 100.0
+step = 5.0
+value = 100.0
+
+[node name="VoiceValue" type="Label" parent="Content/AudioSection/AudioVBox/VoiceRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "100 %"
+horizontal_alignment = 2
+
+[node name="DisplaySection" type="PanelContainer" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"SubPanel"
+
+[node name="DisplayVBox" type="VBoxContainer" parent="Content/DisplaySection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DisplayHeading" type="Label" parent="Content/DisplaySection/DisplayVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.92, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "OBRAZ"
+
+[node name="DisplaySeparator" type="HSeparator" parent="Content/DisplaySection/DisplayVBox"]
+layout_mode = 2
+
+[node name="WindowModeRow" type="HBoxContainer" parent="Content/DisplaySection/DisplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="WindowModeLabel" type="Label" parent="Content/DisplaySection/DisplayVBox/WindowModeRow"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Režim okna"
+
+[node name="WindowModeOption" type="OptionButton" parent="Content/DisplaySection/DisplayVBox/WindowModeRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../../../AudioSection/AudioVBox/VoiceRow/VoiceSlider")
+focus_neighbor_bottom = NodePath("../../VsyncRow/VsyncButton")
+
+[node name="VsyncRow" type="HBoxContainer" parent="Content/DisplaySection/DisplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="VsyncLabel" type="Label" parent="Content/DisplaySection/DisplayVBox/VsyncRow"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "V-Sync"
+
+[node name="VsyncButton" type="Button" parent="Content/DisplaySection/DisplayVBox/VsyncRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_neighbor_top = NodePath("../../WindowModeRow/WindowModeOption")
+focus_neighbor_bottom = NodePath("../../../../FooterRow/CloseButton")
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+button_pressed = true
+text = "Zapnuto"
+
+[node name="FooterRow" type="HBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="ResetButton" type="Button" parent="Content/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210, 62)
+layout_mode = 2
+focus_neighbor_top = NodePath("../../DisplaySection/DisplayVBox/VsyncRow/VsyncButton")
+focus_neighbor_right = NodePath("../CloseButton")
+focus_neighbor_bottom = NodePath("../../AudioSection/AudioVBox/MasterRow/MasterSlider")
+theme_override_font_sizes/font_size = 26
+text = "Výchozí"
+
+[node name="CloseButton" type="Button" parent="Content/FooterRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 62)
+layout_mode = 2
+focus_neighbor_left = NodePath("../ResetButton")
+focus_neighbor_top = NodePath("../../DisplaySection/DisplayVBox/VsyncRow/VsyncButton")
+focus_neighbor_bottom = NodePath("../../AudioSection/AudioVBox/MasterRow/MasterSlider")
+theme_type_variation = &"CyanButton"
+theme_override_font_sizes/font_size = 28
+text = "Zpět"

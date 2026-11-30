@@ -11,12 +11,13 @@ const MAIN_MENU_SCENE_PATH := "res://src/ui/title_screen.tscn"
 
 @onready var _backdrop: ColorRect = %Backdrop
 @onready var _main_panel: PanelContainer = %MainPanel
-@onready var _settings_panel: PanelContainer = %SettingsPanel
+@onready var _briefing_panel: BriefingPanel = %BriefingPanel
+@onready var _settings_panel: SettingsPanel = %SettingsPanel
 @onready var _resume_button: Button = %ResumeButton
 @onready var _restart_button: Button = %RestartButton
+@onready var _briefing_button: Button = %BriefingButton
 @onready var _settings_button: Button = %SettingsButton
 @onready var _main_menu_button: Button = %MainMenuButton
-@onready var _close_settings_button: Button = %CloseSettingsButton
 
 var can_pause_callback: Callable
 var _is_open: bool = false
@@ -25,15 +26,18 @@ var _sfx_ready: bool = false
 
 func _ready() -> void:
 	_backdrop.visible = false
+	_briefing_panel.visible = false
 	_settings_panel.visible = false
 
 	_resume_button.pressed.connect(_on_resume_pressed)
 	_restart_button.pressed.connect(_on_restart_pressed)
+	_briefing_button.pressed.connect(_on_briefing_pressed)
 	_settings_button.pressed.connect(_on_settings_pressed)
 	_main_menu_button.pressed.connect(_on_main_menu_pressed)
-	_close_settings_button.pressed.connect(_close_settings)
+	_briefing_panel.close_requested.connect(_close_subpanel.bind(_briefing_button))
+	_settings_panel.close_requested.connect(_close_subpanel.bind(_settings_button))
 
-	for btn: Button in [_resume_button, _restart_button, _settings_button, _main_menu_button, _close_settings_button]:
+	for btn: Button in [_resume_button, _restart_button, _briefing_button, _settings_button, _main_menu_button]:
 		btn.focus_entered.connect(_play_hover_sfx)
 		btn.mouse_entered.connect(_on_button_hovered.bind(btn))
 
@@ -50,10 +54,15 @@ func _input(event: InputEvent) -> void:
 	if not viewport:
 		return
 
+	if _is_open and _settings_panel.visible and _settings_panel.has_open_popup():
+		return
+
 	if event.is_action_pressed(&"ui_cancel"):
 		if _is_open:
 			if _settings_panel.visible:
-				_close_settings()
+				_close_subpanel(_settings_button)
+			elif _briefing_panel.visible:
+				_close_subpanel(_briefing_button)
 			else:
 				_close_pause_menu()
 			viewport.set_input_as_handled()
@@ -66,14 +75,33 @@ func _input(event: InputEvent) -> void:
 		return
 
 	var focused := viewport.gui_get_focus_owner()
+	if _settings_panel.visible and focused is Slider:
+		if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"ui_right"):
+			return
+		if event.is_action_pressed(&"move_left"):
+			(focused as Slider).value -= (focused as Slider).step
+			viewport.set_input_as_handled()
+			return
+		if event.is_action_pressed(&"move_right"):
+			(focused as Slider).value += (focused as Slider).step
+			viewport.set_input_as_handled()
+			return
+
 	if _handle_directional_navigation(event, focused):
 		viewport.set_input_as_handled()
 		return
 
-	if event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"ui_select"):
-		if focused is BaseButton:
+	if event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"ui_select") or event.is_action_pressed(&"ui_accept"):
+		if focused is OptionButton:
 			viewport.set_input_as_handled()
-			(focused as BaseButton).pressed.emit()
+			(focused as OptionButton).show_popup()
+		elif focused is BaseButton:
+			viewport.set_input_as_handled()
+			var btn := focused as BaseButton
+			if btn.toggle_mode:
+				btn.button_pressed = not btn.button_pressed
+			else:
+				btn.pressed.emit()
 
 
 func _can_open_pause() -> bool:
@@ -86,6 +114,7 @@ func _open_pause_menu() -> void:
 	_is_open = true
 	_sfx_ready = false
 	_main_panel.visible = true
+	_briefing_panel.visible = false
 	_settings_panel.visible = false
 	_backdrop.visible = true
 	get_tree().paused = true
@@ -98,6 +127,7 @@ func _close_pause_menu() -> void:
 	_is_open = false
 	_sfx_ready = false
 	_backdrop.visible = false
+	_briefing_panel.visible = false
 	_settings_panel.visible = false
 	get_tree().paused = false
 	_play_ui_sfx(sfx_cancel)
@@ -116,21 +146,34 @@ func _on_restart_pressed() -> void:
 	tree.reload_current_scene()
 
 
+func _on_briefing_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+	_sfx_ready = false
+	_main_panel.visible = false
+	_settings_panel.visible = false
+	_briefing_panel.visible = true
+	_briefing_panel.open_panel("Zpět")
+
+
 func _on_settings_pressed() -> void:
 	_play_ui_sfx(sfx_click)
 	_sfx_ready = false
 	_main_panel.visible = false
+	_briefing_panel.visible = false
 	_settings_panel.visible = true
-	_close_settings_button.grab_focus()
-	call_deferred("_enable_sfx")
+	_settings_panel.open_panel("Zpět")
 
 
-func _close_settings() -> void:
+func _close_subpanel(return_button: Button) -> void:
 	_play_ui_sfx(sfx_cancel)
 	_sfx_ready = false
+	_briefing_panel.visible = false
 	_settings_panel.visible = false
 	_main_panel.visible = true
-	_settings_button.grab_focus()
+	if is_instance_valid(return_button):
+		return_button.grab_focus()
+	else:
+		_resume_button.grab_focus()
 	call_deferred("_enable_sfx")
 
 
@@ -160,7 +203,9 @@ func _handle_directional_navigation(event: InputEvent, focused: Control) -> bool
 
 	if not is_instance_valid(focused):
 		if _settings_panel.visible:
-			_close_settings_button.grab_focus()
+			_settings_panel.get_default_focus_control().grab_focus()
+		elif _briefing_panel.visible:
+			_briefing_panel.get_default_focus_control().grab_focus()
 		else:
 			_resume_button.grab_focus()
 		return true
