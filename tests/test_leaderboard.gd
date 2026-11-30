@@ -137,7 +137,9 @@ func _test_survival_end_panel_flow() -> void:
 	assert(not end_panel.get_node("%StepConfirm").visible)
 	assert(end_panel.get_node("%StepFamilyAnim").visible)
 	assert(end_panel.is_animating())
-	assert(GameProgress.get_family_bv("Vega") == 20)
+	# Vega dostala 17 + 3 = 20 BV -> 1. místo -> spustil se Růžový šál (+1 BV, +200 A$) = 21 BV!
+	assert(GameProgress.is_skill_unlocked(MatchSkillTracker.SKILL_RUZOVY_SAL))
+	assert(GameProgress.get_family_bv("Vega") == 21)
 
 	# Přeskočení animace klávesou
 	end_panel.skip_animation()

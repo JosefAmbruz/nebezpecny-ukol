@@ -4,6 +4,7 @@ signal skill_earned(skill: SkillData, is_first_unlock: bool)
 
 const DEFAULT_SAVE_PATH := "user://game_progress.json"
 const SAVE_VERSION := 1
+const ANTIHATTRICK_DEATHS_REQUIRED := 3
 const DEFAULT_REGISTRY: SkillRegistry = preload("res://src/skills/default_skill_registry.tres")
 const DEFAULT_SKILL_SFX: AudioStream = preload("res://assets/sfx/ui/02_Feedback/success.wav")
 const FAMILIES: Array[String] = [
@@ -36,6 +37,8 @@ var _leaderboard: Array[Dictionary] = []
 ## Stav aktuálního zápasu (resetuje se v begin_match).
 var _match_earned_skills: Dictionary = {}
 var _pending_match_bv: int = 0
+## Počet úmrtí za sebou v aktuálním sezení (pro skill Antihattrick).
+var _consecutive_deaths: int = 0
 
 
 func _ready() -> void:
@@ -209,6 +212,51 @@ func discard_pending_match_bv() -> void:
 	_pending_match_bv = 0
 
 
+func reset_consecutive_deaths() -> void:
+	_consecutive_deaths = 0
+
+
+func get_consecutive_deaths() -> int:
+	return _consecutive_deaths
+
+
+func record_session_death(player_name: String = "", family: String = "") -> Dictionary:
+	_consecutive_deaths += 1
+	if _consecutive_deaths >= ANTIHATTRICK_DEATHS_REQUIRED:
+		_consecutive_deaths = 0
+		return try_earn_skill(MatchSkillTracker.SKILL_ANTIHATTRICK, player_name, family)
+	return {"earned": false}
+
+
+## Udělí skill přímo v tabulce po zápase (např. Růžový šál za 1. místo rodiny):
+## přičte jeho A$ k právě zapsanému záznamu v leaderboardu a jeho BV rovnou rodině.
+func try_award_leaderboard_skill(skill_id: StringName, player_name: String, family: String) -> Dictionary:
+	var result := try_earn_skill(skill_id, player_name, family)
+	if not result.get("earned", false):
+		return result
+
+	var skill: SkillData = result["skill"]
+	var effective_family := _resolve_family(family)
+	if skill.is_gameplay_skill:
+		_pending_match_bv = maxi(0, _pending_match_bv - maxi(0, skill.reward_bv))
+		if skill.reward_bv > 0 and not effective_family.is_empty():
+			_family_bv[effective_family] = int(_family_bv.get(effective_family, 0)) + skill.reward_bv
+
+	if not _leaderboard.is_empty():
+		var last_entry: Dictionary = _leaderboard[-1]
+		last_entry["score"] = int(last_entry.get("score", 0)) + skill.reward_money
+		last_entry["bv_earned"] = int(last_entry.get("bv_earned", 0)) + skill.reward_bv
+		var skills_arr: Array = last_entry.get("skills", [])
+		var sid_str := String(skill.id)
+		if sid_str not in skills_arr:
+			skills_arr.append(sid_str)
+		last_entry["skills"] = skills_arr
+		_leaderboard[-1] = last_entry
+
+	save_to_disk(save_path)
+	return result
+
+
 static func _compare_player_rows(a: Dictionary, b: Dictionary) -> bool:
 	var score_a := int(a.get("score", 0))
 	var score_b := int(b.get("score", 0))
@@ -317,6 +365,7 @@ func reset_progress(save: bool = true) -> void:
 	_leaderboard.clear()
 	_match_earned_skills.clear()
 	_pending_match_bv = 0
+	_consecutive_deaths = 0
 	if save:
 		save_to_disk(save_path)
 

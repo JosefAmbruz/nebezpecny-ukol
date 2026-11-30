@@ -1,9 +1,24 @@
-[gd_resource type="Resource" script_class="SkillRegistry" load_steps=4 format=3]
+[gd_resource type="Resource" script_class="SkillRegistry" load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://src/skills/skill_registry.gd" id="1_registry"]
 [ext_resource type="Script" path="res://src/skills/skill_data.gd" id="2_skill_data"]
 [ext_resource type="Resource" path="res://src/skills/definitions/hattrick.tres" id="3_hattrick"]
+[ext_resource type="Resource" path="res://src/skills/definitions/jednim_vrzem.tres" id="4_jednim_vrzem"]
+[ext_resource type="Resource" path="res://src/skills/definitions/tuhy_korinek.tres" id="5_tuhy_korinek"]
+[ext_resource type="Resource" path="res://src/skills/definitions/hon_na_carodejnice.tres" id="6_hon_na_carodejnice"]
+[ext_resource type="Resource" path="res://src/skills/definitions/darwinova_cena.tres" id="7_darwinova_cena"]
+[ext_resource type="Resource" path="res://src/skills/definitions/happy_hours.tres" id="8_happy_hours"]
+[ext_resource type="Resource" path="res://src/skills/definitions/chameleon.tres" id="9_chameleon"]
+[ext_resource type="Resource" path="res://src/skills/definitions/co_si_neudelas_sam.tres" id="10_co_si_neudelas_sam"]
+[ext_resource type="Resource" path="res://src/skills/definitions/assassin_pacifista.tres" id="11_assassin_pacifista"]
+[ext_resource type="Resource" path="res://src/skills/definitions/ruzovy_sal.tres" id="12_ruzovy_sal"]
+[ext_resource type="Resource" path="res://src/skills/definitions/klapzubova_jedenactka.tres" id="13_klapzubova_jedenactka"]
+[ext_resource type="Resource" path="res://src/skills/definitions/fantasticka_ctyrka.tres" id="14_fantasticka_ctyrka"]
+[ext_resource type="Resource" path="res://src/skills/definitions/klasik.tres" id="15_klasik"]
+[ext_resource type="Resource" path="res://src/skills/definitions/expanze_zlocinu.tres" id="16_expanze_zlocinu"]
+[ext_resource type="Resource" path="res://src/skills/definitions/la_vendetta.tres" id="17_la_vendetta"]
+[ext_resource type="Resource" path="res://src/skills/definitions/antihattrick.tres" id="18_antihattrick"]
 
 [resource]
 script = ExtResource("1_registry")
-skills = Array[ExtResource("2_skill_data")]([ExtResource("3_hattrick")])
+skills = Array[ExtResource("2_skill_data")]([ExtResource("3_hattrick"), ExtResource("4_jednim_vrzem"), ExtResource("5_tuhy_korinek"), ExtResource("6_hon_na_carodejnice"), ExtResource("7_darwinova_cena"), ExtResource("8_happy_hours"), ExtResource("9_chameleon"), ExtResource("10_co_si_neudelas_sam"), ExtResource("11_assassin_pacifista"), ExtResource("12_ruzovy_sal"), ExtResource("13_klapzubova_jedenactka"), ExtResource("14_fantasticka_ctyrka"), ExtResource("15_klasik"), ExtResource("16_expanze_zlocinu"), ExtResource("17_la_vendetta"), ExtResource("18_antihattrick")])

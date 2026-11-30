@@ -4,6 +4,7 @@
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="2_theme"]
 
 [node name="SkillToast" type="PanelContainer"]
+process_mode = 3
 visible = false
 custom_minimum_size = Vector2(360, 0)
 mouse_filter = 2

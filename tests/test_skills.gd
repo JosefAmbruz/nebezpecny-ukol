@@ -19,7 +19,9 @@ func _run_tests() -> void:
 	if FileAccess.file_exists(TEST_SAVE_PATH):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SAVE_PATH))
 
+	_test_all_16_skill_definitions()
 	_test_hattrick_tracker()
+	_test_all_gameplay_skill_conditions()
 	_test_progress_and_persistence()
 	await _test_ui_components()
 	assert(load("res://src/world.tscn") != null)
@@ -34,22 +36,97 @@ func _run_tests() -> void:
 	get_tree().quit(0)
 
 
+func _test_all_16_skill_definitions() -> void:
+	var all_skills := GameProgress.get_all_skills()
+	assert(all_skills.size() == 16)
+	for s in all_skills:
+		assert(s != null)
+		assert(s.id != &"")
+		assert(not s.display_name.is_empty())
+		assert(not s.description.is_empty())
+		assert(s.icon != null)
+
+
+func _test_all_gameplay_skill_conditions() -> void:
+	var t := MatchSkillTracker.new(10.0, 3)
+
+	# Jedním vrzem: 2 killy v 4s (5.0 -> 10.5 nestačí, 10.5 -> 14.0 stačí)
+	assert(MatchSkillTracker.SKILL_JEDNIM_VRZEM not in t.record_assassin_kill(5.0))
+	assert(MatchSkillTracker.SKILL_JEDNIM_VRZEM not in t.record_assassin_kill(10.5))
+	assert(MatchSkillTracker.SKILL_JEDNIM_VRZEM in t.record_assassin_kill(14.0))
+
+	# Tuhý kořínek (3 obrany) + La Vendetta (zabití útočníka do 10 s)
+	t.reset()
+	assert(t.record_defense_success(&"a1", 20.0).is_empty())
+	assert(t.record_defense_success(&"a2", 25.0).is_empty())
+	assert(MatchSkillTracker.SKILL_TUHY_KORINEK in t.record_defense_success(&"a3", 30.0))
+	assert(MatchSkillTracker.SKILL_LA_VENDETTA not in t.record_assassin_kill(31.5, {"victim_id": &"a1"})) # 11.5s > 10s
+	assert(MatchSkillTracker.SKILL_LA_VENDETTA in t.record_assassin_kill(36.0, {"victim_id": &"a3"})) # 6.0s <= 10s
+
+	# Fantastická čtyřka: 3 killy -> mobil resetuje -> 4 killy bez mobilu
+	t.reset()
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA not in t.record_assassin_kill(1.0))
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA not in t.record_assassin_kill(20.0))
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA not in t.record_assassin_kill(40.0))
+	t.record_mobile_opened()
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA not in t.record_assassin_kill(60.0))
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA not in t.record_assassin_kill(80.0))
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA not in t.record_assassin_kill(100.0))
+	assert(MatchSkillTracker.SKILL_FANTASTICKA_CTYRKA in t.record_assassin_kill(120.0))
+
+	# Klapzubova jedenáctka (všechny 3 levely) + Expanze zločinu (okraj mapy) + Hon na čarodějnice
+	t.reset()
+	var k1 := t.record_assassin_kill(10.0, {"level_id": 0, "victim_x": 0.0, "world_min_x": -15.0, "world_max_x": 75.0})
+	assert(MatchSkillTracker.SKILL_KLAPZUBOVA_JEDENACTKA not in k1)
+	assert(MatchSkillTracker.SKILL_EXPANZE_ZLOCINU not in k1)
+	var k2 := t.record_assassin_kill(20.0, {"level_id": 1, "victim_x": 74.0, "world_min_x": -15.0, "world_max_x": 75.0})
+	assert(MatchSkillTracker.SKILL_EXPANZE_ZLOCINU in k2)
+	var k3 := t.record_assassin_kill(30.0, {"level_id": 2, "is_top_killer_witch_hunt": true})
+	assert(MatchSkillTracker.SKILL_KLAPZUBOVA_JEDENACTKA in k3)
+	assert(MatchSkillTracker.SKILL_HON_NA_CARODEJNICE in k3)
+
+	# Survival skilly: Happy Hours, Co si neuděláš sám..., Assassin pacifista, Klasik
+	var early_all := t.evaluate_survival_skills(true, 8, 8, true, true, 90.0, 300.0) # 18:18 <= 18:20
+	assert(MatchSkillTracker.SKILL_HAPPY_HOURS in early_all)
+	assert(MatchSkillTracker.SKILL_CO_SI_NEUDELAS_SAM in early_all)
+	assert(MatchSkillTracker.SKILL_KLASIK in early_all)
+	assert(MatchSkillTracker.SKILL_ASSASSIN_PACIFISTA not in early_all)
+
+	var pacifist := t.evaluate_survival_skills(true, 0, 8, false, false, 300.0, 300.0)
+	assert(MatchSkillTracker.SKILL_ASSASSIN_PACIFISTA in pacifist)
+	assert(MatchSkillTracker.SKILL_HAPPY_HOURS not in pacifist)
+
+	# Antihattrick: 3 úmrtí za sebou v sezení, po získání se počítadlo resetuje
+	GameProgress.reset_progress(false)
+	GameProgress.begin_match()
+	assert(not GameProgress.record_session_death("Test", "Benedetti").get("earned", false))
+	assert(not GameProgress.record_session_death("Test", "Benedetti").get("earned", false))
+	assert(GameProgress.record_session_death("Test", "Benedetti").get("earned", false))
+	assert(GameProgress.is_skill_unlocked(MatchSkillTracker.SKILL_ANTIHATTRICK))
+	assert(GameProgress.get_consecutive_deaths() == 0)
+	GameProgress.begin_match()
+	assert(not GameProgress.record_session_death("Test", "Benedetti").get("earned", false))
+	GameProgress.reset_consecutive_deaths()
+	assert(GameProgress.get_consecutive_deaths() == 0)
+	GameProgress.reset_progress(false)
+
+
 func _test_hattrick_tracker() -> void:
 	var tracker := MatchSkillTracker.new(10.0, 3)
 
-	# 2 zabití nestačí
-	assert(tracker.record_assassin_kill(1.0).is_empty())
-	assert(tracker.record_assassin_kill(5.0).is_empty())
+	# 2 zabití nestačí na Hattrick
+	assert(MatchSkillTracker.SKILL_HATTRICK not in tracker.record_assassin_kill(1.0))
+	assert(MatchSkillTracker.SKILL_HATTRICK not in tracker.record_assassin_kill(5.0))
 
 	# 3. zabití mimo 10s okno (1.0 -> 12.0 = 11s)
-	assert(tracker.record_assassin_kill(12.0).is_empty())
+	assert(MatchSkillTracker.SKILL_HATTRICK not in tracker.record_assassin_kill(12.0))
 
 	# 4. zabití v okně se 2. a 3. (5.0, 12.0, 14.5 -> 9.5s) -> Hattrick!
 	var triggered := tracker.record_assassin_kill(14.5)
-	assert(triggered.size() == 1 and triggered[0] == MatchSkillTracker.SKILL_HATTRICK)
+	assert(MatchSkillTracker.SKILL_HATTRICK in triggered)
 
 	tracker.reset()
-	assert(tracker.record_assassin_kill(20.0).is_empty())
+	assert(MatchSkillTracker.SKILL_HATTRICK not in tracker.record_assassin_kill(20.0))
 
 
 func _test_progress_and_persistence() -> void:
@@ -126,7 +203,7 @@ func _test_ui_components() -> void:
 	add_child(panel)
 	await get_tree().process_frame
 
-	assert(panel.get_node("%CounterLabel").text == "Získáno: 0 / 1")
+	assert(panel.get_node("%CounterLabel").text == "Získáno: 0 / 16")
 	var locked_card := panel.get_node("%SkillsGrid").get_child(0)
 	assert(locked_card.get_node("VBoxContainer/Icon").material != null)
 	assert(locked_card.get_node_or_null("VBoxContainer/LockedLabel") != null)
@@ -137,7 +214,7 @@ func _test_ui_components() -> void:
 	panel.open_panel()
 	await get_tree().process_frame
 
-	assert(panel.get_node("%CounterLabel").text == "Získáno: 1 / 1")
+	assert(panel.get_node("%CounterLabel").text == "Získáno: 1 / 16")
 	var unlocked_card := panel.get_node("%SkillsGrid").get_child(0)
 	assert(unlocked_card.get_node("VBoxContainer/Icon").material == null)
 	assert(unlocked_card.get_node("VBoxContainer/AchieverLabel").text == "První získal: Petr Klobása")

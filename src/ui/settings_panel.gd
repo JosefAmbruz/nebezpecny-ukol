@@ -21,6 +21,7 @@ signal close_requested
 @onready var _voice_value: Label = %VoiceValue
 @onready var _window_mode_option: OptionButton = %WindowModeOption
 @onready var _vsync_button: Button = %VsyncButton
+@onready var _reset_progress_button: Button = %ResetProgressButton
 @onready var _reset_button: Button = %ResetButton
 @onready var _close_button: Button = %CloseButton
 
@@ -29,6 +30,7 @@ var _is_populating: bool = false
 var _sfx_ready: bool = false
 var _last_slider_sfx_ms: int = 0
 var _bus_rows: Array[Dictionary] = []
+var _confirming_progress_reset: bool = false
 
 
 func _ready() -> void:
@@ -47,6 +49,7 @@ func _ready() -> void:
 
 func open_panel(close_button_text: String = "Zpět") -> void:
 	_sfx_ready = false
+	_reset_progress_button_state()
 	_close_button.text = close_button_text
 	_load_and_sync_ui()
 	_master_slider.grab_focus()
@@ -85,6 +88,11 @@ func _connect_signals() -> void:
 	_vsync_button.toggled.connect(_on_vsync_toggled)
 	_vsync_button.focus_entered.connect(_play_hover_sfx)
 	_vsync_button.mouse_entered.connect(_on_control_hovered.bind(_vsync_button))
+
+	_reset_progress_button.pressed.connect(_on_reset_progress_pressed)
+	_reset_progress_button.focus_entered.connect(_play_hover_sfx)
+	_reset_progress_button.focus_exited.connect(_on_reset_progress_focus_exited)
+	_reset_progress_button.mouse_entered.connect(_on_control_hovered.bind(_reset_progress_button))
 
 	_reset_button.pressed.connect(_on_reset_pressed)
 	_reset_button.focus_entered.connect(_play_hover_sfx)
@@ -145,6 +153,33 @@ func _on_vsync_toggled(toggled_on: bool) -> void:
 
 func _update_vsync_button_text(enabled: bool) -> void:
 	_vsync_button.text = "Zapnuto" if enabled else "Vypnuto"
+
+
+func _on_reset_progress_pressed() -> void:
+	if not _confirming_progress_reset:
+		_confirming_progress_reset = true
+		_reset_progress_button.text = "Opravdu smazat?"
+		_reset_progress_button.add_theme_color_override(&"font_color", Color(1.0, 0.45, 0.42, 1.0))
+		_play_ui_sfx(sfx_click)
+		return
+
+	_confirming_progress_reset = false
+	GameProgress.reset_progress(true)
+	_reset_progress_button.remove_theme_color_override(&"font_color")
+	_reset_progress_button.text = "Smazáno ✓"
+	_play_ui_sfx(sfx_cancel)
+
+
+func _on_reset_progress_focus_exited() -> void:
+	if _confirming_progress_reset:
+		_reset_progress_button_state()
+
+
+func _reset_progress_button_state() -> void:
+	_confirming_progress_reset = false
+	if is_instance_valid(_reset_progress_button):
+		_reset_progress_button.text = "Smazat data"
+		_reset_progress_button.remove_theme_color_override(&"font_color")
 
 
 func _on_reset_pressed() -> void:

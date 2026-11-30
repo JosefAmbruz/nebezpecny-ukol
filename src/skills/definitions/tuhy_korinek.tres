@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/skills/tuhy_korinek.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"tuhy_korinek"
+display_name = "Tuhý kořínek"
+description = "Odraz úspěšně 3 útoky assassinů přes [F] (včetně výpadů)."
+icon = ExtResource("2_icon")
+reward_money = 500
+reward_bv = 2
+is_gameplay_skill = true

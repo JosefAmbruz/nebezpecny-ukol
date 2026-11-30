@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/survival_end_panel.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="PackedScene" path="res://src/ui/skill_toast.tscn" id="3_skill_toast"]
 
 [node name="SurvivalEndPanel" type="ColorRect"]
 process_mode = 2
@@ -161,3 +162,16 @@ layout_mode = 2
 focus_neighbor_left = NodePath("../MainMenuButton")
 theme_override_font_sizes/font_size = 26
 text = "Hrát znovu"
+
+[node name="EndSkillToast" parent="." instance=ExtResource("3_skill_toast")]
+unique_name_in_owner = true
+z_index = 10
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 24.0
+offset_right = 210.0
+offset_bottom = 116.0
+grow_horizontal = 2

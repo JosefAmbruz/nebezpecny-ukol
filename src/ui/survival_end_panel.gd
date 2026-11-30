@@ -28,6 +28,7 @@ const ROW_STRIDE: float = ROW_HEIGHT + ROW_GAP
 @onready var _end_buttons: HBoxContainer = %EndButtons
 @onready var _main_menu_button: Button = %MainMenuButton
 @onready var _play_again_button: Button = %PlayAgainButton
+@onready var _end_skill_toast: SkillToast = %EndSkillToast
 
 var _profile: PlayerProfile = null
 var _score: int = 0
@@ -109,6 +110,13 @@ func confirm_and_commit() -> void:
 
 	var before_rows := GameProgress.get_sorted_family_rankings()
 	var committed_bv := GameProgress.commit_match_results(final_name, final_family, _score, _gameplay_bv)
+	var check_rows := GameProgress.get_sorted_family_rankings()
+	if not check_rows.is_empty() and str(check_rows[0]["family"]) == final_family and int(check_rows[0]["bv"]) > 0:
+		var sal_res := GameProgress.try_award_leaderboard_skill(MatchSkillTracker.SKILL_RUZOVY_SAL, final_name, final_family)
+		if sal_res.get("earned", false):
+			committed_bv += int(sal_res.get("reward_bv", 0))
+			if _end_skill_toast:
+				_end_skill_toast.show_skill(sal_res["skill"])
 	_total_bv = committed_bv
 	_after_rows = GameProgress.get_sorted_family_rankings()
 	_target_family = final_family

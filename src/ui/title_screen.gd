@@ -1,6 +1,7 @@
 extends Control
 
 const WORLD_SCENE_PATH := "res://src/world.tscn"
+const CHAMELEON_CHANGES_REQUIRED := 15
 
 @export var families: PackedStringArray = PackedStringArray([
 	"Benedetti",
@@ -63,9 +64,11 @@ var _is_editing_name: bool = false
 var _sfx_ready: bool = false
 var _is_quitting: bool = false
 var _appearance_editor: AppearanceEditor
+var _appearance_change_count: int = 0
 
 
 func _ready() -> void:
+	GameProgress.reset_consecutive_deaths()
 	AudioManager.stop_ambient(0.2)
 	_setup_version()
 	_setup_studio_logo()
@@ -252,6 +255,11 @@ func _setup_appearance_editor() -> void:
 	_appearance_editor.appearance_changed.connect(func(a: CharacterAppearance) -> void:
 		_character_visuals.appearance = a
 		_play_hover_sfx()
+		_appearance_change_count += 1
+		if _appearance_change_count >= CHAMELEON_CHANGES_REQUIRED:
+			var pname := profile.get_effective_name() if profile else PlayerProfile.DEFAULT_NAME
+			var fam := profile.family if profile else ""
+			GameProgress.try_earn_skill(MatchSkillTracker.SKILL_CHAMELEON, pname, fam)
 	)
 	_appearance_editor.closed.connect(_close_appearance_editor)
 

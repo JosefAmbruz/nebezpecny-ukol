@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/skills/skill_data.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/skills/ruzovy_sal.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_script")
+id = &"ruzovy_sal"
+display_name = "Růžový šál"
+description = "Dostaň svou rodinu na 1. místo v tabulce rodin."
+icon = ExtResource("2_icon")
+reward_money = 200
+reward_bv = 1
+is_gameplay_skill = true

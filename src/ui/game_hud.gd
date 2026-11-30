@@ -361,8 +361,6 @@ func _hide_gameplay_hud_for_end() -> void:
 		_score_panel.hide()
 	if _skills_row:
 		_skills_row.hide()
-	if _skill_toast:
-		_skill_toast.clear_toast()
 	if _location_map_container:
 		_location_map_container.hide()
 

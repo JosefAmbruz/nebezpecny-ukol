@@ -250,11 +250,49 @@ custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
 size_flags_horizontal = 0
 focus_neighbor_top = NodePath("../../WindowModeRow/WindowModeOption")
-focus_neighbor_bottom = NodePath("../../../../FooterRow/CloseButton")
+focus_neighbor_bottom = NodePath("../../../../DataSection/DataVBox/ResetProgressRow/ResetProgressButton")
 theme_override_font_sizes/font_size = 22
 toggle_mode = true
 button_pressed = true
 text = "Zapnuto"
+
+[node name="DataSection" type="PanelContainer" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"SubPanel"
+
+[node name="DataVBox" type="VBoxContainer" parent="Content/DataSection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="DataHeading" type="Label" parent="Content/DataSection/DataVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.92, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "ULOŽENÁ DATA"
+
+[node name="DataSeparator" type="HSeparator" parent="Content/DataSection/DataVBox"]
+layout_mode = 2
+
+[node name="ResetProgressRow" type="HBoxContainer" parent="Content/DataSection/DataVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ResetProgressLabel" type="Label" parent="Content/DataSection/DataVBox/ResetProgressRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "Skilly, žebříček a BV rodin"
+
+[node name="ResetProgressButton" type="Button" parent="Content/DataSection/DataVBox/ResetProgressRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 52)
+layout_mode = 2
+focus_neighbor_top = NodePath("../../../../DisplaySection/DisplayVBox/VsyncRow/VsyncButton")
+focus_neighbor_bottom = NodePath("../../../../FooterRow/CloseButton")
+theme_override_font_sizes/font_size = 21
+text = "Smazat data"
 
 [node name="FooterRow" type="HBoxContainer" parent="Content"]
 layout_mode = 2
@@ -265,7 +303,7 @@ alignment = 1
 unique_name_in_owner = true
 custom_minimum_size = Vector2(210, 62)
 layout_mode = 2
-focus_neighbor_top = NodePath("../../DisplaySection/DisplayVBox/VsyncRow/VsyncButton")
+focus_neighbor_top = NodePath("../../DataSection/DataVBox/ResetProgressRow/ResetProgressButton")
 focus_neighbor_right = NodePath("../CloseButton")
 focus_neighbor_bottom = NodePath("../../AudioSection/AudioVBox/MasterRow/MasterSlider")
 theme_override_font_sizes/font_size = 26
@@ -276,7 +314,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 62)
 layout_mode = 2
 focus_neighbor_left = NodePath("../ResetButton")
-focus_neighbor_top = NodePath("../../DisplaySection/DisplayVBox/VsyncRow/VsyncButton")
+focus_neighbor_top = NodePath("../../DataSection/DataVBox/ResetProgressRow/ResetProgressButton")
 focus_neighbor_bottom = NodePath("../../AudioSection/AudioVBox/MasterRow/MasterSlider")
 theme_type_variation = &"CyanButton"
 theme_override_font_sizes/font_size = 28
