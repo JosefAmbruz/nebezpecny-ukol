@@ -18,10 +18,21 @@
 [ext_resource type="Script" uid="uid://cc1emyuveghto" path="res://src/world/level_zone.gd" id="11_zone"]
 [ext_resource type="Script" uid="uid://bvrl8vu1qkm70" path="res://src/world/off_screen_director.gd" id="12_dir"]
 [ext_resource type="PackedScene" path="res://src/ui/pause_menu.tscn" id="13_pause"]
+[ext_resource type="Texture2D" uid="uid://cj1awlsbrc5oj" path="res://assets/environment/domin_palac_jalta.png" id="13_tvnmn"]
+[ext_resource type="Texture2D" uid="uid://cke2724xpes8s" path="res://assets/environment/domin_building_a.png" id="14_c3rv8"]
 [ext_resource type="Script" uid="uid://dgd2hwf7ky330" path="res://src/world/safe_object.gd" id="14_safescript"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_oneshots_street.tres" id="15_amb_street"]
+[ext_resource type="Texture2D" uid="uid://kbgenxtaqnjc" path="res://assets/environment/building_a.png" id="15_cgjhx"]
 [ext_resource type="AudioStream" path="res://assets/audio/ambient_oneshots_square.tres" id="16_amb_square"]
+[ext_resource type="Texture2D" uid="uid://cejpr8tudygvm" path="res://assets/environment/building_b.png" id="16_ngmlu"]
+[ext_resource type="Texture2D" uid="uid://bgss5rhhy804" path="res://assets/environment/building_c.png" id="17_esudu"]
 [ext_resource type="AudioStream" path="res://assets/audio/step_asphalt.tres" id="17_step_asphalt"]
+[ext_resource type="Texture2D" uid="uid://b3nrsq7kdlosv" path="res://assets/environment/building_d.png" id="18_2imy6"]
+[ext_resource type="Texture2D" uid="uid://pd43j1w7dcl" path="res://assets/environment/building_e.png" id="19_0mdou"]
+[ext_resource type="Texture2D" uid="uid://dm1r8lp7m82x8" path="res://assets/environment/building_f.png" id="20_61w3o"]
+[ext_resource type="Texture2D" uid="uid://bhgwqpiiemgfr" path="res://assets/lights/light_textures/cone_b_blur.png" id="21_0mdou"]
+[ext_resource type="Texture2D" uid="uid://c4y6sop5iy5w2" path="res://assets/environment/orloj.png" id="25_61w3o"]
+[ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="26_mlvry"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -30,9 +41,9 @@ tonemap_mode = 2
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.21011758, 0.18317169, 0.30610973, 1)
-fog_density = 0.1926
+fog_density = 0.3866
 fog_height = 5.0
-fog_height_density = -0.15
+fog_height_density = -0.8098
 fog_depth_begin = 40.0
 fog_depth_end = 140.0
 volumetric_fog_density = 0.01
@@ -88,6 +99,24 @@ fill_to = Vector2(0, 0)
 script = ExtResource("5_app")
 face_texture = ExtResource("6_eemcn")
 metadata/_custom_type_script = "uid://bmonou5unw40"
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gdjj8"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("25_61w3o")
+
+[sub_resource type="QuadMesh" id="QuadMesh_cpu8u"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kqsvi"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("26_mlvry")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlvry"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.11372549, 0.05882353, 0.17254902, 0.627451)
+albedo_texture = ExtResource("21_0mdou")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marker"]
 albedo_color = Color(0.85, 0.72, 0.25, 1)
@@ -179,19 +208,105 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.5, -7.390152)
 [node name="Environment" type="Node3D" parent="Levels/Level1" unique_id=904546934]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -80)
 
-[node name="BrnoSilhouette" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=793068564]
+[node name="Background" type="Node3D" parent="Levels/Level1/Environment" unique_id=956185453]
+
+[node name="BrnoSilhouette" type="Sprite3D" parent="Levels/Level1/Environment/Background" unique_id=793068564]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.14393, 6.924246, -15.002106)
 modulate = Color(0.10897947, 0.09127403, 0.18250734, 1)
 texture = ExtResource("9_vmuob")
 region_enabled = true
 region_rect = Rect2(0, 0, 27498.523, 720)
 
-[node name="BrnoSilhouette2" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=1320520316]
+[node name="BrnoSilhouette2" type="Sprite3D" parent="Levels/Level1/Environment/Background" unique_id=1320520316]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 78.11621, 6.120083, -13.7500305)
 modulate = Color(0.082816996, 0.06637719, 0.1452226, 1)
 texture = ExtResource("9_vmuob")
 region_enabled = true
 region_rect = Rect2(0, 0, 27498.523, 720)
+
+[node name="Buildings" type="Node3D" parent="Levels/Level1/Environment" unique_id=686459101]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.953512, 0.37675476)
+
+[node name="PalacJalta" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1539269759]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -3.832943, -3.0461254, 0)
+texture = ExtResource("13_tvnmn")
+
+[node name="PalacJalta2" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=2110669652]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 4.694523, -3.0461254, -0.12799835)
+texture = ExtResource("14_c3rv8")
+
+[node name="Building" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=80132099]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 18.49419, -3.0961132, -0.12799835)
+texture = ExtResource("15_cgjhx")
+
+[node name="Building2" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=976731023]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 22.30286, -3.0961132, -0.12799835)
+texture = ExtResource("16_ngmlu")
+
+[node name="Building3" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=591971534]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 26.05589, -3.0961132, -0.12799835)
+texture = ExtResource("17_esudu")
+
+[node name="Building4" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1805305910]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 33.57073, -3.3558178, -0.12799835)
+texture = ExtResource("18_2imy6")
+
+[node name="Building5" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1595117785]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 37.29224, -3.3558178, -0.12799835)
+texture = ExtResource("19_0mdou")
+
+[node name="Building6" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=512478036]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 41.132427, -3.3558178, -0.12799835)
+texture = ExtResource("20_61w3o")
+
+[node name="Building7" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1301931440]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 57.1263, -3.0961132, -0.12799835)
+texture = ExtResource("15_cgjhx")
+
+[node name="Building8" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1661456379]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 60.93497, -3.0961132, -0.12799835)
+texture = ExtResource("16_ngmlu")
+
+[node name="Building9" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=344281324]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 68.88086, -3.0961132, -0.12799835)
+texture = ExtResource("17_esudu")
+
+[node name="Building10" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=121975276]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 72.202835, -3.3558178, 0.655571)
+texture = ExtResource("18_2imy6")
+
+[node name="Building11" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=970071470]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 75.69165, -2.819624, -0.35675812)
+texture = ExtResource("19_0mdou")
+
+[node name="Building12" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=2092054865]
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 79.530426, -3.3558178, -0.12799835)
+texture = ExtResource("20_61w3o")
+
+[node name="Shadow" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=311640497]
+transform = Transform3D(-7, 3.019916e-07, 0, -1.0569706e-06, -2, 0, 0, 0, 3, 0.29283333, -13.16363, -1.2870255)
+modulate = Color(0.089443944, 0.07116187, 0.16579887, 1)
+texture = ExtResource("21_0mdou")
+
+[node name="Shadow2" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1010356706]
+transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 22.203884, -9.699574, -1.8358536)
+modulate = Color(0, 0, 0, 0.5529412)
+texture = ExtResource("21_0mdou")
+
+[node name="Shadow3" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1521173411]
+transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 37.782013, -9.699574, -1.8358536)
+modulate = Color(0, 0, 0, 0.5529412)
+texture = ExtResource("21_0mdou")
+
+[node name="Shadow4" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1429784995]
+transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 59.531677, -9.346364, -1.8358536)
+modulate = Color(0, 0, 0, 0.5529412)
+texture = ExtResource("21_0mdou")
+
+[node name="Shadow5" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=2005066721]
+transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 74.066765, -9.346364, -1.8358536)
+modulate = Color(0, 0, 0, 0.5529412)
+texture = ExtResource("21_0mdou")
 
 [node name="DominikanskeNamesti" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=665004512]
 transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, 2.6589594, 4.424451, -8.6779175)
@@ -230,8 +345,25 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.6, 0)
 [node name="QuestNpcSpawn" type="Marker3D" parent="Levels/Level2" unique_id=1745960285]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.6, 0)
 
+[node name="Pero" type="MeshInstance3D" parent="Levels/Level2" unique_id=1073132228]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+material_override = SubResource("StandardMaterial3D_gdjj8")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="Pero3" type="MeshInstance3D" parent="Levels/Level2" unique_id=2103283872]
+transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
+material_override = SubResource("StandardMaterial3D_kqsvi")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="Pero2" type="MeshInstance3D" parent="Levels/Level2" unique_id=968677881]
+transform = Transform3D(-3.000927, 4.371139e-07, 0, -2.6234937e-07, -5, 0, 0, 0, 5, 27.827553, -1.3286943, -79.669785)
+material_override = SubResource("StandardMaterial3D_mlvry")
+mesh = SubResource("QuadMesh_cpu8u")
+
 [node name="SafeObjectL2" parent="Levels/Level2" unique_id=977882420 instance=ExtResource("4_safe")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -7.9822693)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
 
 [node name="BoundaryL1L2" type="MeshInstance3D" parent="Levels/Level2" unique_id=1362403151]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2.3, -5.8)
@@ -261,9 +393,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75, 0.6, 0)
 
 [node name="QuestNpcSpawn" type="Marker3D" parent="Levels/Level3" unique_id=1578280078]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0.6, 0)
-
-[node name="SafeObjectL3" parent="Levels/Level3" unique_id=1385146574 instance=ExtResource("4_safe")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58, 0.5, -6.8991547)
 
 [node name="BoundaryL2L3" type="MeshInstance3D" parent="Levels/Level3" unique_id=1392605300]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 2.3, -5.8)

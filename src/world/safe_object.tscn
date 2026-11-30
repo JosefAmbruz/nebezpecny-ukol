@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ctuvvi1xre6er"]
 
 [ext_resource type="Script" uid="uid://dgd2hwf7ky330" path="res://src/world/safe_object.gd" id="1_safe"]
-[ext_resource type="Texture2D" path="res://assets/ui/keyboard_and_mouse/keyboard_e.png" id="2_key_e"]
+[ext_resource type="Texture2D" uid="uid://d1dnujeq1p5vy" path="res://assets/ui/keyboard_and_mouse/keyboard_e.png" id="2_key_e"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_zone"]
 size = Vector3(1.8, 2.2, 12.235766)
@@ -25,18 +25,19 @@ shape = SubResource("BoxShape3D_zone")
 
 [node name="PlaceholderMesh" type="MeshInstance3D" parent="." unique_id=718501855]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, -0.55)
+visible = false
 mesh = SubResource("BoxMesh_stand")
 
-[node name="LeanPrompt" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.1, 0.35)
+[node name="LeanPrompt" type="Node3D" parent="." unique_id=1208012502]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.204309, 0.35)
 visible = false
 
-[node name="KeyIcon" type="Sprite3D" parent="LeanPrompt"]
+[node name="KeyIcon" type="Sprite3D" parent="LeanPrompt" unique_id=1899386749]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.45, 0, 0)
 pixel_size = 0.008
 texture = ExtResource("2_key_e")
 
-[node name="PromptLabel" type="Label3D" parent="LeanPrompt"]
+[node name="PromptLabel" type="Label3D" parent="LeanPrompt" unique_id=515728786]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0, 0)
 pixel_size = 0.0065
 modulate = Color(0.95, 0.98, 1, 1)
