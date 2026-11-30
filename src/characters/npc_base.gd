@@ -762,6 +762,13 @@ func on_caught_assassination_attempt(attacker: Node3D) -> void:
 		_evade_danger(attacker.global_position.x)
 
 
+func on_attack_defended() -> void:
+	if state == State.DEAD:
+		return
+	_flee_speed_factor = 1.0
+	_enter_flee()
+
+
 func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKind) -> void:
 	if state == State.DEAD:
 		return

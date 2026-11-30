@@ -328,11 +328,10 @@ func _finish_defense(defended: bool) -> void:
 	_game_hud.finish_defense_prompt(defended)
 	if attacker_active:
 		attacker.set_physics_process(true)
-		if attacker.visuals:
-			if defended:
-				attacker.visuals.cancel_attack_windup()
-			else:
-				attacker.visuals.play_attack(_player)
+		if defended:
+			attacker.on_attack_defended()
+		elif attacker.visuals:
+			attacker.visuals.play_attack(_player)
 
 	if defended:
 		AudioManager.play_sfx(sfx_defense_success, -1.0, 0.05)
