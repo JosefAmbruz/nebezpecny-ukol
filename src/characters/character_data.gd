@@ -20,4 +20,5 @@ enum QuestStage {
 @export var current_level_id: int = 0
 
 var has_killed: bool = false
+var kill_count: int = 0
 var kill_score: int = 0

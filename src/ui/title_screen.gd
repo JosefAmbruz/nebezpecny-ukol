@@ -32,6 +32,8 @@ const WORLD_SCENE_PATH := "res://src/world.tscn"
 @onready var _briefing_button: Button = %BriefingButton
 @onready var _play_button: Button = %PlayButton
 @onready var _customize_button: Button = %CustomizeButton
+@onready var _leaderboard_button: BaseButton = %LeaderboardButton
+@onready var _skills_button: BaseButton = %SkillsButton
 @onready var _settings_button: BaseButton = %SettingsButton
 @onready var _quit_button: BaseButton = %QuitButton
 @onready var _name_input: LineEdit = %NameInput
@@ -47,6 +49,9 @@ const WORLD_SCENE_PATH := "res://src/world.tscn"
 @onready var _overlay_backdrop: ColorRect = %OverlayBackdrop
 @onready var _briefing_panel: BriefingPanel = %BriefingPanel
 @onready var _settings_panel: SettingsPanel = %SettingsPanel
+@onready var _skills_panel: SkillsPanel = %SkillsPanel
+@onready var _leaderboard_panel: LeaderboardPanel = %LeaderboardPanel
+@onready var _skill_toast: SkillToast = %SkillToast
 @onready var _left_panel: Control = $LeftPanel
 
 var profile: PlayerProfile
@@ -75,6 +80,11 @@ func _ready() -> void:
 	_play_button.grab_focus()
 	call_deferred("_snap_toothbrush_to_control", _play_button)
 	call_deferred("_enable_ui_sfx")
+
+
+func _exit_tree() -> void:
+	if GameProgress.skill_earned.is_connected(_on_menu_skill_earned):
+		GameProgress.skill_earned.disconnect(_on_menu_skill_earned)
 
 
 func _process(_delta: float) -> void:
@@ -122,6 +132,47 @@ func _input(event: InputEvent) -> void:
 					viewport.set_input_as_handled()
 					_activate_focused_control(overlay_focused)
 			return
+
+		if _leaderboard_panel.visible:
+			if event.is_action_pressed(&"ui_cancel"):
+				_close_overlay()
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"move_up"):
+				_leaderboard_panel.scroll_by(-LeaderboardPanel.KEYBOARD_SCROLL_STEP)
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"move_down"):
+				_leaderboard_panel.scroll_by(LeaderboardPanel.KEYBOARD_SCROLL_STEP)
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"ui_left") or event.is_action_pressed(&"move_left"):
+				_leaderboard_panel.switch_tab(LeaderboardPanel.Tab.PLAYERS)
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"ui_right") or event.is_action_pressed(&"move_right"):
+				_leaderboard_panel.switch_tab(LeaderboardPanel.Tab.FAMILIES)
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"menu_confirm") or event.is_action_pressed(&"ui_select") or event.is_action_pressed(&"ui_accept"):
+				var lb_focused := viewport.gui_get_focus_owner()
+				if _can_activate_focused_control(lb_focused):
+					viewport.set_input_as_handled()
+					_activate_focused_control(lb_focused)
+				else:
+					_close_overlay()
+					viewport.set_input_as_handled()
+			return
+
+		if _skills_panel.visible:
+			if event.is_action_pressed(&"ui_up") or event.is_action_pressed(&"move_up"):
+				_skills_panel.scroll_by(-SkillsPanel.KEYBOARD_SCROLL_STEP)
+				viewport.set_input_as_handled()
+				return
+			if event.is_action_pressed(&"ui_down") or event.is_action_pressed(&"move_down"):
+				_skills_panel.scroll_by(SkillsPanel.KEYBOARD_SCROLL_STEP)
+				viewport.set_input_as_handled()
+				return
 
 		if event.is_action_pressed(&"ui_cancel"):
 			_close_overlay()
@@ -289,6 +340,8 @@ func _setup_focus_navigation() -> void:
 		_briefing_button,
 		_play_button,
 		_customize_button,
+		_leaderboard_button,
+		_skills_button,
 		_settings_button,
 		_quit_button,
 	]
@@ -298,10 +351,15 @@ func _connect_signals() -> void:
 	_briefing_button.pressed.connect(_on_briefing_pressed)
 	_play_button.pressed.connect(_on_play_pressed)
 	_customize_button.pressed.connect(_on_customize_pressed)
+	_leaderboard_button.pressed.connect(_on_leaderboard_pressed)
+	_skills_button.pressed.connect(_on_skills_pressed)
 	_settings_button.pressed.connect(_on_settings_pressed)
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_briefing_panel.close_requested.connect(_close_overlay)
 	_settings_panel.close_requested.connect(_close_overlay)
+	_skills_panel.close_requested.connect(_close_overlay)
+	_leaderboard_panel.close_requested.connect(_close_overlay)
+	GameProgress.skill_earned.connect(_on_menu_skill_earned)
 
 	_name_input.text_changed.connect(_on_name_changed)
 	_family_option.item_selected.connect(_on_family_selected)
@@ -342,6 +400,10 @@ func _handle_directional_navigation(event: InputEvent, focused: Control) -> bool
 			_settings_panel.get_default_focus_control().grab_focus()
 		elif _briefing_panel.visible:
 			_briefing_panel.get_default_focus_control().grab_focus()
+		elif _skills_panel.visible:
+			_skills_panel.get_default_focus_control().grab_focus()
+		elif _leaderboard_panel.visible:
+			_leaderboard_panel.get_default_focus_control().grab_focus()
 		else:
 			_play_button.grab_focus()
 		return true
@@ -484,7 +546,7 @@ func _snap_toothbrush_to_control(ctrl: Control) -> void:
 func _get_toothbrush_target_position(ctrl: Control) -> Vector2:
 	var rect := ctrl.get_global_rect()
 	var brush_size := _focus_toothbrush.size
-	if ctrl == _settings_button or ctrl == _quit_button:
+	if ctrl == _leaderboard_button or ctrl == _skills_button or ctrl == _settings_button or ctrl == _quit_button:
 		return Vector2(rect.position.x - brush_size.x * 0.72, rect.position.y + (rect.size.y - brush_size.y) * 0.5)
 	return Vector2(rect.position.x - brush_size.x * 0.24, rect.position.y + (rect.size.y - brush_size.y) * 0.5)
 
@@ -568,6 +630,16 @@ func _on_briefing_pressed() -> void:
 	_open_briefing_overlay(_briefing_button)
 
 
+func _on_leaderboard_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+	_open_leaderboard_overlay(_leaderboard_button)
+
+
+func _on_skills_pressed() -> void:
+	_play_ui_sfx(sfx_click)
+	_open_skills_overlay(_skills_button)
+
+
 func _on_settings_pressed() -> void:
 	_play_ui_sfx(sfx_click)
 	_open_settings_overlay(_settings_button)
@@ -591,6 +663,8 @@ func _on_quit_pressed() -> void:
 func _open_briefing_overlay(return_focus: Control) -> void:
 	_return_focus_control = return_focus
 	_settings_panel.visible = false
+	_skills_panel.visible = false
+	_leaderboard_panel.visible = false
 	_briefing_panel.visible = true
 	_overlay_backdrop.visible = true
 	_briefing_panel.open_panel("Zavřít")
@@ -599,9 +673,31 @@ func _open_briefing_overlay(return_focus: Control) -> void:
 func _open_settings_overlay(return_focus: Control) -> void:
 	_return_focus_control = return_focus
 	_briefing_panel.visible = false
+	_skills_panel.visible = false
+	_leaderboard_panel.visible = false
 	_settings_panel.visible = true
 	_overlay_backdrop.visible = true
 	_settings_panel.open_panel("Zavřít")
+
+
+func _open_skills_overlay(return_focus: Control) -> void:
+	_return_focus_control = return_focus
+	_briefing_panel.visible = false
+	_settings_panel.visible = false
+	_leaderboard_panel.visible = false
+	_skills_panel.visible = true
+	_overlay_backdrop.visible = true
+	_skills_panel.open_panel("Zavřít")
+
+
+func _open_leaderboard_overlay(return_focus: Control) -> void:
+	_return_focus_control = return_focus
+	_briefing_panel.visible = false
+	_settings_panel.visible = false
+	_skills_panel.visible = false
+	_leaderboard_panel.visible = true
+	_overlay_backdrop.visible = true
+	_leaderboard_panel.open_panel(LeaderboardPanel.Tab.PLAYERS, "Zavřít")
 
 
 func _close_overlay() -> void:
@@ -609,12 +705,21 @@ func _close_overlay() -> void:
 	_overlay_backdrop.visible = false
 	_briefing_panel.visible = false
 	_settings_panel.visible = false
+	_skills_panel.visible = false
+	_leaderboard_panel.visible = false
 	_sfx_ready = false
 	if is_instance_valid(_return_focus_control):
 		_return_focus_control.grab_focus()
 	else:
 		_play_button.grab_focus()
 	call_deferred("_enable_ui_sfx")
+
+
+func _on_menu_skill_earned(skill: SkillData, _is_first_unlock: bool) -> void:
+	if _skill_toast:
+		_skill_toast.show_skill(skill)
+	if _skills_panel and _skills_panel.visible:
+		_skills_panel.refresh_skills()
 
 
 func _on_overlay_backdrop_gui_input(event: InputEvent) -> void:

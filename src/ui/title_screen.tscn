@@ -3,13 +3,19 @@
 [ext_resource type="Script" uid="uid://v5rwc5arftbc" path="res://src/ui/title_screen.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://i0lmd7fx0i6p" path="res://assets/environment/main_menu_bg.jpg" id="2_bg"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="3_theme"]
-[ext_resource type="Texture2D" uid="uid://6mvsdy4vi0bt" path="res://assets/ui/ui/icons settings.png" id="4_icon_settings"]
-[ext_resource type="Texture2D" uid="uid://calj7r1vo6egs" path="res://assets/ui/ui/icons cross.png" id="5_icon_exit"]
+[ext_resource type="Texture2D" uid="uid://bm1dnhdblvq8l" path="res://assets/ui/png/Square-Light-Default/Podium.png" id="4_j4tbi"]
+[ext_resource type="Texture2D" uid="uid://l5h1e2xt5u7o" path="res://assets/ui/png/Square-Light-Default/Star.png" id="5_0odt8"]
+[ext_resource type="Texture2D" uid="uid://bhuk0wchnvrbj" path="res://assets/ui/png/Square-Light-Default/Gear.png" id="6_04rag"]
 [ext_resource type="Texture2D" uid="uid://dciw4cnm3m5wo" path="res://assets/misc/toothbrush.png" id="6_brush"]
+[ext_resource type="Texture2D" uid="uid://d2bufwk6iwdqt" path="res://assets/ui/png/Square-Light-Default/Exit.png" id="7_2i73q"]
 [ext_resource type="PackedScene" uid="uid://c7qxmfn0njj55" path="res://src/characters/character_visuals.tscn" id="7_char"]
 [ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="8_25vo7"]
 [ext_resource type="PackedScene" path="res://src/ui/settings_panel.tscn" id="9_settings"]
-[ext_resource type="PackedScene" path="res://src/ui/briefing_panel.tscn" id="10_briefing"]
+[ext_resource type="PackedScene" uid="uid://y5tf0ucbmqwe" path="res://src/ui/briefing_panel.tscn" id="10_briefing"]
+[ext_resource type="Texture2D" uid="uid://bneh0clegbrxj" path="res://assets/misc/logo.png" id="11_0odt8"]
+[ext_resource type="PackedScene" path="res://src/ui/skills_panel.tscn" id="12_skills"]
+[ext_resource type="PackedScene" path="res://src/ui/skill_toast.tscn" id="13_skill_toast"]
+[ext_resource type="PackedScene" path="res://src/ui/leaderboard_panel.tscn" id="15_leaderboard"]
 
 [sub_resource type="Environment" id="Environment_preview"]
 background_mode = 1
@@ -74,7 +80,7 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -182.0
+offset_left = -358.0
 offset_top = 28.0
 offset_right = -28.0
 offset_bottom = 100.0
@@ -82,28 +88,55 @@ grow_horizontal = 0
 theme_override_constants/separation = 14
 alignment = 2
 
+[node name="LeaderboardButton" type="Button" parent="TopRightActions" unique_id=1524606974]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+tooltip_text = "Žebříček"
+focus_neighbor_left = NodePath("../../CustomizeButton")
+focus_neighbor_right = NodePath("../SkillsButton")
+focus_neighbor_bottom = NodePath("../../CustomizeButton")
+theme_type_variation = &"SquareIconButton"
+icon = ExtResource("4_j4tbi")
+icon_alignment = 1
+expand_icon = true
+
+[node name="SkillsButton" type="Button" parent="TopRightActions" unique_id=893613801]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+tooltip_text = "Skilly"
+focus_neighbor_left = NodePath("../LeaderboardButton")
+focus_neighbor_right = NodePath("../SettingsButton")
+focus_neighbor_bottom = NodePath("../../CustomizeButton")
+theme_type_variation = &"SquareIconButton"
+icon = ExtResource("5_0odt8")
+icon_alignment = 1
+expand_icon = true
+
 [node name="SettingsButton" type="Button" parent="TopRightActions" unique_id=1448511051]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 tooltip_text = "Nastavení"
-focus_neighbor_left = NodePath("../../CustomizeButton")
+focus_neighbor_left = NodePath("../SkillsButton")
 focus_neighbor_right = NodePath("../QuitButton")
 focus_neighbor_bottom = NodePath("../../CustomizeButton")
 theme_type_variation = &"SquareIconButton"
-icon = ExtResource("4_icon_settings")
+icon = ExtResource("6_04rag")
 icon_alignment = 1
 expand_icon = true
 
 [node name="QuitButton" type="Button" parent="TopRightActions" unique_id=917029851]
 unique_name_in_owner = true
+modulate = Color(0.9875073, 0.2896989, 0.27066493, 1)
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 tooltip_text = "Ukončit spolupráci"
 focus_neighbor_left = NodePath("../SettingsButton")
 focus_neighbor_bottom = NodePath("../../CustomizeButton")
 theme_type_variation = &"SquareIconButton"
-icon = ExtResource("5_icon_exit")
+icon = ExtResource("7_2i73q")
 icon_alignment = 1
 expand_icon = true
 
@@ -166,7 +199,7 @@ theme_override_constants/separation = 18
 unique_name_in_owner = true
 custom_minimum_size = Vector2(444, 96)
 layout_mode = 2
-focus_neighbor_top = NodePath("../../TopRightActions/SettingsButton")
+focus_neighbor_top = NodePath("../../TopRightActions/LeaderboardButton")
 focus_neighbor_right = NodePath("../../CustomizeButton")
 focus_neighbor_bottom = NodePath("../PlayButton")
 text = "BRIEFING"
@@ -223,16 +256,16 @@ focus_neighbor_top = NodePath("../../NameRow/NameInput")
 focus_neighbor_right = NodePath("../../../CustomizeButton")
 focus_neighbor_bottom = NodePath("../../PhotosRow/RealPhotosToggle")
 
-[node name="PhotosRow" type="HBoxContainer" parent="LeftPanel"]
+[node name="PhotosRow" type="HBoxContainer" parent="LeftPanel" unique_id=726555367]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="PhotosLabel" type="Label" parent="LeftPanel/PhotosRow"]
+[node name="PhotosLabel" type="Label" parent="LeftPanel/PhotosRow" unique_id=553125123]
 custom_minimum_size = Vector2(142, 0)
 layout_mode = 2
 text = "FOTKY:"
 
-[node name="RealPhotosToggle" type="CheckButton" parent="LeftPanel/PhotosRow"]
+[node name="RealPhotosToggle" type="CheckButton" parent="LeftPanel/PhotosRow" unique_id=1289743571]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 layout_mode = 2
@@ -260,7 +293,7 @@ grow_horizontal = 2
 grow_vertical = 0
 focus_neighbor_left = NodePath("../LeftPanel/PlayButton")
 focus_neighbor_top = NodePath("../LeftPanel/PhotosRow/RealPhotosToggle")
-focus_neighbor_right = NodePath("../TopRightActions/SettingsButton")
+focus_neighbor_right = NodePath("../TopRightActions/LeaderboardButton")
 theme_type_variation = &"CyanButton"
 text = "Upravit vzhled"
 
@@ -332,6 +365,7 @@ text = "verze 0.1.0"
 
 [node name="StudioLogoButton" type="PanelContainer" parent="." unique_id=1052857204]
 unique_name_in_owner = true
+self_modulate = Color(1, 1, 1, 0)
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
@@ -355,19 +389,19 @@ alignment = 1
 
 [node name="StudioLogoTexture" type="TextureRect" parent="StudioLogoButton/StudioLogoVBox" unique_id=1052857206]
 unique_name_in_owner = true
-visible = false
 custom_minimum_size = Vector2(120, 80)
 layout_mode = 2
 mouse_filter = 2
+texture = ExtResource("11_0odt8")
 expand_mode = 1
 stretch_mode = 5
 
 [node name="StudioLogoLabel" type="Label" parent="StudioLogoButton/StudioLogoVBox" unique_id=1052857207]
 layout_mode = 2
-theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.05, 0.05, 0.07, 1)
+theme_override_constants/outline_size = 13
 theme_override_font_sizes/font_size = 20
-text = "RUVIDO
-STUDIO"
+text = "RUVIDO"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -392,12 +426,35 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="BriefingPanel" parent="OverlayBackdrop/OverlayCenter" instance=ExtResource("10_briefing")]
+[node name="BriefingPanel" parent="OverlayBackdrop/OverlayCenter" unique_id=1253166124 instance=ExtResource("10_briefing")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 
-[node name="SettingsPanel" parent="OverlayBackdrop/OverlayCenter" instance=ExtResource("9_settings")]
+[node name="SettingsPanel" parent="OverlayBackdrop/OverlayCenter" unique_id=1579970553 instance=ExtResource("9_settings")]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+
+[node name="SkillsPanel" parent="OverlayBackdrop/OverlayCenter" unique_id=1003129307 instance=ExtResource("12_skills")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="LeaderboardPanel" parent="OverlayBackdrop/OverlayCenter" unique_id=126555452 instance=ExtResource("15_leaderboard")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+
+[node name="SkillToast" parent="." unique_id=2112264992 instance=ExtResource("13_skill_toast")]
+unique_name_in_owner = true
+z_index = 25
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 28.0
+offset_right = 210.0
+offset_bottom = 120.0
+grow_horizontal = 2

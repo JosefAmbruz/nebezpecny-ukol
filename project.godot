@@ -23,6 +23,7 @@ boot_splash/minimum_display_time=2000
 [autoload]
 
 AudioManager="*res://src/audio/audio_manager.gd"
+GameProgress="*res://src/game_progress.gd"
 
 [display]
 

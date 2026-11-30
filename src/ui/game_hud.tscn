@@ -7,6 +7,8 @@
 [ext_resource type="Script" uid="uid://c47k8p04kcop2" path="res://src/ui/location_map_bar.gd" id="5_map_bar"]
 [ext_resource type="Texture2D" uid="uid://blj012oq2ud4r" path="res://assets/misc/money.png" id="6_money"]
 [ext_resource type="Texture2D" uid="uid://cgacep1qwa8ce" path="res://assets/misc/items_combined.png" id="7_combined"]
+[ext_resource type="PackedScene" path="res://src/ui/skill_toast.tscn" id="8_skill_toast"]
+[ext_resource type="PackedScene" path="res://src/ui/survival_end_panel.tscn" id="9_survival_end"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_defense_track"]
 bg_color = Color(0.25, 0.28, 0.3, 1)
@@ -100,6 +102,27 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 26
 text = "0 A$"
+
+[node name="SkillsRow" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+offset_left = 20.0
+offset_top = 236.0
+offset_right = 460.0
+offset_bottom = 304.0
+mouse_filter = 2
+theme = ExtResource("4_theme")
+theme_override_constants/separation = 10
+
+[node name="SkillToast" parent="." instance=ExtResource("8_skill_toast")]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -210.0
+offset_top = 112.0
+offset_right = 210.0
+offset_bottom = 204.0
+grow_horizontal = 2
 
 [node name="TopRightContainer" type="VBoxContainer" parent="." unique_id=346872190]
 anchors_preset = 1
@@ -337,12 +360,33 @@ custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 theme_override_constants/line_separation = 5
 
-[node name="PlayAgain" type="Button" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer" unique_id=740344975]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 68)
+[node name="EndButtons" type="HBoxContainer" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer"]
 layout_mode = 2
-size_flags_horizontal = 0
-theme_override_font_sizes/font_size = 28
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="MainMenuButton" type="Button" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/EndButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_right = NodePath("../PlayAgain")
+theme_type_variation = &"CyanButton"
+theme_override_font_sizes/font_size = 26
+text = "Hlavní menu"
+
+[node name="PlayAgain" type="Button" parent="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/EndButtons" unique_id=740344975]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 68)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_left = NodePath("../MainMenuButton")
+theme_override_font_sizes/font_size = 26
 text = "Hrát znovu"
 
-[connection signal="pressed" from="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/PlayAgain" to="." method="_on_restart_pressed"]
+[node name="SurvivalEndPanel" parent="." instance=ExtResource("9_survival_end")]
+unique_name_in_owner = true
+visible = false
+
+[connection signal="pressed" from="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/EndButtons/MainMenuButton" to="." method="_on_return_to_menu_pressed"]
+[connection signal="pressed" from="EndGamePanel/Center/Panel/MarginContainer/VBoxContainer/EndButtons/PlayAgain" to="." method="_on_restart_pressed"]

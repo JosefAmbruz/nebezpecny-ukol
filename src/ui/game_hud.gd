@@ -6,11 +6,13 @@ signal combine_requested
 const TOOTHBRUSH_ICON: Texture2D = preload("res://assets/misc/toothbrush.png")
 const BALLOON_ICON: Texture2D = preload("res://assets/misc/baloon.png")
 const BATTERY_ICON: Texture2D = preload("res://assets/misc/aaa_batery.png")
+const MAIN_MENU_SCENE_PATH: String = "res://src/ui/title_screen.tscn"
 const SCORE_UNIT: String = "A$"
 const SCORE_COLOR_DEFAULT: Color = Color(1.0, 1.0, 1.0, 1.0)
 const SCORE_COLOR_GAIN: Color = Color(0.32, 0.95, 0.45, 1.0)
 
 @export var toothbrush_icon_size: Vector2 = Vector2(128, 128)
+@export var skill_icon_size: Vector2 = Vector2(64, 64)
 @export var score_count_duration: float = 0.55
 @export var score_flash_hold: float = 0.25
 @export var score_flash_fade: float = 0.35
@@ -20,6 +22,8 @@ const SCORE_COLOR_GAIN: Color = Color(0.32, 0.95, 0.45, 1.0)
 @onready var _deadline_label: Label = %DeadlineLabel
 @onready var _score_panel: MarginContainer = %ScorePanel
 @onready var _score_label: Label = %ScoreLabel
+@onready var _skills_row: HBoxContainer = %SkillsRow
+@onready var _skill_toast: SkillToast = %SkillToast
 @onready var _quest_items_row: HBoxContainer = %QuestItemsRow
 @onready var _balloon_icon: TextureRect = %BalloonIcon
 @onready var _battery_icon: TextureRect = %BatteryIcon
@@ -34,6 +38,7 @@ const SCORE_COLOR_GAIN: Color = Color(0.32, 0.95, 0.45, 1.0)
 @onready var _end_game_panel: Control = %EndGamePanel
 @onready var _end_title_label: Label = %EndTitleLabel
 @onready var _end_summary_label: Label = %EndSummaryLabel
+@onready var _survival_end_panel: SurvivalEndPanel = %SurvivalEndPanel
 
 var _brush_icons: Array[TextureRect] = []
 var _defense_feedback: Tween
@@ -49,6 +54,10 @@ var _was_combined: bool = false
 
 func _ready() -> void:
 	_end_game_panel.visible = false
+	if _survival_end_panel:
+		_survival_end_panel.visible = false
+		_survival_end_panel.return_to_menu_requested.connect(_on_return_to_menu_pressed)
+		_survival_end_panel.restart_requested.connect(_on_restart_pressed)
 	if _combine_button:
 		_combine_button.pressed.connect(_on_combine_pressed)
 	set_quest_state(false, false, false, false)
@@ -136,6 +145,31 @@ func _set_score_label_color(color: Color) -> void:
 		_score_label.add_theme_color_override(&"font_color", color)
 
 
+func add_earned_skill(skill: SkillData) -> void:
+	if not skill:
+		return
+	if _skills_row:
+		var icon := TextureRect.new()
+		icon.name = "SkillIcon_%s" % String(skill.id)
+		icon.texture = skill.icon
+		icon.custom_minimum_size = skill_icon_size
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_STOP
+		icon.tooltip_text = skill.display_name
+		icon.pivot_offset = skill_icon_size * 0.5
+		icon.scale = Vector2(0.3, 0.3)
+		_skills_row.add_child(icon)
+
+		var pop_tween := create_tween().set_ignore_time_scale(true)
+		pop_tween.set_trans(Tween.TRANS_BACK)
+		pop_tween.set_ease(Tween.EASE_OUT)
+		pop_tween.tween_property(icon, "scale", Vector2.ONE, 0.32)
+
+	if _skill_toast:
+		_skill_toast.show_skill(skill)
+
+
 func configure_location_map(interval_count: int) -> void:
 	if _location_map_bar:
 		_location_map_bar.interval_count = maxi(1, interval_count)
@@ -220,7 +254,8 @@ func set_combine_progress(progress: float) -> void:
 
 func _refresh_combine_controls() -> void:
 	var defense_panel := get_node_or_null("%DefensePanel") as Control
-	var blocked: bool = (_end_game_panel != null and _end_game_panel.visible) or (defense_panel != null and defense_panel.visible)
+	var end_open: bool = (_end_game_panel != null and _end_game_panel.visible) or (_survival_end_panel != null and _survival_end_panel.visible)
+	var blocked: bool = end_open or (defense_panel != null and defense_panel.visible)
 	if _combine_button:
 		_combine_button.visible = _can_combine and not _is_combining and not blocked
 	if _combine_progress_panel:
@@ -259,6 +294,8 @@ func show_defense_prompt() -> void:
 	$TopLeftPanel.hide()
 	if _score_panel:
 		_score_panel.hide()
+	if _skills_row:
+		_skills_row.hide()
 	if _location_map_container:
 		_location_map_container.hide()
 	%DefenseTime.show()
@@ -279,6 +316,8 @@ func finish_defense_prompt(defended: bool) -> void:
 	$TopLeftPanel.show()
 	if _score_panel:
 		_score_panel.show()
+	if _skills_row:
+		_skills_row.show()
 	_defense_feedback = create_tween()
 	_defense_feedback.tween_interval(0.75)
 	_defense_feedback.tween_callback(func() -> void:
@@ -293,15 +332,42 @@ func show_end_screen(title: String, summary: String, leaderboard: String) -> voi
 	_end_title_label.text = title
 	_end_summary_label.text = summary
 	%LeaderboardRows.text = leaderboard
+	_hide_gameplay_hud_for_end()
+	if _survival_end_panel:
+		_survival_end_panel.hide()
+	_end_game_panel.show()
+	_refresh_combine_controls()
+	%MainMenuButton.grab_focus()
+
+
+func show_survival_end_screen(title: String, score: int, gameplay_bv: int, skill_bv: int, profile: PlayerProfile) -> void:
+	_hide_gameplay_hud_for_end()
+	_end_game_panel.hide()
+	if _survival_end_panel:
+		_survival_end_panel.open(title, score, gameplay_bv, skill_bv, profile)
+	_refresh_combine_controls()
+
+
+func _hide_gameplay_hud_for_end() -> void:
 	%DefensePanel.hide()
 	$TopLeftPanel.hide()
 	if _score_panel:
 		_score_panel.hide()
+	if _skills_row:
+		_skills_row.hide()
+	if _skill_toast:
+		_skill_toast.clear_toast()
 	if _location_map_container:
 		_location_map_container.hide()
-	_end_game_panel.show()
-	_refresh_combine_controls()
-	%PlayAgain.grab_focus()
+
+
+func _on_return_to_menu_pressed() -> void:
+	if get_node_or_null("/root/AudioManager"):
+		AudioManager.stop_music(0.4)
+		AudioManager.stop_ambient(0.4)
+	var tree := get_tree()
+	tree.paused = false
+	tree.change_scene_to_file(MAIN_MENU_SCENE_PATH)
 
 
 func _on_restart_pressed() -> void:
