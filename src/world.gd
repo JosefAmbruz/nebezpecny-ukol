@@ -14,6 +14,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var score_assassin_kill: int = 1300
 @export var score_civilian_penalty: int = -50
 @export var score_quest_bonus: int = 3000
+@export var score_time_bonus_per_minute_per_kill: int = 10
 @export var bv_assassin_kill: int = 3
 @export var bv_per_victim_kill: int = 1
 @export var bv_quest_bonus: int = 4
@@ -85,6 +86,7 @@ var _assassinate_start_cam_pos: Vector3 = Vector3.ZERO
 
 var _elapsed_time: float = 0.0
 var _score: int = 0
+var _player_assassin_kills: int = 0
 var _kill_bv: int = 0
 var _quest_bv: int = 0
 var _broken_toothbrushes: int = 0
@@ -155,8 +157,11 @@ func _start_match() -> void:
 	set_process(false)
 	# Vzhled z úpravy postavy; žádný assassin ani civilista nesmí vypadat stejně jako hráč.
 	_player_profile = PlayerProfile.load_or_create()
+	_player_assassin_kills = 0
 	_kill_bv = 0
 	_quest_bv = 0
+	if _player:
+		_player.can_finish_match_early = false
 	_skill_tracker = MatchSkillTracker.new(hattrick_window_seconds, 3)
 	GameProgress.begin_match()
 	var custom_appearance := _player_profile.get_play_appearance(appearance_pool)
@@ -593,6 +598,7 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		if npc.visuals:
 			npc.visuals.show_score_popup(points)
 		if npc.is_assassin:
+			_player_assassin_kills += 1
 			var victim_kills := npc.character_data.kill_count if npc.character_data else 0
 			_kill_bv += bv_assassin_kill + victim_kills * bv_per_victim_kill
 		if npc.is_assassin and _skill_tracker:
@@ -608,6 +614,9 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		killer.character_data.has_killed = true
 		killer.character_data.kill_count += 1
 		killer.character_data.kill_score += points
+
+	if npc.is_assassin and not _match_ended:
+		_refresh_early_finish_state()
 
 
 
@@ -633,9 +642,14 @@ func _on_quest_npc_interacted(_npc: QuestNpc, actor: Node3D, role: QuestNpc.Role
 				_player.has_combined_item = false
 				AudioManager.play_sfx(sfx_quest_complete if sfx_quest_complete else sfx_quest_progress, 0.0, 0.0)
 				_add_score(score_quest_bonus)
+				if _are_all_assassins_dead():
+					_finish_match_early()
+					return
+			elif _quest_completed and _are_all_assassins_dead():
+				_finish_match_early()
+				return
 
-	if _game_hud:
-		_game_hud.set_quest_state(_player.has_balloon, _player.has_battery, _quest_completed, _player.has_combined_item)
+	_refresh_early_finish_state()
 
 
 func _on_player_killed(attacker: Node3D, death_animation: Tween) -> void:
@@ -708,7 +722,48 @@ func _award_gameplay_skill(skill_id: StringName) -> void:
 		_game_hud.add_earned_skill(skill)
 
 
-func _end_match(title: String, summary: String, death_animation: Tween = null, survived_to_end: bool = false) -> void:
+func _are_all_assassins_dead() -> bool:
+	if assassins.is_empty():
+		return false
+	for assassin in assassins:
+		if assassin and assassin.is_alive:
+			return false
+	return true
+
+
+func _refresh_early_finish_state() -> void:
+	var ready := _quest_completed and _are_all_assassins_dead()
+	if _player:
+		_player.can_finish_match_early = ready
+	if _game_hud and _player:
+		_game_hud.set_quest_state(_player.has_balloon, _player.has_battery, _quest_completed, _player.has_combined_item, ready)
+
+
+func _compute_early_finish_time_bonus() -> Dictionary:
+	var progress := clampf(_elapsed_time / maxf(1.0, match_duration_seconds), 0.0, 1.0)
+	var elapsed_minutes := clampi(floori(progress * 60.0), 0, 59)
+	var remaining_minutes := maxi(0, 60 - elapsed_minutes)
+	var bonus := remaining_minutes * _player_assassin_kills * score_time_bonus_per_minute_per_kill
+	return {
+		"elapsed_minutes": elapsed_minutes,
+		"remaining_minutes": remaining_minutes,
+		"bonus": bonus,
+	}
+
+
+func _finish_match_early() -> void:
+	if _match_ended:
+		return
+	var info := _compute_early_finish_time_bonus()
+	var time_bonus: int = int(info["bonus"])
+	if time_bonus > 0:
+		_add_score(time_bonus)
+	AudioManager.play_sfx(sfx_victory, -1.0, 0.0)
+	var finish_clock := "18:%02d" % int(info["elapsed_minutes"])
+	_end_match("Kolo dokončeno v %s!" % finish_clock, "", null, true, time_bonus)
+
+
+func _end_match(title: String, summary: String, death_animation: Tween = null, survived_to_end: bool = false, time_bonus: int = 0) -> void:
 	if _match_ended:
 		return
 	if _is_combining:
@@ -725,7 +780,7 @@ func _end_match(title: String, summary: String, death_animation: Tween = null, s
 	if survived_to_end:
 		var gameplay_bv := _kill_bv + _quest_bv
 		var skill_bv := GameProgress.get_pending_match_bv()
-		_game_hud.show_survival_end_screen(title, _score, gameplay_bv, skill_bv, _player_profile)
+		_game_hud.show_survival_end_screen(title, _score, gameplay_bv, skill_bv, _player_profile, time_bonus)
 	else:
 		GameProgress.discard_pending_match_bv()
 		var full_summary := "%s\nSkóre a BV se zapisují pouze při přežití do 19:00." % summary

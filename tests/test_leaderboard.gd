@@ -116,10 +116,11 @@ func _test_survival_end_panel_flow() -> void:
 	# Otevřít 1. krok (Vega má 0 BV, dostane 20 BV -> skočí na 1. místo před Benedetti s 13 BV!)
 	GameProgress.begin_match()
 	GameProgress.try_earn_skill(&"hattrick", "TestHráč", "Vega") # +3 BV ze skillu
-	end_panel.open("Přežil jsi do 19:00!", 6000, 17, 3, profile)
+	end_panel.open("Kolo dokončeno v 18:40!", 6000, 17, 3, profile, 1000)
 	await get_tree().process_frame
 
 	assert(end_panel.get_node("%StepConfirm").visible)
+	assert("časový bonus +1000 A$" in end_panel.get_node("%ScoreSummaryLabel").text)
 	assert(not end_panel.get_node("%StepFamilyAnim").visible)
 	assert(end_panel.get_node("%PreviewRows").get_child_count() == 4)
 

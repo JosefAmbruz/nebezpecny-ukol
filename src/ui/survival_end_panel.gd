@@ -61,7 +61,7 @@ func _input(event: InputEvent) -> void:
 		skip_animation()
 
 
-func open(title: String, score: int, gameplay_bv: int, skill_bv: int, profile: PlayerProfile) -> void:
+func open(title: String, score: int, gameplay_bv: int, skill_bv: int, profile: PlayerProfile, time_bonus: int = 0) -> void:
 	_profile = profile if profile else PlayerProfile.load_or_create()
 	_score = score
 	_gameplay_bv = maxi(0, gameplay_bv)
@@ -73,7 +73,10 @@ func open(title: String, score: int, gameplay_bv: int, skill_bv: int, profile: P
 		_anim_tween.kill()
 
 	_title_label.text = title
-	_score_summary_label.text = "Skóre: %d A$   |   Body vlivu: +%d BV" % [_score, _total_bv]
+	if time_bonus > 0:
+		_score_summary_label.text = "Skóre: %d A$ (časový bonus +%d A$)   |   Body vlivu: +%d BV" % [_score, time_bonus, _total_bv]
+	else:
+		_score_summary_label.text = "Skóre: %d A$   |   Body vlivu: +%d BV" % [_score, _total_bv]
 
 	var saved_name := _profile.player_name.strip_edges()
 	_name_input.text = "" if (saved_name.is_empty() or saved_name == PlayerProfile.DEFAULT_NAME) else saved_name

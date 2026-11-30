@@ -204,7 +204,7 @@ func can_be_interacted_by(actor: Node3D) -> bool:
 			Role.PADRINO_MORETTI:
 				return actor.has_balloon and not actor.has_battery
 			Role.PADRINO_PACATO:
-				return actor.has_combined_item
+				return actor.has_combined_item or actor.can_finish_match_early
 	return false
 
 

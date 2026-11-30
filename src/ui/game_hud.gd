@@ -189,8 +189,14 @@ func enable_restart() -> void:
 	pass
 
 
-func set_quest_state(has_balloon: bool, has_battery: bool, completed: bool, has_combined: bool = false) -> void:
-	if completed:
+func set_quest_state(has_balloon: bool, has_battery: bool, completed: bool, has_combined: bool = false, can_finish_early: bool = false) -> void:
+	if completed and can_finish_early:
+		_quest_label.text = "Všichni assassini vyřazeni!"
+		if _deadline_label:
+			_deadline_label.text = "Vrať se k Padrinu Pacatovi a ukonči kolo"
+		if _quest_icon:
+			_quest_icon.texture = TOOTHBRUSH_ICON
+	elif completed:
 		_quest_label.text = "Úkol splněn | Bonus připsán"
 		if _deadline_label:
 			_deadline_label.text = "Přežij do 19:00"
@@ -340,11 +346,11 @@ func show_end_screen(title: String, summary: String, leaderboard: String) -> voi
 	%MainMenuButton.grab_focus()
 
 
-func show_survival_end_screen(title: String, score: int, gameplay_bv: int, skill_bv: int, profile: PlayerProfile) -> void:
+func show_survival_end_screen(title: String, score: int, gameplay_bv: int, skill_bv: int, profile: PlayerProfile, time_bonus: int = 0) -> void:
 	_hide_gameplay_hud_for_end()
 	_end_game_panel.hide()
 	if _survival_end_panel:
-		_survival_end_panel.open(title, score, gameplay_bv, skill_bv, profile)
+		_survival_end_panel.open(title, score, gameplay_bv, skill_bv, profile, time_bonus)
 	_refresh_combine_controls()
 
 

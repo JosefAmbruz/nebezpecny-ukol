@@ -48,6 +48,7 @@ var has_balloon: bool = false:
 var has_battery: bool = false
 var has_combined_item: bool = false
 var is_combining: bool = false
+var can_finish_match_early: bool = false
 var is_alive: bool = true
 var movement_locked: bool = false
 var current_lane: int = 0
