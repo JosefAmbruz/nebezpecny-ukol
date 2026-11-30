@@ -8,7 +8,8 @@ static func generate_assassins(
 	pool: AppearancePool,
 	total_count: int = 8,
 	quest_count: int = 4,
-	level_count: int = 3
+	level_count: int = 3,
+	reserved_signatures: Dictionary = {}
 ) -> Array[CharacterData]:
 	var result: Array[CharacterData] = []
 	if not pool:
@@ -20,7 +21,7 @@ static func generate_assassins(
 	male_names.shuffle()
 	female_names.shuffle()
 
-	var used_signatures: Dictionary = {}
+	var used_signatures: Dictionary = reserved_signatures.duplicate()
 	var clamped_quest_count := mini(quest_count, total_count)
 
 	for i in range(total_count):
@@ -42,7 +43,7 @@ static func generate_assassins(
 
 		var data := CharacterData.new()
 		data.id = StringName("assassin_%d" % i)
-		data.display_name = _pop_name_for_gender(gender, male_names, female_names, i)
+		data.display_name = _pop_name_for_gender(gender, male_names, female_names)
 		data.appearance = app
 		data.is_assassin = true
 		data.is_alive = true
@@ -119,14 +120,14 @@ static func _pick_gender_for_assassin(male_names: Array[String], female_names: A
 static func _pop_name_for_gender(
 	gender: CharacterAppearance.Gender,
 	male_names: Array[String],
-	female_names: Array[String],
-	index: int
+	female_names: Array[String]
 ) -> String:
-	if gender == CharacterAppearance.Gender.MALE and not male_names.is_empty():
-		return male_names.pop_back()
-	if gender == CharacterAppearance.Gender.FEMALE and not female_names.is_empty():
-		return female_names.pop_back()
-	return ("Assassin #%d" if gender == CharacterAppearance.Gender.MALE else "Assassinka #%d") % (index + 1)
+	var own := male_names if gender == CharacterAppearance.Gender.MALE else female_names
+	var other := female_names if gender == CharacterAppearance.Gender.MALE else male_names
+	if not own.is_empty():
+		return own.pop_back()
+	# ponytail: jména dojdou až při víc assassinech, než je hráčů v poolu
+	return other.pop_back() if not other.is_empty() else "Neznámý assassin"
 
 
 static func _generate_unique_appearance_for_gender(

@@ -84,6 +84,7 @@ var _quest_completed: bool = false
 var _match_ended: bool = false
 var _defense_attacker: NpcBase
 var _defense_deadline_ms: int = 0
+var _defense_window_ms: int = DEFENSE_WINDOW_MS
 var _normal_time_scale: float = 1.0
 
 
@@ -142,18 +143,25 @@ func _can_pause_match() -> bool:
 
 func _start_match() -> void:
 	set_process(false)
+	# Vzhled z úpravy postavy; žádný assassin ani civilista nesmí vypadat stejně jako hráč.
+	var custom_appearance := PlayerProfile.load_or_create().appearance
+	var player_reserved: Dictionary = {}
+	if custom_appearance:
+		player_reserved[custom_appearance.get_signature()] = true
 	assassins = CharacterGenerator.generate_assassins(
 		appearance_pool,
 		total_assassins,
 		quest_assassins,
-		maxi(1, _levels.size())
+		maxi(1, _levels.size()),
+		player_reserved
 	)
 	reserved_signatures = CharacterGenerator.collect_reserved_signatures(assassins)
 
 	if _player and _player.visuals:
-		var player_appearance := CharacterGenerator.generate_civilian_appearance(
-			appearance_pool,
-			reserved_signatures
+		var player_appearance := (
+			custom_appearance
+			if custom_appearance
+			else CharacterGenerator.generate_civilian_appearance(appearance_pool, reserved_signatures)
 		)
 		reserved_signatures[player_appearance.get_signature()] = true
 		_player.visuals.appearance = player_appearance
@@ -248,7 +256,7 @@ func _process(delta: float) -> void:
 		if remaining_ms <= 0:
 			_finish_defense(false)
 		else:
-			_game_hud.set_defense_progress(float(remaining_ms) / DEFENSE_WINDOW_MS)
+			_game_hud.set_defense_progress(float(remaining_ms) / _defense_window_ms)
 		return
 	if _is_combining:
 		_combine_elapsed += delta
@@ -290,7 +298,8 @@ func _start_defense(attacker: NpcBase) -> void:
 	if _is_combining:
 		_cancel_combining(false)
 	_defense_attacker = attacker
-	_defense_deadline_ms = Time.get_ticks_msec() + DEFENSE_WINDOW_MS
+	_defense_window_ms = attacker.rush_defense_window_ms if attacker.is_rush_attack else DEFENSE_WINDOW_MS
+	_defense_deadline_ms = Time.get_ticks_msec() + _defense_window_ms
 	_sync_time_scale()
 	_player.set_movement_locked(true)
 	_assassin_list_ui.hide()

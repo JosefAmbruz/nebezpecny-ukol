@@ -6,6 +6,7 @@ enum State {
 	LEAN,
 	STALK,
 	ATTACK,
+	RUSH,
 	EVADE,
 	FLEE,
 	DEAD,
@@ -65,6 +66,14 @@ const STALK_TIME_LIMIT := 8.0
 @export var balloon_detect_range_multiplier: float = 1.8
 @export var post_abort_cooldown: float = 4.0
 
+@export_group("Assassin AI – výpad zezadu")
+## Od jaké vzdálenosti (zhruba okraj obrazovky) může stopař hráče zezadu přepadnout.
+@export var rush_min_distance: float = 4.5
+@export var rush_chance_per_sec: float = 0.35
+@export var rush_speed: float = 7.5
+## Okno na odražení výpadu (reálné ms, běžný útok má 1500 ms).
+@export var rush_defense_window_ms: int = 450
+
 @export_group("Death")
 ## Po kolika sekundách zmizí tělo mrtvoly (kříž s interakcí zůstává na místě).
 @export var corpse_lifetime: float = 5.0
@@ -84,6 +93,8 @@ var _lane_tween: Tween = null
 var _avoidance_cooldown: float = 0.0
 var _intro_frozen: bool = false
 var _flee_speed_factor: float = 1.0
+## True jen během defense_requested z výpadu – svět podle toho zkrátí okno na parry.
+var is_rush_attack: bool = false
 @onready var _voice_player: AudioStreamPlayer3D = get_node_or_null("VoicePlayer") as AudioStreamPlayer3D
 @onready var _ray_right: RayCast3D = get_node_or_null("RayRight") as RayCast3D
 @onready var _ray_left: RayCast3D = get_node_or_null("RayLeft") as RayCast3D
@@ -274,6 +285,8 @@ func _physics_process(delta: float) -> void:
 			_process_stalk(delta)
 		State.ATTACK:
 			_process_attack(delta)
+		State.RUSH:
+			_process_rush(delta)
 		State.EVADE:
 			_process_evade(delta)
 		State.FLEE:
@@ -483,7 +496,7 @@ func _reset_glance_timer() -> void:
 #region Assassin AI (Stalk, Attack, Flee)
 
 func alert_to_stalk(target: Node3D) -> bool:
-	if not is_assassin or state in [State.DEAD, State.FLEE, State.ATTACK] or _attack_cooldown > 0.0 or _is_in_passive_immunity_zone():
+	if not is_assassin or state in [State.DEAD, State.FLEE, State.ATTACK, State.RUSH] or _attack_cooldown > 0.0 or _is_in_passive_immunity_zone():
 		return false
 	if not _is_valid_attack_target(target) or _target_is_safe(target):
 		return false
@@ -538,6 +551,16 @@ func _process_stalk(delta: float) -> void:
 		_looking_right = dist_x < 0.0
 		if abs_dist < attack_range * 0.8:
 			_move_horizontally(1.0 if _looking_right else -1.0, walk_speed * 0.55)
+		return
+
+	# Hráč je otočený zády a stopař stojí u kraje obrazovky -> rozběhne se na něj
+	if (
+		_stalk_target is Player
+		and abs_dist >= rush_min_distance
+		and not _is_in_passive_immunity_zone()
+		and randf() < 1.0 - exp(-rush_chance_per_sec * delta)
+	):
+		state = State.RUSH
 		return
 
 	if target_lane != current_lane and abs_dist <= 4.0:
@@ -601,6 +624,30 @@ func _process_attack(delta: float) -> void:
 			if visuals:
 				visuals.play_attack(target)
 			target.on_interaction_completed(self, InteractableNpc.InteractionKind.ASSASSINATE)
+
+
+func _process_rush(_delta: float) -> void:
+	if not _is_valid_attack_target(_stalk_target):
+		_abort_attack()
+		return
+	# Hráč se otočil, opřel se nebo je v bezpečí -> výpad zmaří
+	if _is_in_passive_immunity_zone() or _target_is_safe(_stalk_target) or _target_is_looking_at_me(_stalk_target):
+		_abort_attack()
+		return
+
+	var target_lane_val: Variant = _stalk_target.get(&"current_lane")
+	if target_lane_val != null:
+		move_to_lane(int(target_lane_val))
+	var dist_x := _stalk_target.global_position.x - global_position.x
+	if absf(dist_x) > attack_range:
+		_move_horizontally(signf(dist_x), rush_speed)
+		return
+
+	var target := _stalk_target
+	_abort_attack(true)
+	is_rush_attack = true
+	target.defense_requested.emit(self)
+	is_rush_attack = false
 
 
 func _abort_attack(keep_attack_pose: bool = false) -> void:
@@ -817,7 +864,7 @@ func _move_horizontally(dir: float, speed: float) -> void:
 
 
 func _update_head_look_variety(delta: float) -> void:
-	if state in [State.ATTACK, State.EVADE, State.FLEE, State.DEAD]:
+	if state in [State.ATTACK, State.RUSH, State.EVADE, State.FLEE, State.DEAD]:
 		_camera_glance_time_left = 0.0
 		_vertical_look_offset = 0.0
 		return

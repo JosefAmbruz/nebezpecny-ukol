@@ -398,20 +398,11 @@ text = "[b]A / D nebo ← / →[/b] | Pohyb do stran.
 [b]Drž levé tlačítko[/b] | Zblízka promluvíš nebo zaútočíš. Když se cíl otočí k tobě, pusť tlačítko.
 [b]E nebo mezerník u stojanu[/b] | Opři se a na chvíli se chraň před útokem.
 [b]F[/b] | Odraz útok, když se čas zpomalí a objeví se výzva.
+[b]Výpad zezadu[/b] | Assassin se může rozběhnout od kraje obrazovky. Otoč se na něj, nebo máš na F jen zlomek vteřiny.
 [b]Esc[/b] | Pauza a nastavení zvuku.
 [b]Skóre[/b] | Assassin body přidá, civilista je ubere. Úkol je za bonus."
 fit_content = true
 scroll_active = false
-
-[node name="PlaceholderText" type="Label" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748455]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
-text = "Tahle obrazovka se zatím připravuje."
-horizontal_alignment = 1
-autowrap_mode = 2
 
 [node name="VolumeSettings" type="GridContainer" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent"]
 unique_name_in_owner = true

@@ -46,8 +46,8 @@ const WORLD_SCENE_PATH := "res://src/world.tscn"
 @onready var _overlay_backdrop: ColorRect = %OverlayBackdrop
 @onready var _overlay_title: Label = %OverlayTitle
 @onready var _briefing_text: RichTextLabel = %BriefingText
-@onready var _placeholder_text: Label = %PlaceholderText
 @onready var _volume_settings: VolumeSettings = %VolumeSettings
+@onready var _left_panel: Control = $LeftPanel
 @onready var _close_overlay_button: Button = %CloseOverlayButton
 
 var profile: PlayerProfile
@@ -58,6 +58,7 @@ var _brush_targets: Array[Control] = []
 var _is_editing_name: bool = false
 var _sfx_ready: bool = false
 var _is_quitting: bool = false
+var _appearance_editor: AppearanceEditor
 
 
 func _ready() -> void:
@@ -66,6 +67,7 @@ func _ready() -> void:
 	_setup_character_preview()
 	_setup_families()
 	_load_profile()
+	_setup_appearance_editor()
 	_name_input.editable = false
 	_setup_focus_navigation()
 	_connect_signals()
@@ -85,6 +87,11 @@ func _input(event: InputEvent) -> void:
 
 	var viewport := get_viewport()
 	if not viewport:
+		return
+
+	if _appearance_editor.visible and event.is_action_pressed(&"ui_cancel"):
+		_close_appearance_editor()
+		viewport.set_input_as_handled()
 		return
 
 	if _overlay_backdrop.visible:
@@ -153,6 +160,29 @@ func _setup_character_preview() -> void:
 	appearance.skin_color = default_skin_color
 	_character_visuals.appearance = appearance
 	_character_visuals.look_forward()
+
+
+func _setup_appearance_editor() -> void:
+	if profile.appearance:
+		_character_visuals.appearance = profile.appearance
+	_appearance_editor = AppearanceEditor.new()
+	add_child(_appearance_editor)
+	_appearance_editor.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 88)
+	_appearance_editor.appearance_changed.connect(func(a: CharacterAppearance) -> void:
+		_character_visuals.appearance = a
+		_play_hover_sfx()
+	)
+	_appearance_editor.closed.connect(_close_appearance_editor)
+
+
+func _close_appearance_editor() -> void:
+	profile.appearance = _appearance_editor.appearance
+	_save_profile()
+	_play_ui_sfx(sfx_confirm)
+	_appearance_editor.visible = false
+	_left_panel.visible = true
+	_customize_button.visible = true
+	_customize_button.grab_focus()
 
 
 func _setup_families() -> void:
@@ -361,7 +391,7 @@ func _position_enter_key_hint() -> void:
 
 
 func _on_brush_target_hovered(ctrl: Control) -> void:
-	if _overlay_backdrop.visible:
+	if _overlay_backdrop.visible or _appearance_editor.visible:
 		return
 	if get_viewport().gui_get_focus_owner() == _name_input:
 		return
@@ -468,17 +498,20 @@ func _on_play_pressed() -> void:
 
 func _on_briefing_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Briefing", _briefing_text, "", _briefing_button)
+	_open_overlay("Briefing", _briefing_text, _briefing_button)
 
 
 func _on_settings_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Nastavení", _volume_settings, "", _settings_button)
+	_open_overlay("Nastavení", _volume_settings, _settings_button)
 
 
 func _on_customize_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Upravit vzhled", _placeholder_text, "Editor vzhledu postavy se zatím připravuje.", _customize_button)
+	# Editor je vpravo mimo overlay, aby byla postava uprostřed vidět.
+	_left_panel.visible = false
+	_customize_button.visible = false
+	_appearance_editor.open(profile.appearance)
 
 
 func _on_quit_pressed() -> void:
@@ -491,12 +524,11 @@ func _on_quit_pressed() -> void:
 	get_tree().quit()
 
 
-func _open_overlay(title: String, content: Control, placeholder_msg: String, return_focus: Control) -> void:
+func _open_overlay(title: String, content: Control, return_focus: Control) -> void:
 	_return_focus_control = return_focus
 	_overlay_title.text = title
-	for ctrl: Control in [_briefing_text, _placeholder_text, _volume_settings]:
-		ctrl.visible = ctrl == content
-	_placeholder_text.text = placeholder_msg
+	_briefing_text.visible = content == _briefing_text
+	_volume_settings.visible = content == _volume_settings
 	_overlay_backdrop.visible = true
 	_sfx_ready = false
 	_close_overlay_button.grab_focus()

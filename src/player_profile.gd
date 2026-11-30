@@ -6,6 +6,8 @@ const DEFAULT_NAME := "Assassin"
 
 @export var player_name: String = ""
 @export var family: String = ""
+## Vzhled zvolený hráčem; null = náhodný vzhled při každé hře.
+@export var appearance: CharacterAppearance
 
 
 func get_effective_name() -> String:
