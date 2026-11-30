@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/pause_menu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://src/ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/ui/volume_settings.gd" id="3_volume"]
 
 [node name="PauseMenu" type="CanvasLayer"]
 process_mode = 3
@@ -99,13 +100,9 @@ theme_override_font_sizes/font_size = 38
 text = "Nastavení"
 horizontal_alignment = 1
 
-[node name="SettingsPlaceholder" type="Label" parent="Backdrop/Center/SettingsPanel/SettingsContent"]
+[node name="VolumeSettings" type="GridContainer" parent="Backdrop/Center/SettingsPanel/SettingsContent"]
 layout_mode = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 24
-text = "Nastavení hry se zatím připravuje."
-horizontal_alignment = 1
-autowrap_mode = 2
+script = ExtResource("3_volume")
 
 [node name="CloseSettingsButton" type="Button" parent="Backdrop/Center/SettingsPanel/SettingsContent"]
 unique_name_in_owner = true

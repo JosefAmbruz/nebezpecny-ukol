@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://dciw4cnm3m5wo" path="res://assets/misc/toothbrush.png" id="6_brush"]
 [ext_resource type="PackedScene" uid="uid://c7qxmfn0njj55" path="res://src/characters/character_visuals.tscn" id="7_char"]
 [ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="8_25vo7"]
+[ext_resource type="Script" path="res://src/ui/volume_settings.gd" id="9_volume"]
 
 [sub_resource type="Environment" id="Environment_preview"]
 background_mode = 1
@@ -244,7 +245,7 @@ text = "Upravit vzhled"
 
 [node name="FocusToothbrush" type="TextureRect" parent="." unique_id=1052857202]
 unique_name_in_owner = true
-z_index = 5
+z_index = 21
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 0
 offset_left = 49.0
@@ -390,11 +391,14 @@ unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 bbcode_enabled = true
-text = "[b]A / D nebo šipky[/b] | Pohyb. Myší se rozhlížej a pohledem odraď útočníka.
+text = "[b]A / D nebo ← / →[/b] | Pohyb do stran.
+[b]W / S nebo ↑ / ↓[/b] | Krok dozadu / dopředu mezi řadami davu. Kliknutím na postavu v jiné řadě do ní přejdeš sám.
+[b]Myš[/b] | Rozhlížej se a pohledem odraď útočníka.
 [b]Tab[/b] | Porovnej portréty s tvářemi v davu.
 [b]Drž levé tlačítko[/b] | Zblízka promluvíš nebo zaútočíš. Když se cíl otočí k tobě, pusť tlačítko.
-[b]E u stojanu[/b] | Opři se a na chvíli se chraň před útokem.
+[b]E nebo mezerník u stojanu[/b] | Opři se a na chvíli se chraň před útokem.
 [b]F[/b] | Odraz útok, když se čas zpomalí a objeví se výzva.
+[b]Esc[/b] | Pauza a nastavení zvuku.
 [b]Skóre[/b] | Assassin body přidá, civilista je ubere. Úkol je za bonus."
 fit_content = true
 scroll_active = false
@@ -408,6 +412,12 @@ theme_override_font_sizes/font_size = 24
 text = "Tahle obrazovka se zatím připravuje."
 horizontal_alignment = 1
 autowrap_mode = 2
+
+[node name="VolumeSettings" type="GridContainer" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+script = ExtResource("9_volume")
 
 [node name="CloseOverlayButton" type="Button" parent="OverlayBackdrop/OverlayCenter/OverlayPanel/OverlayContent" unique_id=165748456]
 unique_name_in_owner = true

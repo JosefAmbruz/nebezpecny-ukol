@@ -158,6 +158,10 @@ func _handle_directional_navigation(event: InputEvent, focused: Control) -> bool
 	else:
 		return false
 
+	# Šipky vlevo/vpravo nechá posuvníku hlasitosti.
+	if focused is Range and (side == SIDE_LEFT or side == SIDE_RIGHT):
+		return false
+
 	if not is_instance_valid(focused):
 		if _settings_panel.visible:
 			_close_settings_button.grab_focus()

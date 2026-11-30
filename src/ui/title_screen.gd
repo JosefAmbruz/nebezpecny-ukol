@@ -47,6 +47,7 @@ const WORLD_SCENE_PATH := "res://src/world.tscn"
 @onready var _overlay_title: Label = %OverlayTitle
 @onready var _briefing_text: RichTextLabel = %BriefingText
 @onready var _placeholder_text: Label = %PlaceholderText
+@onready var _volume_settings: VolumeSettings = %VolumeSettings
 @onready var _close_overlay_button: Button = %CloseOverlayButton
 
 var profile: PlayerProfile
@@ -214,6 +215,7 @@ func _connect_signals() -> void:
 	_studio_logo_button.gui_input.connect(_on_studio_logo_gui_input)
 	_overlay_backdrop.gui_input.connect(_on_overlay_backdrop_gui_input)
 	resized.connect(_on_viewport_resized)
+	get_viewport().gui_focus_changed.connect(_on_gui_focus_changed)
 
 	for ctrl in _brush_targets:
 		ctrl.focus_entered.connect(_on_brush_target_focused.bind(ctrl))
@@ -225,7 +227,9 @@ func _connect_signals() -> void:
 	_family_option.focus_entered.connect(_on_family_option_focus_entered)
 	_family_option.pressed.connect(_on_family_option_pressed)
 	_family_option.get_popup().id_focused.connect(_on_dropdown_item_focused)
-	_close_overlay_button.mouse_entered.connect(_play_hover_sfx)
+	# V overlayi má "Zavřít" focus pořád, kartáček u něj proto ukazujeme jen při najetí myší.
+	_close_overlay_button.mouse_entered.connect(_on_close_overlay_button_hovered)
+	_close_overlay_button.mouse_exited.connect(_on_close_overlay_button_unhovered)
 
 
 func _handle_directional_navigation(event: InputEvent, focused: Control) -> bool:
@@ -399,6 +403,21 @@ func _move_toothbrush_to_control(ctrl: Control, instant: bool) -> void:
 	_brush_tween.chain().tween_property(_focus_toothbrush, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
 
 
+func _on_close_overlay_button_hovered() -> void:
+	_move_toothbrush_to_control(_close_overlay_button, false)
+	_play_hover_sfx()
+
+
+func _on_close_overlay_button_unhovered() -> void:
+	if _overlay_backdrop.visible:
+		_hide_toothbrush()
+
+
+func _on_gui_focus_changed(ctrl: Control) -> void:
+	if ctrl not in _brush_targets:
+		_hide_toothbrush()
+
+
 func _hide_toothbrush() -> void:
 	if _focus_toothbrush:
 		_focus_toothbrush.visible = false
@@ -449,17 +468,17 @@ func _on_play_pressed() -> void:
 
 func _on_briefing_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Briefing", true, "", _briefing_button)
+	_open_overlay("Briefing", _briefing_text, "", _briefing_button)
 
 
 func _on_settings_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Nastavení", false, "Nastavení hry se zatím připravuje.", _settings_button)
+	_open_overlay("Nastavení", _volume_settings, "", _settings_button)
 
 
 func _on_customize_pressed() -> void:
 	_play_ui_sfx(sfx_click)
-	_open_overlay("Upravit vzhled", false, "Editor vzhledu postavy se zatím připravuje.", _customize_button)
+	_open_overlay("Upravit vzhled", _placeholder_text, "Editor vzhledu postavy se zatím připravuje.", _customize_button)
 
 
 func _on_quit_pressed() -> void:
@@ -472,14 +491,16 @@ func _on_quit_pressed() -> void:
 	get_tree().quit()
 
 
-func _open_overlay(title: String, show_briefing: bool, placeholder_msg: String, return_focus: Control) -> void:
+func _open_overlay(title: String, content: Control, placeholder_msg: String, return_focus: Control) -> void:
 	_return_focus_control = return_focus
 	_overlay_title.text = title
-	_briefing_text.visible = show_briefing
-	_placeholder_text.visible = not show_briefing
+	for ctrl: Control in [_briefing_text, _placeholder_text, _volume_settings]:
+		ctrl.visible = ctrl == content
 	_placeholder_text.text = placeholder_msg
 	_overlay_backdrop.visible = true
+	_sfx_ready = false
 	_close_overlay_button.grab_focus()
+	call_deferred("_enable_ui_sfx")
 
 
 func _close_overlay() -> void:
