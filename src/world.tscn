@@ -134,6 +134,7 @@ metadata/_custom_type_script = "uid://bmonou5unw40"
 script = ExtResource("8_world")
 total_assassins = 16
 quest_assassins = 3
+match_duration_seconds = 180.0
 background_music = ExtResource("2_yyjdi")
 
 [node name="LaneSystem" type="Node" parent="." unique_id=997997417]
