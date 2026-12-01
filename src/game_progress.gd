@@ -33,6 +33,8 @@ var _unlocked_skills: Dictionary = {}
 var _family_bv: Dictionary = {}
 ## Připraveno pro budoucí persistentní arkádovou tabulku výsledků.
 var _leaderboard: Array[Dictionary] = []
+## Skrytý režim reálných fotek odemčený 12 kliknutími na logo Ruvido.
+var _real_photos_unlocked: bool = false
 
 ## Stav aktuálního zápasu (resetuje se v begin_match).
 var _match_earned_skills: Dictionary = {}
@@ -220,6 +222,18 @@ func get_consecutive_deaths() -> int:
 	return _consecutive_deaths
 
 
+func is_real_photos_unlocked() -> bool:
+	return _real_photos_unlocked
+
+
+func unlock_real_photos() -> bool:
+	if _real_photos_unlocked:
+		return false
+	_real_photos_unlocked = true
+	save_to_disk(save_path)
+	return true
+
+
 func record_session_death(player_name: String = "", family: String = "") -> Dictionary:
 	_consecutive_deaths += 1
 	if _consecutive_deaths >= ANTIHATTRICK_DEATHS_REQUIRED:
@@ -363,6 +377,7 @@ func reset_progress(save: bool = true) -> void:
 	_unlocked_skills.clear()
 	_family_bv.clear()
 	_leaderboard.clear()
+	_real_photos_unlocked = false
 	_match_earned_skills.clear()
 	_pending_match_bv = 0
 	_consecutive_deaths = 0
@@ -374,6 +389,7 @@ func load_from_disk(path: String = save_path) -> void:
 	_unlocked_skills.clear()
 	_family_bv.clear()
 	_leaderboard.clear()
+	_real_photos_unlocked = false
 
 	if not FileAccess.file_exists(path):
 		return
@@ -411,6 +427,8 @@ func load_from_disk(path: String = save_path) -> void:
 			if entry is Dictionary:
 				_leaderboard.append(entry.duplicate(true))
 
+	_real_photos_unlocked = bool(data.get("real_photos_unlocked", false))
+
 
 func save_to_disk(path: String = save_path) -> Error:
 	var payload := {
@@ -418,6 +436,7 @@ func save_to_disk(path: String = save_path) -> Error:
 		"unlocked_skills": _unlocked_skills,
 		"family_bv": _family_bv,
 		"leaderboard": _leaderboard,
+		"real_photos_unlocked": _real_photos_unlocked,
 	}
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not file:

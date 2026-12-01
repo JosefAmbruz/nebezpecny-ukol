@@ -47,7 +47,7 @@ func _ready() -> void:
 		label.add_theme_font_size_override(&"font_size", 24)
 		grid.add_child(label)
 
-		var prev := _make_button("◀", _step.bind(key, -1))
+		var prev := _make_button("<", _step.bind(key, -1))
 		grid.add_child(prev)
 
 		var value := Label.new()
@@ -57,7 +57,7 @@ func _ready() -> void:
 		grid.add_child(value)
 		_value_labels[key] = value
 
-		var next := _make_button("▶", _step.bind(key, 1))
+		var next := _make_button(">", _step.bind(key, 1))
 		grid.add_child(next)
 		_row_controls[key] = [label, prev, value, next]
 

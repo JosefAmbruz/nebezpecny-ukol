@@ -4,7 +4,9 @@
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="2_theme"]
 
 [node name="BriefingPanel" type="PanelContainer" unique_id=664983950]
-custom_minimum_size = Vector2(1080, 0)
+custom_minimum_size = Vector2(1500, 0)
+offset_right = 1521.0
+offset_bottom = 1012.0
 theme = ExtResource("2_theme")
 script = ExtResource("1_script")
 
@@ -50,18 +52,18 @@ theme_override_font_sizes/normal_font_size = 20
 theme_override_font_sizes/bold_font_size = 20
 theme_override_font_sizes/italics_font_size = 20
 bbcode_enabled = true
-text = "[i]„Zdravím tě. Mám pro tebe jeden malý, ale nebezpečný úkol.“[/i]
+text = "[i]„Buonasera. Mám pro tebe jeden nebezpečný úkol.
 
-Od [b]18:00[/b] budu stát u dveří na Dominikánském náměstí. Dokud stojíš v mé blízkosti, máš [b]imunitu[/b] — tady si na tebe nikdo nedovolí sáhnout.
+Přibližně od [b]18:00[/b] budu stát u velkých dveří na Dominikánském náměstí. Od 18:00 běží 60 minut, během kterých za mnou musíš dojít, představit se legitimací, splnit zadaný úkol a vrátit se ke mně (taktéž živý). Jelikož začíná období vánoční, tak si nepřeji, aby se v mé bezprostřední blízkosti uskutečnily jakékoliv vraždy (čeká mě po úkolu důležitá schůzka a nerad bych na ni přišel od krve našich zaměstnanců). V přeneseném smyslu se jedná o imunitu v daném prostoru.
+
+~ Padrino Pacato“ [/i]
 
 Tvůj úkol musíš splnit do [b]19:00[/b]:
-• Vyzvedni balónek u [b]Madriny Metticulosy[/b].
-• Vyzvedni baterii u [b]Padrina Morettiho[/b].
-• Oba předměty zkombinuj a dones je zpět ke mně.
+1. Vyzvedni balónek u [b]Madriny Metticulosy[/b].
+2. Vyzvedni baterii u [b]Padrina Morettiho[/b].
+2. Oba předměty [b]zkombinuj[/b] a dones je zpět k Padrinovi Pacatovi.
 
-V ulicích ale nejsi sám. Pohybují se tam i další [b]assassini[/b] se stejným cílem — zbav se jich kartáčkem dřív, než si vyhlédnou tebe. Civilisty nech na pokoji!
-
-[i]— Padrino Pacato[/i]"
+"
 fit_content = true
 scroll_active = false
 
@@ -97,7 +99,7 @@ text = "[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse
 [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/mouse_move.png[/img] | Rozhlížej se a pohledem odraď útočníka.
 [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_tab.png[/img] | Otevři mobil se seznamem assassinů a časem.
 [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/mouse_left.png[/img] [b](drž)[/b] | Zblízka promluvíš nebo zaútočíš. Když se cíl otočí k tobě, pusť tlačítko.
-[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_e.png[/img] / [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_space.png[/img] | Opři se u stojanu a na chvíli se chraň před útokem.
+[img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_e.png[/img] / [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_space.png[/img] | Opři se a na chvíli se chraň před útokem.
 [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_f.png[/img] | Odraz útok, když se čas zpomalí a objeví se výzva.
 [b]Výpad zezadu[/b] | Assassin se může rozběhnout od kraje obrazovky. Otoč se na něj, nebo máš na [img width=26 height=26 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_f.png[/img] jen zlomek vteřiny.
 [img width=30 height=30 valign=center]res://assets/ui/keyboard_and_mouse/keyboard_escape.png[/img] | Pauza a nastavení.

@@ -80,7 +80,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.96, 0.98, 1)
 theme_override_font_sizes/font_size = 20
-text = "▲ Telefon"
+text = "^ Telefon"
 vertical_alignment = 1
 
 [node name="PhoneViewportContainer" type="SubViewportContainer" parent="PhoneRoot" unique_id=667689297]

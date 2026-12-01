@@ -2,6 +2,7 @@ extends Control
 
 const WORLD_SCENE_PATH := "res://src/world.tscn"
 const CHAMELEON_CHANGES_REQUIRED := 15
+const REAL_PHOTOS_LOGO_CLICKS_REQUIRED := 12
 
 @export var families: PackedStringArray = PackedStringArray([
 	"Benedetti",
@@ -40,6 +41,7 @@ const CHAMELEON_CHANGES_REQUIRED := 15
 @onready var _name_input: LineEdit = %NameInput
 @onready var _enter_key_hint: PanelContainer = %EnterKeyHint
 @onready var _family_option: OptionButton = %FamilyOption
+@onready var _photos_row: Control = $LeftPanel/PhotosRow
 @onready var _real_photos_toggle: CheckButton = %RealPhotosToggle
 @onready var _focus_toothbrush: TextureRect = %FocusToothbrush
 @onready var _version_label: Label = %VersionLabel
@@ -65,6 +67,7 @@ var _sfx_ready: bool = false
 var _is_quitting: bool = false
 var _appearance_editor: AppearanceEditor
 var _appearance_change_count: int = 0
+var _studio_logo_clicks: int = 0
 
 
 func _ready() -> void:
@@ -75,7 +78,9 @@ func _ready() -> void:
 	_setup_character_preview()
 	_setup_families()
 	_load_profile()
+	_sync_real_photos_visibility()
 	_setup_appearance_editor()
+	_setup_platform_ui()
 	_name_input.editable = false
 	_setup_focus_navigation()
 	_connect_signals()
@@ -343,6 +348,13 @@ func _save_profile() -> void:
 	profile.save_to_disk()
 
 
+func _setup_platform_ui() -> void:
+	if OS.has_feature("web"):
+		_quit_button.visible = false
+		_quit_button.focus_mode = Control.FOCUS_NONE
+		_settings_button.focus_neighbor_right = NodePath("")
+
+
 func _setup_focus_navigation() -> void:
 	_brush_targets = [
 		_briefing_button,
@@ -351,8 +363,9 @@ func _setup_focus_navigation() -> void:
 		_leaderboard_button,
 		_skills_button,
 		_settings_button,
-		_quit_button,
 	]
+	if not OS.has_feature("web"):
+		_brush_targets.append(_quit_button)
 
 
 func _connect_signals() -> void:
@@ -659,7 +672,7 @@ func _on_customize_pressed() -> void:
 
 
 func _on_quit_pressed() -> void:
-	if _is_quitting:
+	if OS.has_feature("web") or _is_quitting:
 		return
 	_is_quitting = true
 	_save_profile()
@@ -715,6 +728,7 @@ func _close_overlay() -> void:
 	_settings_panel.visible = false
 	_skills_panel.visible = false
 	_leaderboard_panel.visible = false
+	_sync_real_photos_visibility()
 	_sfx_ready = false
 	if is_instance_valid(_return_focus_control):
 		_return_focus_control.grab_focus()
@@ -735,10 +749,34 @@ func _on_overlay_backdrop_gui_input(event: InputEvent) -> void:
 		_close_overlay()
 
 
+func _sync_real_photos_visibility() -> void:
+	var unlocked := GameProgress.is_real_photos_unlocked()
+	if is_instance_valid(_photos_row):
+		_photos_row.visible = unlocked
+	if not unlocked and profile and profile.use_real_photos:
+		profile.use_real_photos = false
+		_real_photos_toggle.set_pressed_no_signal(false)
+		profile.save_to_disk()
+		_refresh_preview()
+	if is_instance_valid(_family_option) and is_instance_valid(_customize_button):
+		if unlocked:
+			_family_option.focus_neighbor_bottom = _family_option.get_path_to(_real_photos_toggle)
+			_customize_button.focus_neighbor_top = _customize_button.get_path_to(_real_photos_toggle)
+		else:
+			_family_option.focus_neighbor_bottom = _family_option.get_path_to(_customize_button)
+			_customize_button.focus_neighbor_top = _customize_button.get_path_to(_family_option)
+
+
 func _on_studio_logo_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		_play_ui_sfx(sfx_logo_boop, -2.0, 0.08)
 		_play_studio_logo_juice()
+		if not GameProgress.is_real_photos_unlocked():
+			_studio_logo_clicks += 1
+			if _studio_logo_clicks >= REAL_PHOTOS_LOGO_CLICKS_REQUIRED:
+				GameProgress.unlock_real_photos()
+				_play_ui_sfx(sfx_confirm, 0.0, 0.02)
+				_sync_real_photos_visibility()
 
 
 func _play_studio_logo_juice() -> void:

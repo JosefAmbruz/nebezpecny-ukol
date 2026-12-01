@@ -20,6 +20,7 @@ signal close_requested
 @onready var _voice_slider: HSlider = %VoiceSlider
 @onready var _voice_value: Label = %VoiceValue
 @onready var _window_mode_option: OptionButton = %WindowModeOption
+@onready var _vsync_row: Control = $Content/DisplaySection/DisplayVBox/VsyncRow
 @onready var _vsync_button: Button = %VsyncButton
 @onready var _reset_progress_button: Button = %ResetProgressButton
 @onready var _reset_button: Button = %ResetButton
@@ -68,7 +69,14 @@ func _setup_window_mode_options() -> void:
 	_window_mode_option.clear()
 	_window_mode_option.add_item("Okno", GameSettings.WindowModeOption.WINDOWED)
 	_window_mode_option.add_item("Celá obrazovka", GameSettings.WindowModeOption.FULLSCREEN)
-	_window_mode_option.add_item("Bezokrajové okno", GameSettings.WindowModeOption.BORDERLESS)
+	if not GameSettings.is_web():
+		_window_mode_option.add_item("Bezokrajové okno", GameSettings.WindowModeOption.BORDERLESS)
+	else:
+		if is_instance_valid(_vsync_row):
+			_vsync_row.visible = false
+		_vsync_button.focus_mode = Control.FOCUS_NONE
+		_window_mode_option.focus_neighbor_bottom = _window_mode_option.get_path_to(_reset_progress_button)
+		_reset_progress_button.focus_neighbor_top = _reset_progress_button.get_path_to(_window_mode_option)
 
 
 func _connect_signals() -> void:
@@ -114,7 +122,15 @@ func _load_and_sync_ui() -> void:
 		slider.value = pct
 		label.text = "%d %%" % pct
 
-	_window_mode_option.select(_settings.window_mode)
+	if GameSettings.is_web():
+		var is_fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+		var web_mode := GameSettings.WindowModeOption.FULLSCREEN if is_fs else GameSettings.WindowModeOption.WINDOWED
+		var web_idx := _window_mode_option.get_item_index(web_mode)
+		if web_idx >= 0:
+			_window_mode_option.select(web_idx)
+	else:
+		var mode_idx := _window_mode_option.get_item_index(_settings.window_mode)
+		_window_mode_option.select(mode_idx if mode_idx >= 0 else 0)
 	_vsync_button.button_pressed = _settings.vsync_enabled
 	_update_vsync_button_text(_settings.vsync_enabled)
 	_is_populating = false
@@ -135,9 +151,11 @@ func _on_volume_slider_changed(value: float, bus_name: StringName, value_label: 
 func _on_window_mode_selected(index: int) -> void:
 	if _is_populating or not _settings:
 		return
-	_settings.window_mode = index
-	GameSettings.apply_window_mode(index)
-	_settings.save_to_disk()
+	var mode_id := _window_mode_option.get_item_id(index)
+	_settings.window_mode = mode_id
+	GameSettings.apply_window_mode(mode_id)
+	if not GameSettings.is_web():
+		_settings.save_to_disk()
 	_play_ui_sfx(sfx_select)
 
 
@@ -166,7 +184,7 @@ func _on_reset_progress_pressed() -> void:
 	_confirming_progress_reset = false
 	GameProgress.reset_progress(true)
 	_reset_progress_button.remove_theme_color_override(&"font_color")
-	_reset_progress_button.text = "Smazáno ✓"
+	_reset_progress_button.text = "Smazáno!"
 	_play_ui_sfx(sfx_cancel)
 
 

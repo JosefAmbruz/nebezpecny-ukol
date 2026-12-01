@@ -96,7 +96,7 @@ func _set_open(open: bool, instant: bool) -> void:
 func _update_prompt_text() -> void:
 	if not _tab_prompt_label:
 		return
-	_tab_prompt_label.text = "▼ Zavřít" if _is_open else "▲ Telefon"
+	_tab_prompt_label.text = "v Zavřít" if _is_open else "^ Telefon"
 
 
 func _set_phone_y_shift(shift_y: float) -> void:

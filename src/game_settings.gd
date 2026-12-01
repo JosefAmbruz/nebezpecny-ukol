@@ -47,15 +47,26 @@ func set_volume(bus_name: StringName, linear_value: float) -> void:
 	volumes[bus_name] = clampf(linear_value, 0.0, 1.0)
 
 
+static func is_web() -> bool:
+	return OS.has_feature("web")
+
+
 func apply_all() -> void:
 	for bus in AUDIO_BUSES:
 		AudioManager.set_bus_linear_volume(bus, get_volume(bus))
-	apply_window_mode(window_mode)
-	apply_vsync(vsync_enabled)
+	if not is_web():
+		apply_window_mode(window_mode)
+		apply_vsync(vsync_enabled)
 
 
 static func apply_window_mode(mode_option: int) -> void:
 	if DisplayServer.get_name() == "headless":
+		return
+	if is_web():
+		if mode_option == WindowModeOption.FULLSCREEN or mode_option == WindowModeOption.BORDERLESS:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		else:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		return
 	match mode_option:
 		WindowModeOption.FULLSCREEN:
@@ -70,7 +81,7 @@ static func apply_window_mode(mode_option: int) -> void:
 
 
 static func apply_vsync(enabled: bool) -> void:
-	if DisplayServer.get_name() == "headless":
+	if DisplayServer.get_name() == "headless" or is_web():
 		return
 	var mode := DisplayServer.VSYNC_ENABLED if enabled else DisplayServer.VSYNC_DISABLED
 	DisplayServer.window_set_vsync_mode(mode)

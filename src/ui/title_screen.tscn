@@ -90,6 +90,7 @@ alignment = 2
 
 [node name="LeaderboardButton" type="Button" parent="TopRightActions" unique_id=1524606974]
 unique_name_in_owner = true
+modulate = Color(0.61677223, 0.9999998, 0.9962762, 1)
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 tooltip_text = "Žebříček"
@@ -103,6 +104,7 @@ expand_icon = true
 
 [node name="SkillsButton" type="Button" parent="TopRightActions" unique_id=893613801]
 unique_name_in_owner = true
+modulate = Color(0.9999998, 0.9211564, 0.31408033, 1)
 custom_minimum_size = Vector2(72, 72)
 layout_mode = 2
 tooltip_text = "Skilly"
@@ -343,7 +345,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.96, 0.99, 1, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 26
-text = "↵"
+text = "OK"
 horizontal_alignment = 1
 vertical_alignment = 1
 

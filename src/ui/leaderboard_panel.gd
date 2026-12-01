@@ -176,7 +176,7 @@ func _populate_families_table() -> void:
 		var rank_color := Color(0.98, 0.82, 0.42, 1.0) if i < 3 else Color(0.84, 0.88, 0.90, 1.0)
 		hbox.add_child(_make_cell_label("%d." % (i + 1), 72, HORIZONTAL_ALIGNMENT_CENTER, false, rank_color))
 
-		var chevron := "▾ " if is_expanded else "▸ "
+		var chevron := "v " if is_expanded else "> "
 		hbox.add_child(_make_cell_label(chevron + fam_name, 0, HORIZONTAL_ALIGNMENT_LEFT, true, Color(0.96, 0.98, 1.0, 1.0)))
 
 		var member_count_text := _format_player_count(members.size())
