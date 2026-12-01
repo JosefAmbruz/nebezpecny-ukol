@@ -46,6 +46,28 @@ func is_open() -> bool:
 	return _is_open
 
 
+func open_pause() -> void:
+	if not _is_open and _can_open_pause():
+		_open_pause_menu()
+
+
+func toggle_pause() -> void:
+	if _is_open:
+		if _settings_panel.visible:
+			_close_subpanel(_settings_button)
+		elif _briefing_panel.visible:
+			_close_subpanel(_briefing_button)
+		else:
+			_close_pause_menu()
+	elif _can_open_pause():
+		_open_pause_menu()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		toggle_pause()
+
+
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return

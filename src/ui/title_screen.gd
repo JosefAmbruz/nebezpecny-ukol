@@ -95,6 +95,20 @@ func _exit_tree() -> void:
 		GameProgress.skill_earned.disconnect(_on_menu_skill_earned)
 
 
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_WM_GO_BACK_REQUEST:
+		return
+	if _is_editing_name:
+		_stop_editing_name(true, true)
+		return
+	if _appearance_editor and _appearance_editor.visible:
+		_close_appearance_editor()
+		return
+	if _overlay_backdrop and _overlay_backdrop.visible:
+		_close_overlay()
+		return
+
+
 func _process(_delta: float) -> void:
 	_update_character_look()
 
@@ -498,9 +512,14 @@ func _on_name_input_focus_exited() -> void:
 
 
 func _on_name_input_gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if not _is_editing_name:
-			_start_editing_name()
+	var clicked: bool = false
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		clicked = mb.device != InputEvent.DEVICE_ID_EMULATION and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventScreenTouch:
+		clicked = (event as InputEventScreenTouch).pressed
+	if clicked and not _is_editing_name:
+		_start_editing_name()
 
 
 func _start_editing_name() -> void:
@@ -508,6 +527,8 @@ func _start_editing_name() -> void:
 	_name_input.editable = true
 	_name_input.grab_focus()
 	_name_input.caret_column = _name_input.text.length()
+	if _name_input.has_method(&"edit"):
+		_name_input.edit()
 	_show_enter_key_hint()
 	_play_ui_sfx(sfx_click)
 
@@ -525,6 +546,9 @@ func _stop_editing_name(play_sound: bool = false, cancelled: bool = false) -> vo
 
 func _show_enter_key_hint() -> void:
 	if not is_instance_valid(_enter_key_hint):
+		return
+	if PlatformInput.is_touch_controls_active():
+		_enter_key_hint.visible = false
 		return
 	_enter_key_hint.visible = true
 	_enter_key_hint.modulate = Color(0.55, 0.92, 1.0, 1.0) if _is_editing_name else Color.WHITE

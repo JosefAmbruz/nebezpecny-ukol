@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://pd43j1w7dcl"
-path.s3tc="res://.godot/imported/building_e.png-dcd8c53d550bd9aefdf7ca0a2b6215fa.s3tc.ctex"
+path="res://.godot/imported/building_e.png-dcd8c53d550bd9aefdf7ca0a2b6215fa.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/environment/building_e.png"
-dest_files=["res://.godot/imported/building_e.png-dcd8c53d550bd9aefdf7ca0a2b6215fa.s3tc.ctex"]
+dest_files=["res://.godot/imported/building_e.png-dcd8c53d550bd9aefdf7ca0a2b6215fa.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

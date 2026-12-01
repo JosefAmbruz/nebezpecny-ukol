@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ui/leaderboard_panel.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/ui/touch_scroll_container.gd" id="3_touch_scroll"]
 
 [node name="LeaderboardPanel" type="PanelContainer"]
 custom_minimum_size = Vector2(1080, 740)
@@ -60,6 +61,7 @@ unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+script = ExtResource("3_touch_scroll")
 
 [node name="RowsContainer" type="VBoxContainer" parent="Content/ScrollContainer"]
 unique_name_in_owner = true

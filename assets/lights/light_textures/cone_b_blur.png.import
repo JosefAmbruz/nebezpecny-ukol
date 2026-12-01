@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bhgwqpiiemgfr"
 path.s3tc="res://.godot/imported/cone_b_blur.png-acacb46e426f02974e18899837add847.s3tc.ctex"
+path.etc2="res://.godot/imported/cone_b_blur.png-acacb46e426f02974e18899837add847.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/lights/light_textures/cone_b_blur.png"
-dest_files=["res://.godot/imported/cone_b_blur.png-acacb46e426f02974e18899837add847.s3tc.ctex"]
+dest_files=["res://.godot/imported/cone_b_blur.png-acacb46e426f02974e18899837add847.s3tc.ctex", "res://.godot/imported/cone_b_blur.png-acacb46e426f02974e18899837add847.etc2.ctex"]
 
 [params]
 

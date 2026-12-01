@@ -5,6 +5,7 @@ const SAVE_PATH := "user://settings.cfg"
 
 const SECTION_AUDIO := "audio"
 const SECTION_DISPLAY := "display"
+const SECTION_CONTROLS := "controls"
 
 const AUDIO_BUSES: Array[StringName] = [
 	&"Master",
@@ -20,6 +21,12 @@ enum WindowModeOption {
 	BORDERLESS = 2,
 }
 
+enum MobileControlsMode {
+	AUTO = 0,
+	ON = 1,
+	OFF = 2,
+}
+
 var volumes: Dictionary = {
 	&"Master": 1.0,
 	&"Music": 1.0,
@@ -30,6 +37,7 @@ var volumes: Dictionary = {
 
 var window_mode: int = WindowModeOption.WINDOWED
 var vsync_enabled: bool = true
+var mobile_controls_mode: int = MobileControlsMode.AUTO
 
 
 func reset_to_defaults() -> void:
@@ -37,6 +45,7 @@ func reset_to_defaults() -> void:
 		volumes[bus] = 1.0
 	window_mode = WindowModeOption.WINDOWED
 	vsync_enabled = true
+	mobile_controls_mode = MobileControlsMode.AUTO
 
 
 func get_volume(bus_name: StringName) -> float:
@@ -51,12 +60,26 @@ static func is_web() -> bool:
 	return OS.has_feature("web")
 
 
+static func is_mobile_native() -> bool:
+	return OS.has_feature("android") or OS.has_feature("ios")
+
+
 func apply_all() -> void:
 	for bus in AUDIO_BUSES:
 		AudioManager.set_bus_linear_volume(bus, get_volume(bus))
-	if not is_web():
+	if not is_web() and not is_mobile_native():
 		apply_window_mode(window_mode)
 		apply_vsync(vsync_enabled)
+	apply_mobile_controls_mode(mobile_controls_mode)
+
+
+static func apply_mobile_controls_mode(mode: int) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	if not tree or not tree.root:
+		return
+	var platform_input := tree.root.get_node_or_null("PlatformInput")
+	if platform_input and platform_input.has_method("set_mobile_controls_mode"):
+		platform_input.set_mobile_controls_mode(mode)
 
 
 static func apply_window_mode(mode_option: int) -> void:
@@ -100,6 +123,8 @@ static func load_or_create(path: String = SAVE_PATH) -> GameSettings:
 	var saved_mode := int(cfg.get_value(SECTION_DISPLAY, "window_mode", WindowModeOption.WINDOWED))
 	settings.window_mode = clampi(saved_mode, WindowModeOption.WINDOWED, WindowModeOption.BORDERLESS)
 	settings.vsync_enabled = bool(cfg.get_value(SECTION_DISPLAY, "vsync", true))
+	var saved_mobile := int(cfg.get_value(SECTION_CONTROLS, "mobile_controls_mode", MobileControlsMode.AUTO))
+	settings.mobile_controls_mode = clampi(saved_mobile, MobileControlsMode.AUTO, MobileControlsMode.OFF)
 	return settings
 
 
@@ -116,4 +141,5 @@ func save_to_disk(path: String = SAVE_PATH) -> Error:
 		cfg.set_value(SECTION_AUDIO, key, get_volume(bus))
 	cfg.set_value(SECTION_DISPLAY, "window_mode", window_mode)
 	cfg.set_value(SECTION_DISPLAY, "vsync", vsync_enabled)
+	cfg.set_value(SECTION_CONTROLS, "mobile_controls_mode", mobile_controls_mode)
 	return cfg.save(path)

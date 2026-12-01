@@ -29,17 +29,20 @@ var _current_cursor: Texture2D = null
 var _use_software_cursor: bool = false
 var _web_cursor_layer: CanvasLayer = null
 var _web_cursor: TextureRect = null
+var _touch_progress_icon: TextureRect = null
 
 
 func _ready() -> void:
 	_cursor_ring.visible = false
 	_status_label.text = ""
-	_use_software_cursor = OS.has_feature("web")
+	_setup_touch_progress_icon()
+	_use_software_cursor = OS.has_feature("web") and not PlatformInput.is_touch_controls_active()
 	if _use_software_cursor:
 		process_mode = Node.PROCESS_MODE_ALWAYS
 		_setup_software_cursor()
 		Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
 	_apply_cursor(CURSOR_DEFAULT)
+	PlatformInput.touch_controls_changed.connect(_on_touch_controls_changed)
 
 	if player:
 		player.interaction_started.connect(_on_interaction_started)
@@ -51,10 +54,36 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if PlatformInput.touch_controls_changed.is_connected(_on_touch_controls_changed):
+		PlatformInput.touch_controls_changed.disconnect(_on_touch_controls_changed)
 	if _use_software_cursor:
 		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	else:
+	elif not PlatformInput.is_touch_controls_active():
 		Input.set_custom_mouse_cursor(CURSOR_DEFAULT, Input.CURSOR_ARROW, cursor_hotspot)
+
+
+func _on_touch_controls_changed(enabled: bool) -> void:
+	if is_instance_valid(_web_cursor):
+		_web_cursor.visible = not enabled
+	if enabled and _use_software_cursor:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+	elif not enabled and _use_software_cursor:
+		Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+	if not enabled and is_instance_valid(_touch_progress_icon):
+		_touch_progress_icon.visible = false
+	_on_interaction_hint_changed(_current_hint)
+
+
+func _setup_touch_progress_icon() -> void:
+	_touch_progress_icon = TextureRect.new()
+	_touch_progress_icon.name = "TouchProgressIcon"
+	_touch_progress_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_touch_progress_icon.custom_minimum_size = Vector2(64, 64)
+	_touch_progress_icon.size = Vector2(64, 64)
+	_touch_progress_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_touch_progress_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_touch_progress_icon.visible = false
+	add_child(_touch_progress_icon)
 
 
 func _notification(what: int) -> void:
@@ -67,6 +96,14 @@ func _notification(what: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	var touch_mode := PlatformInput.is_touch_controls_active()
+	if touch_mode:
+		_update_touch_indicators()
+		return
+
+	if is_instance_valid(_touch_progress_icon):
+		_touch_progress_icon.visible = false
+
 	var mouse_pos := get_viewport().get_mouse_position()
 	if _use_software_cursor and is_instance_valid(_web_cursor):
 		_web_cursor.position = mouse_pos - cursor_hotspot
@@ -76,6 +113,44 @@ func _process(_delta: float) -> void:
 	if _prompt.visible and not get_tree().paused:
 		var limit := get_viewport().get_visible_rect().size - _prompt.size - Vector2(8, 8)
 		_prompt.position = (mouse_pos + Vector2(20, 26)).clamp(Vector2(8, 8), limit.max(Vector2(8, 8)))
+
+
+func _update_touch_indicators() -> void:
+	if get_tree().paused or not is_instance_valid(player):
+		if is_instance_valid(_touch_progress_icon):
+			_touch_progress_icon.visible = false
+		return
+
+	var target := player.get_interaction_focus_target()
+	var camera := get_viewport().get_camera_3d()
+	if not is_instance_valid(target) or not camera:
+		if is_instance_valid(_touch_progress_icon):
+			_touch_progress_icon.visible = false
+		return
+
+	var target_root := target.get_character_root()
+	if not is_instance_valid(target_root):
+		if is_instance_valid(_touch_progress_icon):
+			_touch_progress_icon.visible = false
+		return
+
+	var head_world := target_root.global_position + Vector3(0.0, 2.35, 0.0)
+	var head_screen := camera.unproject_position(head_world)
+	var vp_size := get_viewport().get_visible_rect().size
+
+	var show_icon := _active or _current_hint == Player.InteractionHint.RELEASE or _current_hint == Player.InteractionHint.WAIT
+	if is_instance_valid(_touch_progress_icon):
+		_touch_progress_icon.visible = show_icon
+		if show_icon:
+			_touch_progress_icon.texture = _current_cursor if _current_cursor else CURSOR_DEFAULT
+			var icon_pos := head_screen - _touch_progress_icon.size * 0.5 - Vector2(0.0, 28.0)
+			_touch_progress_icon.position = icon_pos.clamp(Vector2(8.0, 8.0), (vp_size - _touch_progress_icon.size - Vector2(8.0, 8.0)).max(Vector2(8.0, 8.0)))
+
+	if _prompt.visible:
+		var prompt_x := head_screen.x - _prompt.size.x * 0.5
+		var prompt_y := head_screen.y - _prompt.size.y - (74.0 if show_icon else 24.0)
+		var limit := vp_size - _prompt.size - Vector2(8.0, 8.0)
+		_prompt.position = Vector2(prompt_x, prompt_y).clamp(Vector2(8.0, 8.0), limit.max(Vector2(8.0, 8.0)))
 
 
 func _setup_software_cursor() -> void:
@@ -97,21 +172,22 @@ func _setup_software_cursor() -> void:
 
 func _on_interaction_hint_changed(hint: Player.InteractionHint) -> void:
 	_current_hint = hint
+	var touch_mode := PlatformInput.is_touch_controls_active()
 	match hint:
 		Player.InteractionHint.APPROACH:
 			_prompt_label.text = "Přijdi blíž"
 		Player.InteractionHint.TALK:
-			_prompt_label.text = "Drž levé tlačítko | Promluvit"
+			_prompt_label.text = "Drž prst | Promluvit" if touch_mode else "Drž levé tlačítko | Promluvit"
 		Player.InteractionHint.QUEST_UNAVAILABLE:
 			_prompt_label.text = "Řiď se aktuálním úkolem"
 		Player.InteractionHint.PROTECTED:
 			_prompt_label.text = "Cíl je v bezpečí"
 		Player.InteractionHint.ATTACK:
-			_prompt_label.text = "Drž levé tlačítko | Zaútočit"
+			_prompt_label.text = "Drž prst | Zaútočit" if touch_mode else "Drž levé tlačítko | Zaútočit"
 		Player.InteractionHint.WAIT:
 			_prompt_label.text = "Cíl tě vidí | Počkej, až se otočí"
 		Player.InteractionHint.RELEASE:
-			_prompt_label.text = "Cíl tě vidí | Pusť tlačítko"
+			_prompt_label.text = "Cíl tě vidí | Pusť prst" if touch_mode else "Cíl tě vidí | Pusť tlačítko"
 	_prompt.visible = hint != Player.InteractionHint.NONE
 	_prompt.set_deferred("size", Vector2.ZERO)
 	_refresh_cursor()
@@ -174,6 +250,8 @@ func _apply_cursor(tex: Texture2D) -> void:
 	if not tex or tex == _current_cursor:
 		return
 	_current_cursor = tex
+	if PlatformInput.is_touch_controls_active():
+		return
 	if _use_software_cursor:
 		if is_instance_valid(_web_cursor) and not get_tree().paused:
 			_web_cursor.texture = tex

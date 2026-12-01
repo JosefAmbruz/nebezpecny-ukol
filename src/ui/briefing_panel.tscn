@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://cb6pjju7k7r3y" path="res://src/ui/briefing_panel.gd" id="1_script"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://src/ui/touch_scroll_container.gd" id="3_touch_scroll"]
 
 [node name="BriefingPanel" type="PanelContainer" unique_id=664983950]
 custom_minimum_size = Vector2(1500, 0)
@@ -22,6 +23,7 @@ horizontal_alignment = 1
 
 [node name="Columns" type="HBoxContainer" parent="Content" unique_id=336848510]
 layout_mode = 2
+size_flags_vertical = 3
 theme_override_constants/separation = 22
 
 [node name="StoryPanel" type="PanelContainer" parent="Content/Columns" unique_id=913300340]
@@ -43,9 +45,18 @@ text = "ZADÁNÍ OD PADRINA PACATA"
 [node name="StorySeparator" type="HSeparator" parent="Content/Columns/StoryPanel/StoryVBox" unique_id=970095636]
 layout_mode = 2
 
-[node name="StoryText" type="RichTextLabel" parent="Content/Columns/StoryPanel/StoryVBox" unique_id=1841841680]
+[node name="StoryScroll" type="ScrollContainer" parent="Content/Columns/StoryPanel/StoryVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 560)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+script = ExtResource("3_touch_scroll")
+
+[node name="StoryText" type="RichTextLabel" parent="Content/Columns/StoryPanel/StoryVBox/StoryScroll" unique_id=1841841680]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_font_sizes/normal_font_size = 20
@@ -86,9 +97,18 @@ text = "OVLÁDÁNÍ A PRAVIDLA"
 [node name="ControlsSeparator" type="HSeparator" parent="Content/Columns/ControlsPanel/ControlsVBox" unique_id=1990496180]
 layout_mode = 2
 
-[node name="ControlsText" type="RichTextLabel" parent="Content/Columns/ControlsPanel/ControlsVBox" unique_id=717208361]
+[node name="ControlsScroll" type="ScrollContainer" parent="Content/Columns/ControlsPanel/ControlsVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 560)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+script = ExtResource("3_touch_scroll")
+
+[node name="ControlsText" type="RichTextLabel" parent="Content/Columns/ControlsPanel/ControlsVBox/ControlsScroll" unique_id=717208361]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_font_sizes/normal_font_size = 20

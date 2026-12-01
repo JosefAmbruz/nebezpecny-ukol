@@ -2,6 +2,7 @@ class_name Player
 extends CharacterBody3D
 
 enum InteractionHint { NONE, APPROACH, TALK, QUEST_UNAVAILABLE, PROTECTED, ATTACK, WAIT, RELEASE }
+enum TouchPointerMode { PENDING, INTERACT, HORIZONTAL, VERTICAL_DONE }
 
 signal interaction_started(target: InteractableNpc, kind: InteractableNpc.InteractionKind)
 signal interaction_progress_changed(progress: float, kind: InteractableNpc.InteractionKind)
@@ -15,6 +16,13 @@ signal killed_by_assassin(attacker: Node3D, death_animation: Tween)
 
 const INTERACTABLE_NPC_MASK: int = 1 << 1 # Layer 2: InteractableNPC
 const BALLOON_SCENE: PackedScene = preload("res://src/characters/balloon_visual.tscn")
+const TOUCH_HORIZONTAL_DEADZONE: float = 32.0
+const TOUCH_HORIZONTAL_MAX_ANCHOR_DIST: float = 110.0
+const TOUCH_VERTICAL_LANE_THRESHOLD: float = 115.0
+const TOUCH_VERTICAL_DOMINANCE_RATIO: float = 1.5
+const TOUCH_HORIZONTAL_DOMINANCE_RATIO: float = 1.15
+const TOUCH_SWIPE_CANCEL_INTERACT_DIST: float = 42.0
+const TOUCH_INTERACT_HOLD_DELAY_MS: int = 100
 
 @export var visuals: CharacterVisuals
 @export var safe_detector: Area3D
@@ -80,6 +88,11 @@ var _interact_elapsed: float = 0.0
 var _caught_grace_elapsed: float = 0.0
 var _footstep_override: AudioStream = null
 var _step_timer: float = 0.0
+var _touch_interact_index: int = -1
+var _touch_interact_pos: Vector2 = Vector2.ZERO
+var _touch_hovered_target: InteractableNpc = null
+var _touch_pointers: Dictionary = {}
+var _touch_move_x: float = 0.0
 
 
 func _ready() -> void:
@@ -205,8 +218,181 @@ func _handle_lane_input() -> void:
 func set_movement_locked(locked: bool) -> void:
 	movement_locked = locked
 	if locked:
+		_clear_touch_interaction()
+		_clear_touch_gesture()
 		_cancel_interaction()
 		_set_interaction_hint(InteractionHint.NONE)
+
+
+func _clear_touch_interaction() -> void:
+	_touch_interact_index = -1
+	_touch_hovered_target = null
+	_pending_lane_target = null
+
+
+func _clear_touch_gesture() -> void:
+	_touch_pointers.clear()
+	_touch_move_x = 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_alive or movement_locked or not PlatformInput.is_touch_controls_active():
+		return
+
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		_handle_touch_world_pointer(touch.index, touch.position, touch.pressed)
+	elif event is InputEventScreenDrag:
+		var drag := event as InputEventScreenDrag
+		_handle_touch_world_drag(drag.index, drag.position)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.device != InputEvent.DEVICE_ID_EMULATION and mb.button_index == MOUSE_BUTTON_LEFT:
+			_handle_touch_world_pointer(-2, mb.position, mb.pressed)
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.device != InputEvent.DEVICE_ID_EMULATION and (mm.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+			_handle_touch_world_drag(-2, mm.position)
+
+
+func _handle_touch_world_pointer(pointer_id: int, pos: Vector2, pressed: bool) -> void:
+	if pressed:
+		var candidate: InteractableNpc = null
+		if not _is_leaning and _touch_interact_index == -1:
+			candidate = _pick_npc_at_screen_pos(pos, true)
+		var entry := {
+			"mode": TouchPointerMode.PENDING,
+			"origin": pos,
+			"anchor_x": pos.x,
+			"move_x": 0.0,
+			"pressed_ms": Time.get_ticks_msec(),
+			"candidate_npc": candidate,
+		}
+		_touch_pointers[pointer_id] = entry
+		_recompute_touch_move_x()
+	else:
+		var released_mode: int = TouchPointerMode.PENDING
+		if _touch_pointers.has(pointer_id):
+			var entry: Dictionary = _touch_pointers[pointer_id]
+			released_mode = int(entry.get("mode", TouchPointerMode.PENDING))
+			_touch_pointers.erase(pointer_id)
+		if pointer_id == _touch_interact_index:
+			_clear_touch_interaction()
+			_cancel_interaction()
+		elif released_mode == TouchPointerMode.PENDING and not _is_leaning and _touch_interact_index == -1:
+			# Krátký tap bez swipu otočí směr pohledu
+			var tap_world := _screen_pos_to_world_point(pos)
+			_looking_right = tap_world.x >= global_position.x
+		_recompute_touch_move_x()
+
+
+func _promote_pending_touch_interactions() -> void:
+	if _is_leaning or _touch_interact_index != -1 or _touch_pointers.is_empty():
+		return
+	var now_ms := Time.get_ticks_msec()
+	for pid in _touch_pointers:
+		var entry: Dictionary = _touch_pointers[pid]
+		if int(entry["mode"]) != TouchPointerMode.PENDING:
+			continue
+		var candidate := entry.get("candidate_npc") as InteractableNpc
+		if not is_instance_valid(candidate):
+			continue
+		if now_ms - int(entry.get("pressed_ms", now_ms)) < TOUCH_INTERACT_HOLD_DELAY_MS:
+			continue
+		entry["mode"] = TouchPointerMode.INTERACT
+		entry["candidate_npc"] = null
+		_touch_interact_index = int(pid)
+		_touch_interact_pos = entry["origin"]
+		_touch_hovered_target = candidate
+		_pending_lane_target = null
+		var root := candidate.get_character_root()
+		if is_instance_valid(root):
+			_looking_right = root.global_position.x >= global_position.x
+		if candidate.get_lane_index() != current_lane:
+			move_to_lane(candidate.get_lane_index())
+			_pending_lane_target = candidate
+		else:
+			_try_begin_interaction(candidate)
+		return
+
+
+func _handle_touch_world_drag(pointer_id: int, pos: Vector2) -> void:
+	if not _touch_pointers.has(pointer_id):
+		return
+
+	var entry: Dictionary = _touch_pointers[pointer_id]
+	var mode: int = int(entry["mode"])
+	var origin: Vector2 = entry["origin"]
+
+	if mode == TouchPointerMode.INTERACT:
+		_touch_interact_pos = pos
+		# Pokud už jiný prst řídí chůzi, držený prst na NPC drží lovení bez zrušení
+		if _has_other_horizontal_pointer(pointer_id):
+			return
+		if pos.distance_to(origin) < TOUCH_SWIPE_CANCEL_INTERACT_DIST:
+			return
+		# Jediný prst z NPC výrazně swipnul -> zrušíme interakci a přepneme na pohyb/switch
+		_clear_touch_interaction()
+		_cancel_interaction()
+		mode = TouchPointerMode.PENDING
+		entry["mode"] = mode
+
+	if mode == TouchPointerMode.PENDING:
+		var delta := pos - origin
+		if delta.length() >= 18.0:
+			entry["candidate_npc"] = null
+		var abs_x := absf(delta.x)
+		var abs_y := absf(delta.y)
+		# 1. Delší, jasně vertikální swipe = jednorázový switch pruhu (zamkne tento prst)
+		if abs_y >= TOUCH_VERTICAL_LANE_THRESHOLD and abs_y > abs_x * TOUCH_VERTICAL_DOMINANCE_RATIO:
+			entry["mode"] = TouchPointerMode.VERTICAL_DONE
+			entry["move_x"] = 0.0
+			entry["candidate_npc"] = null
+			if not is_instance_valid(_active_target):
+				_pending_lane_target = null
+				if delta.y < 0.0:
+					move_to_lane(current_lane + 1)
+				else:
+					move_to_lane(current_lane - 1)
+			_recompute_touch_move_x()
+			return
+		# 2. Horizontální pohyb = zamkne tento prst na osu X (ujetí na Y pruh nikdy nepřepne)
+		if abs_x >= TOUCH_HORIZONTAL_DEADZONE and abs_x >= abs_y * TOUCH_HORIZONTAL_DOMINANCE_RATIO:
+			entry["mode"] = TouchPointerMode.HORIZONTAL
+			entry["anchor_x"] = origin.x
+			entry["candidate_npc"] = null
+			mode = TouchPointerMode.HORIZONTAL
+		else:
+			return
+
+	if mode == TouchPointerMode.HORIZONTAL:
+		var anchor_x: float = float(entry["anchor_x"])
+		var dx: float = pos.x - anchor_x
+		if absf(dx) >= TOUCH_HORIZONTAL_DEADZONE:
+			entry["move_x"] = 1.0 if dx > 0.0 else -1.0
+			if absf(dx) > TOUCH_HORIZONTAL_MAX_ANCHOR_DIST:
+				entry["anchor_x"] = pos.x - signf(dx) * TOUCH_HORIZONTAL_MAX_ANCHOR_DIST
+		else:
+			entry["move_x"] = 0.0
+		_recompute_touch_move_x()
+
+
+func _has_other_horizontal_pointer(exclude_id: int) -> bool:
+	for pid in _touch_pointers:
+		if int(pid) != exclude_id and int((_touch_pointers[pid] as Dictionary)["mode"]) == TouchPointerMode.HORIZONTAL:
+			return true
+	return false
+
+
+func _recompute_touch_move_x() -> void:
+	var move_x := 0.0
+	for pid in _touch_pointers:
+		var entry: Dictionary = _touch_pointers[pid]
+		if int(entry["mode"]) == TouchPointerMode.HORIZONTAL:
+			var val := float(entry["move_x"])
+			if absf(val) > 0.01:
+				move_x = val
+	_touch_move_x = move_x
 
 
 func set_combining(combining: bool) -> void:
@@ -231,6 +417,8 @@ func _handle_movement(delta: float) -> void:
 		return
 
 	var input_x := Input.get_axis(&"move_left", &"move_right")
+	if PlatformInput.is_touch_controls_active() and absf(_touch_move_x) > 0.01:
+		input_x = _touch_move_x
 
 	if _is_leaning:
 		# Pohybem do strany se hráč může z opření plynule uvolnit
@@ -274,8 +462,23 @@ func _update_gaze_and_visuals() -> void:
 		visuals.play_state(&"lean")
 		return
 
-	_cursor_world_point = get_cursor_world_point()
-	_looking_right = _cursor_world_point.x >= global_position.x
+	if PlatformInput.is_touch_controls_active():
+		var focus_npc := get_interaction_focus_target()
+		if is_instance_valid(focus_npc):
+			var focus_root := focus_npc.get_character_root()
+			if is_instance_valid(focus_root):
+				_looking_right = focus_root.global_position.x >= global_position.x
+		elif absf(velocity.x) > 0.1:
+			_looking_right = velocity.x > 0.0
+		var base_z := visuals.global_position.z if visuals else global_position.z
+		_cursor_world_point = Vector3(
+			global_position.x + (3.0 if _looking_right else -3.0),
+			global_position.y + 1.35,
+			base_z + 1.5
+		)
+	else:
+		_cursor_world_point = get_cursor_world_point()
+		_looking_right = _cursor_world_point.x >= global_position.x
 	visuals.look_at_world_point(_cursor_world_point)
 
 	if absf(velocity.x) > 0.1:
@@ -363,6 +566,26 @@ func is_safe_from_attack() -> bool:
 	return _is_leaning or _is_in_passive_immunity_zone()
 
 
+func is_leaning() -> bool:
+	return _is_leaning
+
+
+func can_lean_now() -> bool:
+	return _last_reported_can_lean
+
+
+func get_interaction_focus_target() -> InteractableNpc:
+	if is_instance_valid(_active_target):
+		return _active_target
+	if is_instance_valid(_pending_lane_target):
+		return _pending_lane_target
+	if is_instance_valid(_touch_hovered_target):
+		return _touch_hovered_target
+	if is_instance_valid(_hovered_glow_target):
+		return _hovered_glow_target
+	return null
+
+
 func is_looking_right() -> bool:
 	return _looking_right
 
@@ -377,17 +600,28 @@ func is_looking_at(target: Node3D) -> bool:
 
 func _handle_interaction(delta: float) -> void:
 	if _is_leaning or movement_locked:
+		_clear_touch_interaction()
 		_cancel_interaction()
 		_set_hovered_glow_target(null)
 		_set_interaction_hint(InteractionHint.NONE)
 		return
 
-	var hovered := _pick_npc_under_cursor()
-	var focus := _active_target if is_instance_valid(_active_target) else hovered
+	var touch_mode := PlatformInput.is_touch_controls_active()
+	if touch_mode:
+		_promote_pending_touch_interactions()
+	var hovered: InteractableNpc = null
+	if touch_mode:
+		hovered = _touch_hovered_target if (_touch_interact_index != -1 and is_instance_valid(_touch_hovered_target)) else null
+	else:
+		hovered = _pick_npc_under_cursor()
+
+	var focus := _active_target if is_instance_valid(_active_target) else (_pending_lane_target if is_instance_valid(_pending_lane_target) else hovered)
 	_set_hovered_glow_target(focus)
 	_set_interaction_hint(_get_interaction_hint(focus))
 
-	if Input.is_action_just_pressed(&"interact"):
+	var is_holding_interact := (_touch_interact_index != -1) if touch_mode else Input.is_action_pressed(&"interact")
+
+	if not touch_mode and Input.is_action_just_pressed(&"interact"):
 		_pending_lane_target = null
 		if hovered and hovered.get_lane_index() != current_lane:
 			move_to_lane(hovered.get_lane_index())
@@ -396,18 +630,29 @@ func _handle_interaction(delta: float) -> void:
 			_try_begin_interaction(hovered)
 
 	if is_instance_valid(_pending_lane_target):
-		if not Input.is_action_pressed(&"interact"):
+		if not is_holding_interact:
 			_pending_lane_target = null
 		elif not (_lane_tween and _lane_tween.is_running()):
 			var pending := _pending_lane_target
 			_pending_lane_target = null
 			_try_begin_interaction(pending)
 
+	# V dotykovém režimu: pokud držím prst na NPC z dálky a druhým palcem k němu doběhnu, interakce se sama rozjede
+	if (
+		touch_mode
+		and is_holding_interact
+		and not is_instance_valid(_active_target)
+		and not is_instance_valid(_pending_lane_target)
+		and is_instance_valid(_touch_hovered_target)
+		and _touch_hovered_target.get_lane_index() == current_lane
+	):
+		_try_begin_interaction(_touch_hovered_target)
+
 	if not is_instance_valid(_active_target):
 		_cancel_interaction()
 		return
 
-	if not Input.is_action_pressed(&"interact"):
+	if not is_holding_interact:
 		_cancel_interaction()
 		return
 
@@ -447,6 +692,7 @@ func _handle_interaction(delta: float) -> void:
 		_active_target = null
 		_interact_elapsed = 0.0
 		_caught_grace_elapsed = 0.0
+		_clear_touch_interaction()
 
 		if completed_kind == InteractableNpc.InteractionKind.ASSASSINATE and visuals:
 			visuals.play_attack(completed_target.get_character_root())
@@ -541,13 +787,35 @@ func _is_within_interact_range(target: InteractableNpc) -> bool:
 
 
 func _pick_npc_under_cursor() -> InteractableNpc:
+	return _pick_npc_at_screen_pos(get_viewport().get_mouse_position(), false)
+
+
+func _pick_npc_at_screen_pos(screen_pos: Vector2, with_touch_tolerance: bool) -> InteractableNpc:
+	var direct := _raycast_npc_at_screen_pos(screen_pos)
+	if direct or not with_touch_tolerance:
+		return direct
+
+	# Jemný dotekový poloměr pro prst (pokud uživatel těsně mine hitbox postavy)
+	const OFFSETS: Array[Vector2] = [
+		Vector2(0.0, -28.0),
+		Vector2(28.0, 0.0),
+		Vector2(-28.0, 0.0),
+		Vector2(0.0, 28.0),
+	]
+	for offset in OFFSETS:
+		var candidate := _raycast_npc_at_screen_pos(screen_pos + offset)
+		if candidate:
+			return candidate
+	return null
+
+
+func _raycast_npc_at_screen_pos(screen_pos: Vector2) -> InteractableNpc:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return null
 
-	var mouse_pos := get_viewport().get_mouse_position()
-	var ray_origin := camera.project_ray_origin(mouse_pos)
-	var ray_end := ray_origin + camera.project_ray_normal(mouse_pos) * raycast_length
+	var ray_origin := camera.project_ray_origin(screen_pos)
+	var ray_end := ray_origin + camera.project_ray_normal(screen_pos) * raycast_length
 
 	var query := PhysicsRayQueryParameters3D.create(ray_origin, ray_end, INTERACTABLE_NPC_MASK)
 	query.collide_with_areas = true
@@ -565,6 +833,8 @@ func on_killed_by_assassin(attacker: Node3D) -> void:
 		return
 	is_alive = false
 	velocity = Vector3.ZERO
+	_clear_touch_interaction()
+	_clear_touch_gesture()
 	_cancel_interaction()
 	_stop_leaning()
 	is_combining = false
@@ -622,13 +892,16 @@ func _emit_safe_state_if_changed() -> void:
 
 ## Vrátí pozici kurzoru promítnutou na rovinu postavy
 func get_cursor_world_point(camera_z_offset: float = 1.5) -> Vector3:
+	return _screen_pos_to_world_point(get_viewport().get_mouse_position(), camera_z_offset)
+
+
+func _screen_pos_to_world_point(screen_pos: Vector2, camera_z_offset: float = 1.5) -> Vector3:
 	var camera := get_viewport().get_camera_3d()
 	if not camera:
 		return global_position + Vector3.FORWARD
 
-	var mouse_pos := get_viewport().get_mouse_position()
-	var ray_origin := camera.project_ray_origin(mouse_pos)
-	var ray_dir := camera.project_ray_normal(mouse_pos)
+	var ray_origin := camera.project_ray_origin(screen_pos)
+	var ray_dir := camera.project_ray_normal(screen_pos)
 
 	# Svislá rovina kolmá na osu Z před skutečným vizuálem postavy (funguje ve všech 3 pruzích)
 	var base_z := visuals.global_position.z if visuals else global_position.z

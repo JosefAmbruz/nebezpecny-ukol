@@ -94,7 +94,12 @@ func _sync_zone_visual() -> void:
 func set_prompt_visible(show_prompt: bool) -> void:
 	var prompt := get_node_or_null("LeanPrompt") as Node3D
 	if prompt:
-		prompt.visible = show_prompt and not is_passive_immunity
+		var touch_mode := false
+		if not Engine.is_editor_hint():
+			var platform_input := get_node_or_null("/root/PlatformInput")
+			if platform_input and platform_input.has_method("is_touch_controls_active"):
+				touch_mode = bool(platform_input.is_touch_controls_active())
+		prompt.visible = show_prompt and not is_passive_immunity and not touch_mode
 
 
 func align_to_lane_system(lane_system: LaneSystem) -> void:

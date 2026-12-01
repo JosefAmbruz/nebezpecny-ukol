@@ -17,6 +17,7 @@ const SCORE_COLOR_GAIN: Color = Color(0.32, 0.95, 0.45, 1.0)
 @export var score_flash_hold: float = 0.25
 @export var score_flash_fade: float = 0.35
 
+@onready var _top_left_panel: Control = $TopLeftPanel
 @onready var _quest_icon: TextureRect = %QuestIcon
 @onready var _quest_label: Label = %QuestLabel
 @onready var _deadline_label: Label = %DeadlineLabel
@@ -31,6 +32,7 @@ const SCORE_COLOR_GAIN: Color = Color(0.32, 0.95, 0.45, 1.0)
 @onready var _combine_button: Button = %CombineButton
 @onready var _combine_progress_panel: Control = %CombineProgressPanel
 @onready var _combine_progress_bar: ProgressBar = %CombineProgressBar
+@onready var _top_right_container: Control = $TopRightContainer
 @onready var _toothbrush_container: HBoxContainer = %ToothbrushContainer
 @onready var _location_map_container: Control = %LocationMapContainer
 @onready var _location_map_bar: LocationMapBar = %LocationMapBar
@@ -50,9 +52,17 @@ var _combine_pop_tween: Tween = null
 var _can_combine: bool = false
 var _is_combining: bool = false
 var _was_combined: bool = false
+var _top_right_base_left: float = -460.0
+var _top_right_base_right: float = -24.0
+var _top_left_base_right: float = 476.0
 
 
 func _ready() -> void:
+	if is_instance_valid(_top_right_container):
+		_top_right_base_left = _top_right_container.offset_left
+		_top_right_base_right = _top_right_container.offset_right
+	if is_instance_valid(_top_left_panel):
+		_top_left_base_right = _top_left_panel.offset_right
 	_end_game_panel.visible = false
 	if _survival_end_panel:
 		_survival_end_panel.visible = false
@@ -64,6 +74,35 @@ func _ready() -> void:
 	set_toothbrushes(3, 0)
 	_update_score_text(0)
 	_set_score_label_color(SCORE_COLOR_DEFAULT)
+	_apply_mobile_hud_layout()
+	PlatformInput.touch_controls_changed.connect(_on_touch_controls_changed)
+	var vp := get_viewport()
+	if vp:
+		vp.size_changed.connect(_apply_mobile_hud_layout)
+
+
+func _exit_tree() -> void:
+	if PlatformInput.touch_controls_changed.is_connected(_on_touch_controls_changed):
+		PlatformInput.touch_controls_changed.disconnect(_on_touch_controls_changed)
+
+
+func _on_touch_controls_changed(_enabled: bool) -> void:
+	_apply_mobile_hud_layout()
+
+
+func _apply_mobile_hud_layout() -> void:
+	if is_instance_valid(_top_right_container):
+		if PlatformInput.is_touch_controls_active():
+			var insets := PlatformInput.get_safe_area_insets(get_viewport())
+			# Posunout kartáčky doleva jen na mobilu, aby se nekryly s tlačítkem Pauzy (96 px + mezera)
+			var shift := 124.0 + float(insets["right"])
+			_top_right_container.offset_left = _top_right_base_left - shift
+			_top_right_container.offset_right = _top_right_base_right - shift
+		else:
+			_top_right_container.offset_left = _top_right_base_left
+			_top_right_container.offset_right = _top_right_base_right
+	if is_instance_valid(_top_left_panel):
+		_top_left_panel.offset_right = _top_left_base_right + (84.0 if PlatformInput.is_touch_controls_active() else 0.0)
 
 
 func set_toothbrushes(total: int, broken: int) -> void:
@@ -295,7 +334,7 @@ func _get_combined_icon() -> Texture2D:
 func show_defense_prompt() -> void:
 	if _defense_feedback:
 		_defense_feedback.kill()
-	%DefenseLabel.text = "[F] Odraz útok"
+	%DefenseLabel.text = "Klepni kamkoli | Odraz útok" if PlatformInput.is_touch_controls_active() else "[F] Odraz útok"
 	set_defense_progress(1.0)
 	$TopLeftPanel.hide()
 	if _score_panel:

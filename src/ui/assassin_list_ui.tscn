@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/mobile/phone_model.tscn" id="2_phone"]
 [ext_resource type="Texture2D" uid="uid://bf787vxtx60wf" path="res://assets/ui/keyboard_and_mouse/keyboard_tab.png" id="3_4d23f"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="3_theme"]
+[ext_resource type="Script" path="res://src/ui/touch_scroll_container.gd" id="4_touch_scroll"]
 
 [sub_resource type="Environment" id="Environment_phone"]
 background_mode = 1
@@ -178,6 +179,7 @@ text = "Najdi stejné tváře v davu."
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+script = ExtResource("4_touch_scroll")
 
 [node name="EntriesContainer" type="GridContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer" unique_id=1903993060]
 unique_name_in_owner = true

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://eyxylhneqkgj"
 path.s3tc="res://.godot/imported/Materil.194_baseColor.png-3ab3c392d34e9a7f5df3f45cb8acf81d.s3tc.ctex"
+path.etc2="res://.godot/imported/Materil.194_baseColor.png-3ab3c392d34e9a7f5df3f45cb8acf81d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/mobile/textures/Materil.194_baseColor.png"
-dest_files=["res://.godot/imported/Materil.194_baseColor.png-3ab3c392d34e9a7f5df3f45cb8acf81d.s3tc.ctex"]
+dest_files=["res://.godot/imported/Materil.194_baseColor.png-3ab3c392d34e9a7f5df3f45cb8acf81d.s3tc.ctex", "res://.godot/imported/Materil.194_baseColor.png-3ab3c392d34e9a7f5df3f45cb8acf81d.etc2.ctex"]
 
 [params]
 

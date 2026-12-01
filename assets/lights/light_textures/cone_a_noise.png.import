@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://dplsmco8jyk2n"
 path.s3tc="res://.godot/imported/cone_a_noise.png-96fcedb95062f9adac02d04a845efc00.s3tc.ctex"
+path.etc2="res://.godot/imported/cone_a_noise.png-96fcedb95062f9adac02d04a845efc00.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/lights/light_textures/cone_a_noise.png"
-dest_files=["res://.godot/imported/cone_a_noise.png-96fcedb95062f9adac02d04a845efc00.s3tc.ctex"]
+dest_files=["res://.godot/imported/cone_a_noise.png-96fcedb95062f9adac02d04a845efc00.s3tc.ctex", "res://.godot/imported/cone_a_noise.png-96fcedb95062f9adac02d04a845efc00.etc2.ctex"]
 
 [params]
 

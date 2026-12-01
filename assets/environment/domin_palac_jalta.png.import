@@ -3,22 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cj1awlsbrc5oj"
-path.s3tc="res://.godot/imported/domin_palac_jalta.png-a74100cc0aeeaf903388b81a7fa1f76d.s3tc.ctex"
+path="res://.godot/imported/domin_palac_jalta.png-a74100cc0aeeaf903388b81a7fa1f76d.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
-"vram_texture": true
+"vram_texture": false
 }
 
 [deps]
 
 source_file="res://assets/environment/domin_palac_jalta.png"
-dest_files=["res://.godot/imported/domin_palac_jalta.png-a74100cc0aeeaf903388b81a7fa1f76d.s3tc.ctex"]
+dest_files=["res://.godot/imported/domin_palac_jalta.png-a74100cc0aeeaf903388b81a7fa1f76d.ctex"]
 
 [params]
 
-compress/mode=2
+compress/mode=1
 compress/high_quality=false
-compress/lossy_quality=0.7
+compress/lossy_quality=0.85
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

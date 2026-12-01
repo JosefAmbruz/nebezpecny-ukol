@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://c7r4w33w73nj2"
 path.s3tc="res://.godot/imported/T_Hair_1_BaseColor.png-c7c90ef662efd51fd81f8f5d71402865.s3tc.ctex"
+path.etc2="res://.godot/imported/T_Hair_1_BaseColor.png-c7c90ef662efd51fd81f8f5d71402865.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/hair/T_Hair_1_BaseColor.png"
-dest_files=["res://.godot/imported/T_Hair_1_BaseColor.png-c7c90ef662efd51fd81f8f5d71402865.s3tc.ctex"]
+dest_files=["res://.godot/imported/T_Hair_1_BaseColor.png-c7c90ef662efd51fd81f8f5d71402865.s3tc.ctex", "res://.godot/imported/T_Hair_1_BaseColor.png-c7c90ef662efd51fd81f8f5d71402865.etc2.ctex"]
 
 [params]
 

@@ -101,6 +101,7 @@ var _defense_window_ms: int = DEFENSE_WINDOW_MS
 var _normal_time_scale: float = 1.0
 var _player_profile: PlayerProfile = null
 var _skill_tracker: MatchSkillTracker = null
+var _mobile_controls_overlay: MobileControlsOverlay = null
 
 
 func _ready() -> void:
@@ -148,6 +149,11 @@ func _ready() -> void:
 		_game_hud.combine_requested.connect(_start_combining)
 	if _pause_menu:
 		_pause_menu.can_pause_callback = _can_pause_match
+
+	_mobile_controls_overlay = MobileControlsOverlay.new()
+	_mobile_controls_overlay.name = "MobileControlsOverlay"
+	add_child(_mobile_controls_overlay)
+	_mobile_controls_overlay.setup(_player, _pause_menu, _assassin_list_ui)
 
 	_start_match()
 
@@ -226,6 +232,8 @@ func _start_match() -> void:
 
 func _run_intro_countdown() -> void:
 	_player.set_movement_locked(true)
+	if _mobile_controls_overlay:
+		_mobile_controls_overlay.set_gameplay_blocked(true)
 	if _assassin_list_ui:
 		_assassin_list_ui.set_input_locked(true)
 	_director.set_active_npcs_intro_frozen(true)
@@ -249,6 +257,8 @@ func _on_intro_countdown_finished() -> void:
 		return
 	_player.set_intro_marker_visible(false)
 	_player.set_movement_locked(false)
+	if _mobile_controls_overlay:
+		_mobile_controls_overlay.set_gameplay_blocked(false)
 	if _assassin_list_ui:
 		_assassin_list_ui.set_input_locked(false)
 	_director.set_active_npcs_intro_frozen(false)
@@ -300,7 +310,16 @@ func _input(event: InputEvent) -> void:
 	if _defense_deadline_ms == 0:
 		return
 	get_viewport().set_input_as_handled()
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F:
+	var triggered: bool = false
+	if event is InputEventKey:
+		var key_ev := event as InputEventKey
+		triggered = key_ev.pressed and not key_ev.echo and key_ev.keycode == KEY_F
+	elif event is InputEventScreenTouch:
+		triggered = (event as InputEventScreenTouch).pressed
+	elif PlatformInput.is_touch_controls_active() and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		triggered = mb.device != InputEvent.DEVICE_ID_EMULATION and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	if triggered:
 		_finish_defense(Time.get_ticks_msec() < _defense_deadline_ms)
 
 
@@ -330,6 +349,8 @@ func _start_defense(attacker: NpcBase) -> void:
 	_defense_deadline_ms = Time.get_ticks_msec() + _defense_window_ms
 	_sync_time_scale()
 	_player.set_movement_locked(true)
+	if _mobile_controls_overlay:
+		_mobile_controls_overlay.set_gameplay_blocked(true)
 	_assassin_list_ui.hide()
 	$InteractionIndicator.hide()
 	attacker.set_physics_process(false)
@@ -368,6 +389,8 @@ func _finish_defense(defended: bool) -> void:
 		_assassin_list_ui.set_input_locked(false)
 		_assassin_list_ui.show()
 		$InteractionIndicator.show()
+		if _mobile_controls_overlay:
+			_mobile_controls_overlay.set_gameplay_blocked(false)
 		_on_assassin_list_visibility_changed(_is_list_open)
 	else:
 		_player.on_killed_by_assassin(attacker)
@@ -835,6 +858,8 @@ func _end_match(title: String, summary: String, death_animation: Tween = null, s
 		_cancel_combining(false)
 	_match_ended = true
 	_player.set_movement_locked(true)
+	if _mobile_controls_overlay:
+		_mobile_controls_overlay.set_gameplay_blocked(true)
 	_assassin_list_ui.hide()
 	$InteractionIndicator.hide()
 	get_tree().paused = true

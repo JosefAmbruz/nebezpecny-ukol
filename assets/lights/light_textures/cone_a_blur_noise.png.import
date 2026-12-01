@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cd86jss828k36"
 path.s3tc="res://.godot/imported/cone_a_blur_noise.png-755b6615446d4be3c43d4b714db29120.s3tc.ctex"
+path.etc2="res://.godot/imported/cone_a_blur_noise.png-755b6615446d4be3c43d4b714db29120.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/lights/light_textures/cone_a_blur_noise.png"
-dest_files=["res://.godot/imported/cone_a_blur_noise.png-755b6615446d4be3c43d4b714db29120.s3tc.ctex"]
+dest_files=["res://.godot/imported/cone_a_blur_noise.png-755b6615446d4be3c43d4b714db29120.s3tc.ctex", "res://.godot/imported/cone_a_blur_noise.png-755b6615446d4be3c43d4b714db29120.etc2.ctex"]
 
 [params]
 

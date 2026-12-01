@@ -19,9 +19,11 @@ signal close_requested
 @onready var _sfx_value: Label = %SfxValue
 @onready var _voice_slider: HSlider = %VoiceSlider
 @onready var _voice_value: Label = %VoiceValue
+@onready var _window_mode_row: Control = $Content/DisplaySection/DisplayVBox/WindowModeRow
 @onready var _window_mode_option: OptionButton = %WindowModeOption
 @onready var _vsync_row: Control = $Content/DisplaySection/DisplayVBox/VsyncRow
 @onready var _vsync_button: Button = %VsyncButton
+@onready var _mobile_controls_option: OptionButton = %MobileControlsOption
 @onready var _reset_progress_button: Button = %ResetProgressButton
 @onready var _reset_button: Button = %ResetButton
 @onready var _close_button: Button = %CloseButton
@@ -58,7 +60,9 @@ func open_panel(close_button_text: String = "Zpět") -> void:
 
 
 func has_open_popup() -> bool:
-	return is_instance_valid(_window_mode_option) and _window_mode_option.get_popup().visible
+	var window_open := is_instance_valid(_window_mode_option) and _window_mode_option.get_popup().visible
+	var mobile_open := is_instance_valid(_mobile_controls_option) and _mobile_controls_option.get_popup().visible
+	return window_open or mobile_open
 
 
 func get_default_focus_control() -> Control:
@@ -66,6 +70,22 @@ func get_default_focus_control() -> Control:
 
 
 func _setup_window_mode_options() -> void:
+	_mobile_controls_option.clear()
+	_mobile_controls_option.add_item("Automaticky", GameSettings.MobileControlsMode.AUTO)
+	_mobile_controls_option.add_item("Zapnuto", GameSettings.MobileControlsMode.ON)
+	_mobile_controls_option.add_item("Vypnuto", GameSettings.MobileControlsMode.OFF)
+
+	if GameSettings.is_mobile_native():
+		if is_instance_valid(_window_mode_row):
+			_window_mode_row.visible = false
+		if is_instance_valid(_vsync_row):
+			_vsync_row.visible = false
+		_window_mode_option.focus_mode = Control.FOCUS_NONE
+		_vsync_button.focus_mode = Control.FOCUS_NONE
+		_voice_slider.focus_neighbor_bottom = _voice_slider.get_path_to(_mobile_controls_option)
+		_mobile_controls_option.focus_neighbor_top = _mobile_controls_option.get_path_to(_voice_slider)
+		return
+
 	_window_mode_option.clear()
 	_window_mode_option.add_item("Okno", GameSettings.WindowModeOption.WINDOWED)
 	_window_mode_option.add_item("Celá obrazovka", GameSettings.WindowModeOption.FULLSCREEN)
@@ -75,8 +95,8 @@ func _setup_window_mode_options() -> void:
 		if is_instance_valid(_vsync_row):
 			_vsync_row.visible = false
 		_vsync_button.focus_mode = Control.FOCUS_NONE
-		_window_mode_option.focus_neighbor_bottom = _window_mode_option.get_path_to(_reset_progress_button)
-		_reset_progress_button.focus_neighbor_top = _reset_progress_button.get_path_to(_window_mode_option)
+		_window_mode_option.focus_neighbor_bottom = _window_mode_option.get_path_to(_mobile_controls_option)
+		_mobile_controls_option.focus_neighbor_top = _mobile_controls_option.get_path_to(_window_mode_option)
 
 
 func _connect_signals() -> void:
@@ -96,6 +116,11 @@ func _connect_signals() -> void:
 	_vsync_button.toggled.connect(_on_vsync_toggled)
 	_vsync_button.focus_entered.connect(_play_hover_sfx)
 	_vsync_button.mouse_entered.connect(_on_control_hovered.bind(_vsync_button))
+
+	_mobile_controls_option.item_selected.connect(_on_mobile_controls_selected)
+	_mobile_controls_option.focus_entered.connect(_play_hover_sfx)
+	_mobile_controls_option.pressed.connect(_play_click_sfx)
+	_mobile_controls_option.get_popup().id_focused.connect(_on_popup_item_focused)
 
 	_reset_progress_button.pressed.connect(_on_reset_progress_pressed)
 	_reset_progress_button.focus_entered.connect(_play_hover_sfx)
@@ -122,17 +147,20 @@ func _load_and_sync_ui() -> void:
 		slider.value = pct
 		label.text = "%d %%" % pct
 
-	if GameSettings.is_web():
-		var is_fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-		var web_mode := GameSettings.WindowModeOption.FULLSCREEN if is_fs else GameSettings.WindowModeOption.WINDOWED
-		var web_idx := _window_mode_option.get_item_index(web_mode)
-		if web_idx >= 0:
-			_window_mode_option.select(web_idx)
-	else:
-		var mode_idx := _window_mode_option.get_item_index(_settings.window_mode)
-		_window_mode_option.select(mode_idx if mode_idx >= 0 else 0)
+	if not GameSettings.is_mobile_native():
+		if GameSettings.is_web():
+			var is_fs := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
+			var web_mode := GameSettings.WindowModeOption.FULLSCREEN if is_fs else GameSettings.WindowModeOption.WINDOWED
+			var web_idx := _window_mode_option.get_item_index(web_mode)
+			if web_idx >= 0:
+				_window_mode_option.select(web_idx)
+		else:
+			var mode_idx := _window_mode_option.get_item_index(_settings.window_mode)
+			_window_mode_option.select(mode_idx if mode_idx >= 0 else 0)
 	_vsync_button.button_pressed = _settings.vsync_enabled
 	_update_vsync_button_text(_settings.vsync_enabled)
+	var mobile_idx := _mobile_controls_option.get_item_index(_settings.mobile_controls_mode)
+	_mobile_controls_option.select(mobile_idx if mobile_idx >= 0 else 0)
 	_is_populating = false
 
 
@@ -165,6 +193,16 @@ func _on_vsync_toggled(toggled_on: bool) -> void:
 		return
 	_settings.vsync_enabled = toggled_on
 	GameSettings.apply_vsync(toggled_on)
+	_settings.save_to_disk()
+	_play_ui_sfx(sfx_select)
+
+
+func _on_mobile_controls_selected(index: int) -> void:
+	if _is_populating or not _settings:
+		return
+	var mode_id := _mobile_controls_option.get_item_id(index)
+	_settings.mobile_controls_mode = mode_id
+	GameSettings.apply_mobile_controls_mode(mode_id)
 	_settings.save_to_disk()
 	_play_ui_sfx(sfx_select)
 

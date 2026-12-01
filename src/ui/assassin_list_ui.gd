@@ -30,9 +30,83 @@ func _ready() -> void:
 	_open_offset_bottom = _phone_root.offset_bottom
 	_set_phone_y_shift(peek_y_offset)
 	_phone_root.visible = true
+	_setup_touch_toggle()
 	_update_prompt_text()
+	_sync_touch_prompt_visuals(PlatformInput.is_touch_controls_active())
+	PlatformInput.touch_controls_changed.connect(_sync_touch_prompt_visuals)
 	set_clock_progress(0.0)
 	_update_count()
+
+
+func _exit_tree() -> void:
+	if PlatformInput.touch_controls_changed.is_connected(_sync_touch_prompt_visuals):
+		PlatformInput.touch_controls_changed.disconnect(_sync_touch_prompt_visuals)
+
+
+func _setup_touch_toggle() -> void:
+	if is_instance_valid(_tab_prompt):
+		_tab_prompt.mouse_filter = Control.MOUSE_FILTER_STOP
+		_tab_prompt.gui_input.connect(_on_phone_toggle_gui_input)
+	if is_instance_valid(_phone_root):
+		_phone_root.gui_input.connect(_on_phone_root_gui_input)
+
+
+func _sync_touch_prompt_visuals(touch_enabled: bool) -> void:
+	if not is_instance_valid(_tab_prompt):
+		return
+	# Na mobilech skrýt celý prompt "^ Telefon" (telefon se otevírá kliknutím přímo na model)
+	_tab_prompt.visible = not _input_locked and not touch_enabled
+
+
+func _input(event: InputEvent) -> void:
+	if _input_locked or not visible or get_tree().paused:
+		return
+	if not PlatformInput.is_touch_controls_active():
+		return
+	if not _is_tap_or_left_click(event):
+		return
+
+	var pos := _get_event_position(event)
+	var inside_phone := is_instance_valid(_phone_root) and _phone_root.get_global_rect().has_point(pos)
+	if not _is_open and inside_phone:
+		_set_open(true, false)
+		get_viewport().set_input_as_handled()
+	elif _is_open and not inside_phone:
+		_set_open(false, false)
+		get_viewport().set_input_as_handled()
+
+
+func _get_event_position(event: InputEvent) -> Vector2:
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).position
+	if event is InputEventMouseButton:
+		return (event as InputEventMouseButton).position
+	return Vector2.ZERO
+
+
+func _on_phone_toggle_gui_input(event: InputEvent) -> void:
+	if _input_locked or PlatformInput.is_touch_controls_active():
+		return
+	if _is_tap_or_left_click(event):
+		toggle_list()
+		get_viewport().set_input_as_handled()
+
+
+func _on_phone_root_gui_input(event: InputEvent) -> void:
+	if _input_locked or _is_open or PlatformInput.is_touch_controls_active():
+		return
+	if _is_tap_or_left_click(event):
+		toggle_list()
+		get_viewport().set_input_as_handled()
+
+
+func _is_tap_or_left_click(event: InputEvent) -> bool:
+	if event is InputEventScreenTouch:
+		return (event as InputEventScreenTouch).pressed
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.device != InputEvent.DEVICE_ID_EMULATION and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	return false
 
 
 func set_clock_progress(progress: float) -> void:
@@ -48,7 +122,7 @@ func set_clock_progress(progress: float) -> void:
 func set_input_locked(locked: bool) -> void:
 	_input_locked = locked
 	if _tab_prompt:
-		_tab_prompt.visible = not locked
+		_tab_prompt.visible = not locked and not PlatformInput.is_touch_controls_active()
 	if locked and _is_open:
 		_set_open(false, true)
 

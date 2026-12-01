@@ -31,6 +31,8 @@ const SUBROW_LIGHT_BG := Color(0.11, 0.17, 0.21, 0.85)
 var _active_tab: Tab = Tab.PLAYERS
 var _expanded_family: String = ""
 var _sfx_ready: bool = false
+var _family_press_name: String = ""
+var _family_press_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
@@ -309,10 +311,43 @@ func _format_player_count(count: int) -> String:
 
 
 func _on_family_row_gui_input(event: InputEvent, fam_name: String) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if sfx_select and get_node_or_null("/root/AudioManager"):
-			AudioManager.play_sfx(sfx_select, -2.0, 0.04)
-		toggle_family_expanded(fam_name)
+	var touch_mode := PlatformInput.is_touch_controls_active()
+	if not touch_mode:
+		if event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				_activate_family_row(fam_name)
+		return
+
+	# Na mobilu rozbalit rodinu až při puštění prstu bez táhnutí (aby šlo plynule scrollovat)
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		_handle_touch_family_row(fam_name, touch.position, touch.pressed)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.device != InputEvent.DEVICE_ID_EMULATION and mb.button_index == MOUSE_BUTTON_LEFT:
+			_handle_touch_family_row(fam_name, mb.position, mb.pressed)
+
+
+func _handle_touch_family_row(fam_name: String, pos: Vector2, pressed: bool) -> void:
+	if pressed:
+		_family_press_name = fam_name
+		_family_press_pos = pos
+		return
+	if _family_press_name != fam_name:
+		return
+	_family_press_name = ""
+	if pos.distance_to(_family_press_pos) >= TouchScrollContainer.DRAG_THRESHOLD:
+		return
+	if _scroll_container is TouchScrollContainer and (_scroll_container as TouchScrollContainer).was_recently_dragged():
+		return
+	_activate_family_row(fam_name)
+
+
+func _activate_family_row(fam_name: String) -> void:
+	if sfx_select and get_node_or_null("/root/AudioManager"):
+		AudioManager.play_sfx(sfx_select, -2.0, 0.04)
+	toggle_family_expanded(fam_name)
 
 
 func _on_tab_pressed(tab: Tab) -> void:

@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://ce8nw8pauemqk"
 path.s3tc="res://.godot/imported/death-marks.png-3f165d9016e20f0047a5e5d6d2bb200d.s3tc.ctex"
+path.etc2="res://.godot/imported/death-marks.png-3f165d9016e20f0047a5e5d6d2bb200d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/misc/death-marks.png"
-dest_files=["res://.godot/imported/death-marks.png-3f165d9016e20f0047a5e5d6d2bb200d.s3tc.ctex"]
+dest_files=["res://.godot/imported/death-marks.png-3f165d9016e20f0047a5e5d6d2bb200d.s3tc.ctex", "res://.godot/imported/death-marks.png-3f165d9016e20f0047a5e5d6d2bb200d.etc2.ctex"]
 
 [params]
 
