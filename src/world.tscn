@@ -31,8 +31,10 @@
 [ext_resource type="Texture2D" uid="uid://pd43j1w7dcl" path="res://assets/environment/building_e.png" id="19_0mdou"]
 [ext_resource type="Texture2D" uid="uid://dm1r8lp7m82x8" path="res://assets/environment/building_f.png" id="20_61w3o"]
 [ext_resource type="Texture2D" uid="uid://bhgwqpiiemgfr" path="res://assets/lights/light_textures/cone_b_blur.png" id="21_0mdou"]
-[ext_resource type="Texture2D" uid="uid://c4y6sop5iy5w2" path="res://assets/environment/orloj.png" id="25_61w3o"]
 [ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="26_mlvry"]
+[ext_resource type="Texture2D" uid="uid://d3h2yq4xhq7jl" path="res://assets/environment/stanek_b.png" id="27_kqsvi"]
+[ext_resource type="Texture2D" uid="uid://hptpa23g33as" path="res://assets/environment/stanek_c.png" id="28_5735e"]
+[ext_resource type="Texture2D" uid="uid://cai0yg748bqt6" path="res://assets/environment/stanek_d.png" id="29_whabk"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -100,17 +102,29 @@ script = ExtResource("5_app")
 face_texture = ExtResource("6_eemcn")
 metadata/_custom_type_script = "uid://bmonou5unw40"
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gdjj8"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marker"]
+albedo_color = Color(0.85, 0.72, 0.25, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_marker"]
+material = SubResource("StandardMaterial3D_marker")
+size = Vector3(0.35, 3.6, 0.35)
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_mlvry"]
+load_path = "res://.godot/imported/orloj.png-f692aabf279b40affcb5041da1f44d2d.ctex"
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xtube"]
 transparency = 1
 shading_mode = 0
-albedo_texture = ExtResource("25_61w3o")
+albedo_texture = SubResource("CompressedTexture2D_mlvry")
 
-[sub_resource type="QuadMesh" id="QuadMesh_cpu8u"]
+[sub_resource type="QuadMesh" id="QuadMesh_5735e"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_kqsvi"]
 transparency = 1
 shading_mode = 0
 albedo_texture = ExtResource("26_mlvry")
+
+[sub_resource type="QuadMesh" id="QuadMesh_cpu8u"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mlvry"]
 transparency = 1
@@ -118,12 +132,20 @@ shading_mode = 0
 albedo_color = Color(0.11372549, 0.05882353, 0.17254902, 0.627451)
 albedo_texture = ExtResource("21_0mdou")
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_marker"]
-albedo_color = Color(0.85, 0.72, 0.25, 1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_5735e"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("27_kqsvi")
 
-[sub_resource type="BoxMesh" id="BoxMesh_marker"]
-material = SubResource("StandardMaterial3D_marker")
-size = Vector3(0.35, 3.6, 0.35)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eaktq"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("28_5735e")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6bowm"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("29_whabk")
 
 [sub_resource type="Resource" id="Resource_i1wtg"]
 script = ExtResource("5_app")
@@ -273,7 +295,7 @@ transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 68.88086, -3.0961132, -
 texture = ExtResource("17_esudu")
 
 [node name="Building10" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=121975276]
-transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 72.202835, -3.3558178, 0.655571)
+transform = Transform3D(0.4, 0, 0, 0, 0.4, 0, 0, 0, 0.4, 72.202835, -3.3558178, -0.05658722)
 texture = ExtResource("18_2imy6")
 
 [node name="Building11" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=970071470]
@@ -346,30 +368,124 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.6, 0)
 [node name="QuestNpcSpawn" type="Marker3D" parent="Levels/Level2" unique_id=1745960285]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.6, 0)
 
-[node name="Pero" type="MeshInstance3D" parent="Levels/Level2" unique_id=1073132228]
-transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
-material_override = SubResource("StandardMaterial3D_gdjj8")
-cast_shadow = 0
-mesh = SubResource("QuadMesh_cpu8u")
+[node name="BoundaryL1L2" type="MeshInstance3D" parent="Levels/Level2" unique_id=1362403151]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2.3, -5.8)
+visible = false
+mesh = SubResource("BoxMesh_marker")
 
-[node name="Pero3" type="MeshInstance3D" parent="Levels/Level2" unique_id=2103283872]
+[node name="Pero" type="Node3D" parent="Levels/Level2" unique_id=527442907]
+
+[node name="Pero" type="MeshInstance3D" parent="Levels/Level2/Pero" unique_id=1073132228]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+material_override = SubResource("StandardMaterial3D_xtube")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_5735e")
+
+[node name="Pero3" type="MeshInstance3D" parent="Levels/Level2/Pero" unique_id=2103283872]
 transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
 material_override = SubResource("StandardMaterial3D_kqsvi")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_cpu8u")
 
-[node name="Pero2" type="MeshInstance3D" parent="Levels/Level2" unique_id=968677881]
+[node name="Pero2" type="MeshInstance3D" parent="Levels/Level2/Pero" unique_id=968677881]
 transform = Transform3D(-3.000927, 4.371139e-07, 0, -2.6234937e-07, -5, 0, 0, 0, 5, 27.827553, -1.3286943, -79.669785)
 material_override = SubResource("StandardMaterial3D_mlvry")
 mesh = SubResource("QuadMesh_cpu8u")
 
-[node name="SafeObjectL2" parent="Levels/Level2" unique_id=977882420 instance=ExtResource("4_safe")]
+[node name="SafeObjectL2" parent="Levels/Level2/Pero" unique_id=977882420 instance=ExtResource("4_safe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
 
-[node name="BoundaryL1L2" type="MeshInstance3D" parent="Levels/Level2" unique_id=1362403151]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2.3, -5.8)
-visible = false
-mesh = SubResource("BoxMesh_marker")
+[node name="Stanek2" type="Node3D" parent="Levels/Level2" unique_id=904334768]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.54658, 0, 0)
+
+[node name="Stanek" type="MeshInstance3D" parent="Levels/Level2/Stanek2" unique_id=365051386]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+material_override = SubResource("StandardMaterial3D_5735e")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="DropShadow" type="MeshInstance3D" parent="Levels/Level2/Stanek2" unique_id=1173903911]
+transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
+material_override = SubResource("StandardMaterial3D_kqsvi")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="Shadow" type="MeshInstance3D" parent="Levels/Level2/Stanek2" unique_id=510981254]
+transform = Transform3D(-5.8325744, 4.371139e-07, 0, -5.098999e-07, -5, 0, 0, 0, 5, 27.827553, -0.78667164, -79.669785)
+material_override = SubResource("StandardMaterial3D_mlvry")
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="SafeObjectL2" parent="Levels/Level2/Stanek2" unique_id=267401000 instance=ExtResource("4_safe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
+
+[node name="Stanek5" type="Node3D" parent="Levels/Level2" unique_id=1521836573]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.352684, 0, 0)
+
+[node name="Stanek" type="MeshInstance3D" parent="Levels/Level2/Stanek5" unique_id=664845121]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+material_override = SubResource("StandardMaterial3D_5735e")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="DropShadow" type="MeshInstance3D" parent="Levels/Level2/Stanek5" unique_id=429866995]
+transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
+material_override = SubResource("StandardMaterial3D_kqsvi")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="Shadow" type="MeshInstance3D" parent="Levels/Level2/Stanek5" unique_id=1933308003]
+transform = Transform3D(-5.8325744, 4.371139e-07, 0, -5.098999e-07, -5, 0, 0, 0, 5, 27.827553, -0.7123308, -79.669785)
+material_override = SubResource("StandardMaterial3D_mlvry")
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="SafeObjectL2" parent="Levels/Level2/Stanek5" unique_id=1879718621 instance=ExtResource("4_safe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
+
+[node name="Stanek3" type="Node3D" parent="Levels/Level2" unique_id=613642179]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.58849, 0, 0)
+
+[node name="Stanek" type="MeshInstance3D" parent="Levels/Level2/Stanek3" unique_id=1808188509]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+material_override = SubResource("StandardMaterial3D_eaktq")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="DropShadow" type="MeshInstance3D" parent="Levels/Level2/Stanek3" unique_id=1599542982]
+transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
+material_override = SubResource("StandardMaterial3D_kqsvi")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="Shadow" type="MeshInstance3D" parent="Levels/Level2/Stanek3" unique_id=1086797149]
+transform = Transform3D(-5.8325744, 4.371139e-07, 0, -5.098999e-07, -5, 0, 0, 0, 5, 27.827553, -0.8396201, -79.669785)
+material_override = SubResource("StandardMaterial3D_mlvry")
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="SafeObjectL2" parent="Levels/Level2/Stanek3" unique_id=1275759762 instance=ExtResource("4_safe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
+
+[node name="Stanek4" type="Node3D" parent="Levels/Level2" unique_id=1626561103]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.818012, 0, 0)
+
+[node name="Stanek" type="MeshInstance3D" parent="Levels/Level2/Stanek4" unique_id=367079387]
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+material_override = SubResource("StandardMaterial3D_6bowm")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="DropShadow" type="MeshInstance3D" parent="Levels/Level2/Stanek4" unique_id=10464313]
+transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
+material_override = SubResource("StandardMaterial3D_kqsvi")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="Shadow" type="MeshInstance3D" parent="Levels/Level2/Stanek4" unique_id=716713368]
+transform = Transform3D(-5.8325744, 4.371139e-07, 0, -5.098999e-07, -5, 0, 0, 0, 5, 27.827553, -0.6682415, -79.669785)
+material_override = SubResource("StandardMaterial3D_mlvry")
+mesh = SubResource("QuadMesh_cpu8u")
+
+[node name="SafeObjectL2" parent="Levels/Level2/Stanek4" unique_id=278916203 instance=ExtResource("4_safe")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
 
 [node name="Level3" type="Node3D" parent="Levels" unique_id=1021442553 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")
