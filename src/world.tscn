@@ -38,8 +38,11 @@
 [ext_resource type="PackedScene" path="res://src/world/brno_silhouette.tscn" id="38_brno_sil"]
 [ext_resource type="PackedScene" path="res://src/world/building_shadow.tscn" id="39_bldg_shadow"]
 [ext_resource type="PackedScene" path="res://src/world/dominikanske_namesti.tscn" id="40_dom_nam"]
-[ext_resource type="PackedScene" path="res://src/world/sky_backdrop_near.tscn" id="41_sky_near"]
+[ext_resource type="PackedScene" uid="uid://du3xa31h7pkje" path="res://src/world/sky_backdrop_near.tscn" id="41_sky_near"]
 [ext_resource type="PackedScene" path="res://src/world/sky_backdrop_far.tscn" id="42_sky_far"]
+[ext_resource type="PackedScene" path="res://src/world/lamp.tscn" id="43_lamp"]
+[ext_resource type="PackedScene" path="res://src/world/bin.tscn" id="44_bin"]
+[ext_resource type="PackedScene" path="res://src/world/bench.tscn" id="45_bench"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -85,7 +88,7 @@ transparency = 1
 shading_mode = 0
 albedo_color = Color(0.082816996, 0.06637719, 0.1452226, 1)
 albedo_texture = ExtResource("9_vmuob")
-uv1_scale = Vector3(18.886348, 1, 1)
+uv1_scale = Vector3(18.886349, 1, 1)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_shadow_dark"]
 transparency = 1
@@ -245,7 +248,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.953512, 0.37675476)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5388412, -3.0461254, 0)
 
 [node name="PalacJalta2" parent="Levels/Level1/Environment/Buildings" unique_id=2110669652 instance=ExtResource("31_domin_a")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.066307, -3.0461254, -0.12799835)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.188881, -3.0461254, -0.12799835)
 
 [node name="Building" parent="Levels/Level1/Environment/Buildings" unique_id=80132099 instance=ExtResource("32_bldg_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.49419, -3.0961132, -0.12799835)
@@ -254,7 +257,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.49419, -3.0961132, -0.1279
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.30286, -3.0961132, -0.12799835)
 
 [node name="Building3" parent="Levels/Level1/Environment/Buildings" unique_id=591971534 instance=ExtResource("34_bldg_c")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.05589, -3.0961132, -0.12799835)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.050528, -3.0961132, -0.12799835)
 
 [node name="Building4" parent="Levels/Level1/Environment/Buildings" unique_id=1805305910 instance=ExtResource("35_bldg_d")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.57073, -3.3558178, -0.12799835)
@@ -263,7 +266,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33.57073, -3.3558178, -0.1279
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.29224, -3.3558178, -0.12799835)
 
 [node name="Building6" parent="Levels/Level1/Environment/Buildings" unique_id=512478036 instance=ExtResource("37_bldg_f")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.132427, -3.3558178, -0.12799835)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.163918, -3.3558178, -0.12799835)
 
 [node name="Building7" parent="Levels/Level1/Environment/Buildings" unique_id=1301931440 instance=ExtResource("32_bldg_a")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.1263, -3.0961132, -0.12799835)
@@ -272,16 +275,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.1263, -3.0961132, -0.12799
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.93497, -3.0961132, -0.12799835)
 
 [node name="Building9" parent="Levels/Level1/Environment/Buildings" unique_id=344281324 instance=ExtResource("34_bldg_c")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.88086, -3.0961132, -0.12799835)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 68.496124, -3.0961132, -0.12799835)
 
 [node name="Building10" parent="Levels/Level1/Environment/Buildings" unique_id=121975276 instance=ExtResource("35_bldg_d")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.202835, -3.3558178, -0.05658722)
 
 [node name="Building11" parent="Levels/Level1/Environment/Buildings" unique_id=970071470 instance=ExtResource("36_bldg_e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.69165, -2.819624, -0.35675812)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 75.929794, -2.819624, -0.35675812)
 
 [node name="Building12" parent="Levels/Level1/Environment/Buildings" unique_id=2092054865 instance=ExtResource("37_bldg_f")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.530426, -3.3558178, -0.12799835)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 79.7803, -3.3558178, -0.12799835)
 
 [node name="Shadow" parent="Levels/Level1/Environment/Buildings" unique_id=311640497 instance=ExtResource("39_bldg_shadow")]
 transform = Transform3D(-7, 3.019916e-07, 0, -1.0569706e-06, -2, 0, 0, 0, 3, 0.29283333, -13.16363, -1.2870255)
@@ -302,17 +305,40 @@ transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 59.53
 transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 74.066765, -9.346364, -1.8358536)
 
 [node name="BranaDominikan" parent="Levels/Level1/Environment/Buildings" unique_id=867066814 instance=ExtResource("22_5735e")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.897957, -8.131359, -0.9629135)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.897957, -8.165354, -0.9629135)
 
 [node name="DominikanskeNamesti" parent="Levels/Level1/Environment" unique_id=665004512 instance=ExtResource("40_dom_nam")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6589594, 4.424451, -8.6779175)
 visible = false
 
 [node name="SkyBackdropNear" parent="Levels/Level1/Environment" unique_id=1572118014 instance=ExtResource("41_sky_near")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 0.42622757, -4.684681)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 0.2297554, -13.992611)
 
 [node name="SkyBackdropFar" parent="Levels/Level1/Environment" unique_id=1533430769 instance=ExtResource("42_sky_far")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 8.316469, -22.057423)
+
+[node name="StreetProps" type="Node3D" parent="Levels/Level1"]
+
+[node name="Lamp1" parent="Levels/Level1/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 1.45, -79.15)
+
+[node name="Bench1" parent="Levels/Level1/StreetProps" instance=ExtResource("45_bench")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.2, 1.45, -79.0)
+
+[node name="Bin1" parent="Levels/Level1/StreetProps" instance=ExtResource("44_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 1.45, -78.95)
+
+[node name="Lamp2" parent="Levels/Level1/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 1.45, -79.15)
+
+[node name="Bench2" parent="Levels/Level1/StreetProps" instance=ExtResource("45_bench")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.8, 1.45, -79.0)
+
+[node name="Bin2" parent="Levels/Level1/StreetProps" instance=ExtResource("44_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.2, 1.45, -78.95)
+
+[node name="Lamp3" parent="Levels/Level1/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.2, 1.45, -79.15)
 
 [node name="Level2" type="Node3D" parent="Levels" unique_id=714084602 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")
@@ -457,6 +483,29 @@ mesh = SubResource("QuadMesh_cpu8u")
 [node name="SafeObjectL2" parent="Levels/Level2/Stanek4" unique_id=278916203 instance=ExtResource("4_safe")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
 
+[node name="StreetProps" type="Node3D" parent="Levels/Level2"]
+
+[node name="Lamp4" parent="Levels/Level2/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.5, 1.45, -79.15)
+
+[node name="Bench3" parent="Levels/Level2/StreetProps" instance=ExtResource("45_bench")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.8, 1.45, -79.0)
+
+[node name="Bin3" parent="Levels/Level2/StreetProps" instance=ExtResource("44_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.2, 1.45, -78.95)
+
+[node name="Lamp5" parent="Levels/Level2/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.0, 1.45, -79.15)
+
+[node name="Bench4" parent="Levels/Level2/StreetProps" instance=ExtResource("45_bench")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.8, 1.45, -79.0)
+
+[node name="Bin4" parent="Levels/Level2/StreetProps" instance=ExtResource("44_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.3, 1.45, -78.95)
+
+[node name="Lamp6" parent="Levels/Level2/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 1.45, -79.15)
+
 [node name="Level3" type="Node3D" parent="Levels" unique_id=1021442553 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")
 level_id = 2
@@ -485,6 +534,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 0.6, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 2.3, -5.8)
 visible = false
 mesh = SubResource("BoxMesh_marker")
+
+[node name="StreetProps" type="Node3D" parent="Levels/Level3"]
+
+[node name="Bin5" parent="Levels/Level3/StreetProps" instance=ExtResource("44_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.2, 1.45, -78.95)
+
+[node name="Lamp7" parent="Levels/Level3/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.5, 1.45, -79.15)
+
+[node name="Bench5" parent="Levels/Level3/StreetProps" instance=ExtResource("45_bench")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.5, 1.45, -79.0)
+
+[node name="Bin6" parent="Levels/Level3/StreetProps" instance=ExtResource("44_bin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.0, 1.45, -78.95)
+
+[node name="Lamp8" parent="Levels/Level3/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.2, 1.45, -79.15)
+
+[node name="Lamp9" parent="Levels/Level3/StreetProps" instance=ExtResource("43_lamp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 74.2, 1.45, -79.15)
 
 [node name="OffScreenDirector" type="Node" parent="." unique_id=495111566]
 script = ExtResource("12_dir")
