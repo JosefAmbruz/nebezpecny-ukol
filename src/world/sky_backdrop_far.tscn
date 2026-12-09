@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[sub_resource type="Gradient" id="Gradient_main"]
+offsets = PackedFloat32Array(0, 0.19756098, 0.41463414, 0.7146341)
+colors = PackedColorArray(0.3372549, 0.3764706, 0.40784314, 1, 0.28913525, 0.30880764, 0.3710546, 1, 0.18831308, 0.16703764, 0.2939738, 1, 0.07759424, 0.06272031, 0.14176914, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_main"]
+gradient = SubResource("Gradient_main")
+width = 64
+height = 512
+fill_from = Vector2(0, 1)
+fill_to = Vector2(0, 0)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_main"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("GradientTexture2D_main")
+
+[sub_resource type="QuadMesh" id="QuadMesh_main"]
+
+[node name="SkyBackdropFar" type="Node3D"]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(100, 0, 0, 0, 10, 0, 0, 0, 1, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_main")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_main")

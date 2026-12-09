@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://5tchf4ykr75s" path="res://assets/environment/dominikanske-namesti.png" id="1_tex"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_main"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("1_tex")
+
+[sub_resource type="QuadMesh" id="QuadMesh_main"]
+
+[node name="DominikanskeNamesti" type="Node3D"]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(37.70526, 0, 0, 0, 9.865378, 0, 0, 0, 1, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_main")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_main")

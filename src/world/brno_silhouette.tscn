@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://v18q7npuxbpc" path="res://assets/environment/brno_silhouette.png" id="1_tex"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_main"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.10897947, 0.09127403, 0.18250734, 1)
+albedo_texture = ExtResource("1_tex")
+uv1_scale = Vector3(18.886348, 1, 1)
+
+[sub_resource type="QuadMesh" id="QuadMesh_main"]
+
+[node name="BrnoSilhouette" type="Node3D"]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(274.98523, 0, 0, 0, 7.2, 0, 0, 0, 1, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_main")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_main")
