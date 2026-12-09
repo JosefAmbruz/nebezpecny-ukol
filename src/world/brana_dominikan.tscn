@@ -1,0 +1,31 @@
+[gd_scene format=3 uid="uid://c1h7dry607vjw"]
+
+[ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="1_8io3e"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_0mhse"]
+load_path = "res://.godot/imported/radnice.png-cd11471dd308f5fc765f3438502eeee8.s3tc.ctex"
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13ep7"]
+transparency = 1
+shading_mode = 0
+albedo_texture = SubResource("CompressedTexture2D_0mhse")
+
+[sub_resource type="QuadMesh" id="QuadMesh_kakee"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_27pv2"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.3647059, 0.3647059, 0.3647059, 0.39215687)
+albedo_texture = ExtResource("1_8io3e")
+
+[node name="BranaDominikan" type="Node3D" unique_id=867066814]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=901429980]
+transform = Transform3D(12.06663, 0, 0, 0, 9.81093, 0, 0, 0, 1, 0, 2.6264644, 0)
+material_override = SubResource("StandardMaterial3D_13ep7")
+mesh = SubResource("QuadMesh_kakee")
+
+[node name="Shadow" type="MeshInstance3D" parent="." unique_id=1934480864]
+transform = Transform3D(17.737293, 0, 0, 0, 9.81093, 0, 0, 0, 1, 0, -0.4194646, -1.9226074)
+material_override = SubResource("StandardMaterial3D_27pv2")
+mesh = SubResource("QuadMesh_kakee")

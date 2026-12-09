@@ -1,0 +1,80 @@
+[gd_scene format=3 uid="uid://c0muesw4q1rw5"]
+
+[ext_resource type="Script" uid="uid://hdq2n4uq1dub" path="res://src/ui/color_swatch_picker.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://7diqptaaqxrx" path="res://assets/ui/ui/pop up window.png" id="2_popup_bg"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ji6vp"]
+bg_color = Color(1, 1, 1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.08, 0.1, 0.14, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_popup"]
+content_margin_left = 18.0
+content_margin_top = 16.0
+content_margin_right = 18.0
+content_margin_bottom = 16.0
+texture = ExtResource("2_popup_bg")
+texture_margin_left = 28.0
+texture_margin_top = 28.0
+texture_margin_right = 28.0
+texture_margin_bottom = 28.0
+modulate_color = Color(0.18, 0.21, 0.26, 0.98)
+
+[node name="ColorSwatchPicker" type="Button" unique_id=1914955049]
+custom_minimum_size = Vector2(56, 56)
+theme_type_variation = &"CenteredButton"
+script = ExtResource("1_script")
+
+[node name="PreviewMargin" type="MarginContainer" parent="." unique_id=93674718]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="ColorPreview" type="Panel" parent="PreviewMargin" unique_id=2137720052]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ji6vp")
+
+[node name="SwatchPopup" type="PopupPanel" parent="." unique_id=1533565622]
+unique_name_in_owner = true
+oversampling_override = 1.0
+size = Vector2i(348, 136)
+theme_override_styles/panel = SubResource("StyleBoxTexture_popup")
+
+[node name="PopupMargin" type="MarginContainer" parent="SwatchPopup" unique_id=1879235579]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 16.0
+offset_right = -18.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 4
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 4
+theme_override_constants/margin_bottom = 4
+
+[node name="SwatchGrid" type="GridContainer" parent="SwatchPopup/PopupMargin" unique_id=2045086652]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 6

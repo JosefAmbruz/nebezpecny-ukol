@@ -39,6 +39,7 @@ static func generate_assassins(
 			if person_name.is_empty():
 				break
 			app = RealPhotos.make_appearance(person_name, pool)
+			app.clothing_color = _pick_clothing_color(pool)
 			gender = app.gender
 		else:
 			app = _generate_unique_appearance_for_gender(pool, gender, used_signatures)
@@ -178,13 +179,22 @@ static func _generate_unique_appearance_for_gender(
 	return null
 
 
+static func _pick_clothing_color(pool: AppearancePool) -> Color:
+	if pool and not pool.clothing_colors.is_empty():
+		return pool.clothing_colors.pick_random()
+	return Color.WHITE
+
+
 static func _sample_random_appearance(pool: AppearancePool, gender: CharacterAppearance.Gender) -> CharacterAppearance:
 	if use_real_photos:
 		var people := pool.male_names if gender == CharacterAppearance.Gender.MALE else pool.female_names
 		if not people.is_empty():
-			return RealPhotos.make_appearance(people.pick_random(), pool)
+			var photo_app := RealPhotos.make_appearance(people.pick_random(), pool)
+			photo_app.clothing_color = _pick_clothing_color(pool)
+			return photo_app
 	var app := CharacterAppearance.new()
 	app.gender = gender
+	app.clothing_color = _pick_clothing_color(pool)
 
 	var faces := pool.get_faces_for(gender)
 	if not faces.is_empty():
@@ -211,7 +221,9 @@ static func _build_all_unique_appearances(
 	if use_real_photos:
 		for person in (pool.male_names if gender == CharacterAppearance.Gender.MALE else pool.female_names):
 			if RealPhotos.has_photo(person):
-				list.append(RealPhotos.make_appearance(person, pool))
+				var photo_app := RealPhotos.make_appearance(person, pool)
+				photo_app.clothing_color = _pick_clothing_color(pool)
+				list.append(photo_app)
 		return list
 	var faces := pool.get_faces_for(gender)
 	var skins: Array[Color] = pool.skin_colors if not pool.skin_colors.is_empty() else [Color.WHITE]
@@ -227,6 +239,7 @@ static func _build_all_unique_appearances(
 				bald.gender = gender
 				bald.face_texture = face
 				bald.skin_color = skin
+				bald.clothing_color = _pick_clothing_color(pool)
 				list.append(bald)
 
 			for hair in hairs:
@@ -237,5 +250,6 @@ static func _build_all_unique_appearances(
 					app.skin_color = skin
 					app.headwear_scene = hair
 					app.hair_color = h_col
+					app.clothing_color = _pick_clothing_color(pool)
 					list.append(app)
 	return list

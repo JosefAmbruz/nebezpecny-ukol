@@ -343,6 +343,9 @@ func _apply_appearance() -> void:
 			ear.modulate = appearance.skin_color
 			ear.visible = photo == null
 
+	if _torso:
+		_torso.modulate = appearance.clothing_color
+
 	set_headwear(appearance.headwear_scene, appearance.hair_color)
 
 

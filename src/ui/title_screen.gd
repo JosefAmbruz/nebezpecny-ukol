@@ -121,10 +121,13 @@ func _input(event: InputEvent) -> void:
 	if not viewport:
 		return
 
-	if _appearance_editor.visible and event.is_action_pressed(&"ui_cancel"):
-		_close_appearance_editor()
-		viewport.set_input_as_handled()
-		return
+	if _appearance_editor.visible:
+		if _appearance_editor.has_open_popup():
+			return
+		if event.is_action_pressed(&"ui_cancel"):
+			_close_appearance_editor()
+			viewport.set_input_as_handled()
+			return
 
 	if _overlay_backdrop.visible:
 		if _settings_panel.visible:
@@ -313,10 +316,12 @@ func _on_real_photos_toggled(enabled: bool) -> void:
 
 
 func _close_appearance_editor() -> void:
+	_appearance_editor.close_popups()
 	if _appearance_editor.appearance.photo_name.is_empty():
 		profile.appearance = _appearance_editor.appearance
 	else:
 		profile.photo_name = _appearance_editor.appearance.photo_name
+		profile.photo_clothing_color = _appearance_editor.appearance.clothing_color
 	_save_profile()
 	_play_ui_sfx(sfx_confirm)
 	_appearance_editor.visible = false

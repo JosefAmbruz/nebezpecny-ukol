@@ -6,18 +6,21 @@ signal appearance_changed(appearance: CharacterAppearance)
 signal closed
 
 const POOL: AppearancePool = preload("res://src/characters/default_appearance_pool.tres")
+const COLOR_SWATCH_PICKER_SCENE: PackedScene = preload("res://src/ui/color_swatch_picker.tscn")
 const ROWS: Array[Array] = [
-	[&"photo", "Fotka"],
-	[&"gender", "Pohlaví"],
-	[&"face", "Obličej"],
-	[&"skin", "Kůže"],
-	[&"hair", "Účes"],
-	[&"hair_color", "Barva vlasů"],
+	[&"photo", "Fotka", &"cycle"],
+	[&"gender", "Pohlaví", &"cycle"],
+	[&"face", "Obličej", &"cycle"],
+	[&"skin", "Kůže", &"color"],
+	[&"hair", "Účes", &"cycle"],
+	[&"hair_color", "Barva vlasů", &"color"],
+	[&"clothing_color", "Oblečení", &"color"],
 ]
 
 var appearance: CharacterAppearance
 var _value_labels: Dictionary = {}
-var _row_controls: Dictionary = {} # key -> Array[Control] (popisek, ◀, hodnota, ▶)
+var _color_pickers: Dictionary = {} # key -> ColorSwatchPicker
+var _row_controls: Dictionary = {} # key -> Array[Control]
 var _photo_mode: bool = false
 var _done_button: Button
 
@@ -47,19 +50,36 @@ func _ready() -> void:
 		label.add_theme_font_size_override(&"font_size", 24)
 		grid.add_child(label)
 
-		var prev := _make_button("<", _step.bind(key, -1))
-		grid.add_child(prev)
+		if row[2] == &"color":
+			var left_spacer := Control.new()
+			grid.add_child(left_spacer)
 
-		var value := Label.new()
-		value.custom_minimum_size = Vector2(150, 0)
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		value.add_theme_font_size_override(&"font_size", 24)
-		grid.add_child(value)
-		_value_labels[key] = value
+			var palette := _get_palette(key)
+			var picker := COLOR_SWATCH_PICKER_SCENE.instantiate() as ColorSwatchPicker
+			picker.custom_minimum_size = Vector2(150.0, 56.0)
+			picker.colors = palette
+			picker.columns = mini(6, maxi(1, palette.size()))
+			picker.color_selected.connect(_on_color_selected.bind(key))
+			grid.add_child(picker)
+			_color_pickers[key] = picker
 
-		var next := _make_button(">", _step.bind(key, 1))
-		grid.add_child(next)
-		_row_controls[key] = [label, prev, value, next]
+			var right_spacer := Control.new()
+			grid.add_child(right_spacer)
+			_row_controls[key] = [label, left_spacer, picker, right_spacer]
+		else:
+			var prev := _make_button("<", _step.bind(key, -1))
+			grid.add_child(prev)
+
+			var value := Label.new()
+			value.custom_minimum_size = Vector2(150, 0)
+			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			value.add_theme_font_size_override(&"font_size", 24)
+			grid.add_child(value)
+			_value_labels[key] = value
+
+			var next := _make_button(">", _step.bind(key, 1))
+			grid.add_child(next)
+			_row_controls[key] = [label, prev, value, next]
 
 	var actions := HBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -80,8 +100,9 @@ func open(current: CharacterAppearance, photo_mode: bool = false) -> void:
 	else:
 		appearance = _random_drawn_appearance()
 	for key: StringName in _row_controls:
+		var row_visible := (key == &"clothing_color") or ((key == &"photo") == photo_mode)
 		for ctrl: Control in _row_controls[key]:
-			ctrl.visible = (key == &"photo") == photo_mode
+			ctrl.visible = row_visible
 	if photo_mode:
 		# Šířka podle nejdelšího jména, aby panel při listování fotkami neskákal
 		var value_label: Label = _value_labels[&"photo"]
@@ -114,11 +135,50 @@ func _make_button(text: String, on_pressed: Callable, min_width: float = 56.0) -
 	return button
 
 
+func _get_palette(key: StringName) -> Array[Color]:
+	match key:
+		&"skin":
+			return POOL.skin_colors
+		&"hair_color":
+			return POOL.hair_colors
+		&"clothing_color":
+			return POOL.clothing_colors
+	return []
+
+
+func has_open_popup() -> bool:
+	for picker: ColorSwatchPicker in _color_pickers.values():
+		if is_instance_valid(picker) and picker.is_popup_open():
+			return true
+	return false
+
+
+func close_popups() -> void:
+	for picker: ColorSwatchPicker in _color_pickers.values():
+		if is_instance_valid(picker):
+			picker.close_popup()
+
+
 func _randomize() -> void:
 	if _photo_mode:
 		appearance = RealPhotos.make_appearance(RealPhotos.list_people(POOL).pick_random(), POOL)
+		if not POOL.clothing_colors.is_empty():
+			appearance.clothing_color = POOL.clothing_colors.pick_random()
 	else:
 		appearance = _random_drawn_appearance()
+	_changed()
+
+
+func _on_color_selected(color: Color, key: StringName) -> void:
+	if not appearance:
+		return
+	match key:
+		&"skin":
+			appearance.skin_color = color
+		&"hair_color":
+			appearance.hair_color = color
+		&"clothing_color":
+			appearance.clothing_color = color
 	_changed()
 
 
@@ -126,7 +186,9 @@ func _step(key: StringName, dir: int) -> void:
 	var a := appearance
 	match key:
 		&"photo":
+			var prev_clothing := a.clothing_color
 			appearance = RealPhotos.make_appearance(_cycle(RealPhotos.list_people(POOL), a.photo_name, dir), POOL)
+			appearance.clothing_color = prev_clothing
 		&"gender":
 			a.gender = CharacterAppearance.Gender.FEMALE if a.gender == CharacterAppearance.Gender.MALE else CharacterAppearance.Gender.MALE
 			var faces := POOL.get_faces_for(a.gender)
@@ -137,14 +199,10 @@ func _step(key: StringName, dir: int) -> void:
 				a.headwear_scene = hairs[0] if not hairs.is_empty() else null
 		&"face":
 			a.face_texture = _cycle(POOL.get_faces_for(a.gender), a.face_texture, dir)
-		&"skin":
-			a.skin_color = _cycle(POOL.skin_colors, a.skin_color, dir)
 		&"hair":
 			var options: Array = [null]
 			options.append_array(POOL.get_hair_scenes_for(a.gender))
 			a.headwear_scene = _cycle(options, a.headwear_scene, dir)
-		&"hair_color":
-			a.hair_color = _cycle(POOL.hair_colors, a.hair_color, dir)
 	_changed()
 
 
@@ -161,9 +219,25 @@ func _changed() -> void:
 	_value_labels[&"photo"].text = a.photo_name
 	_value_labels[&"gender"].text = "Žena" if a.gender == CharacterAppearance.Gender.FEMALE else "Muž"
 	_value_labels[&"face"].text = _index_text(POOL.get_faces_for(a.gender), a.face_texture)
-	_value_labels[&"skin"].text = _index_text(POOL.skin_colors, a.skin_color)
 	_value_labels[&"hair"].text = "Bez vlasů" if not a.headwear_scene else _index_text(hairs.slice(1), a.headwear_scene)
-	_value_labels[&"hair_color"].text = _index_text(POOL.hair_colors, a.hair_color) if a.headwear_scene else "–"
+
+	var skin_picker := _color_pickers.get(&"skin") as ColorSwatchPicker
+	if skin_picker:
+		skin_picker.set_selected_color(a.skin_color)
+
+	var hair_picker := _color_pickers.get(&"hair_color") as ColorSwatchPicker
+	if hair_picker:
+		var has_hair := a.headwear_scene != null
+		hair_picker.disabled = not has_hair
+		hair_picker.modulate.a = 1.0 if has_hair else 0.45
+		if not has_hair:
+			hair_picker.close_popup()
+		hair_picker.set_selected_color(a.hair_color)
+
+	var clothing_picker := _color_pickers.get(&"clothing_color") as ColorSwatchPicker
+	if clothing_picker:
+		clothing_picker.set_selected_color(a.clothing_color)
+
 	appearance_changed.emit(a)
 
 

@@ -13,6 +13,7 @@ enum Gender {
 ## 3D scéna na hlavu (klobouk pro questová NPC, vlasy pro ostatní postavy).
 @export var headwear_scene: PackedScene
 @export var hair_color: Color = Color(0.18, 0.14, 0.12, 1.0)
+@export var clothing_color: Color = Color.WHITE
 ## Jméno osoby s reálnou fotkou (RealPhotos); prázdné = kreslený obličej z face_texture.
 @export var photo_name: String = ""
 

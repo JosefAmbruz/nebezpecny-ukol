@@ -31,6 +31,7 @@
 [ext_resource type="Texture2D" uid="uid://pd43j1w7dcl" path="res://assets/environment/building_e.png" id="19_0mdou"]
 [ext_resource type="Texture2D" uid="uid://dm1r8lp7m82x8" path="res://assets/environment/building_f.png" id="20_61w3o"]
 [ext_resource type="Texture2D" uid="uid://bhgwqpiiemgfr" path="res://assets/lights/light_textures/cone_b_blur.png" id="21_0mdou"]
+[ext_resource type="PackedScene" uid="uid://c1h7dry607vjw" path="res://src/world/brana_dominikan.tscn" id="22_5735e"]
 [ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="26_mlvry"]
 [ext_resource type="Texture2D" uid="uid://d3h2yq4xhq7jl" path="res://assets/environment/stanek_b.png" id="27_kqsvi"]
 [ext_resource type="Texture2D" uid="uid://hptpa23g33as" path="res://assets/environment/stanek_c.png" id="28_5735e"]
@@ -251,11 +252,11 @@ region_rect = Rect2(0, 0, 27498.523, 720)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.953512, 0.37675476)
 
 [node name="PalacJalta" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=1539269759]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -3.832943, -3.0461254, 0)
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 1.5388412, -3.0461254, 0)
 texture = ExtResource("13_tvnmn")
 
 [node name="PalacJalta2" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=2110669652]
-transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 4.694523, -3.0461254, -0.12799835)
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 10.066307, -3.0461254, -0.12799835)
 texture = ExtResource("14_c3rv8")
 
 [node name="Building" type="Sprite3D" parent="Levels/Level1/Environment/Buildings" unique_id=80132099]
@@ -330,6 +331,9 @@ texture = ExtResource("21_0mdou")
 transform = Transform3D(-5, 1.509958e-07, 0, -7.54979e-07, -1, 0, 0, 0, 3, 74.066765, -9.346364, -1.8358536)
 modulate = Color(0, 0, 0, 0.5529412)
 texture = ExtResource("21_0mdou")
+
+[node name="BranaDominikan" parent="Levels/Level1/Environment/Buildings" unique_id=867066814 instance=ExtResource("22_5735e")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.897957, -8.131359, -0.9629135)
 
 [node name="DominikanskeNamesti" type="Sprite3D" parent="Levels/Level1/Environment" unique_id=665004512]
 transform = Transform3D(0.3812463, 0, 0, 0, 0.43402457, 0, 0, 0, 1, 2.6589594, 4.424451, -8.6779175)

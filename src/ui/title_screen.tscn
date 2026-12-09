@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://us40ay8occxd"]
 
 [ext_resource type="Script" uid="uid://v5rwc5arftbc" path="res://src/ui/title_screen.gd" id="1"]
-[ext_resource type="Texture2D" uid="uid://i0lmd7fx0i6p" path="res://assets/environment/main_menu_bg.jpg" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://dxpdlg0wolhhi" path="res://assets/background/main_menu_bg.png" id="3_0odt8"]
 [ext_resource type="Theme" uid="uid://cuc1ojh1p8y1q" path="res://src/ui/menu_theme.tres" id="3_theme"]
 [ext_resource type="Texture2D" uid="uid://bm1dnhdblvq8l" path="res://assets/ui/png/Square-Light-Default/Podium.png" id="4_j4tbi"]
 [ext_resource type="Texture2D" uid="uid://l5h1e2xt5u7o" path="res://assets/ui/png/Square-Light-Default/Star.png" id="5_0odt8"]
@@ -38,10 +38,11 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_top = -39.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("2_bg")
+texture = ExtResource("3_0odt8")
 expand_mode = 1
 stretch_mode = 6
 
@@ -150,10 +151,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -170.0
-offset_right = 280.0
-offset_bottom = 390.0
+offset_left = -278.0
+offset_top = -120.0
+offset_right = 282.0
+offset_bottom = 440.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -287,10 +288,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -180.0
-offset_top = -138.0
-offset_right = 180.0
-offset_bottom = -52.0
+offset_left = -184.0
+offset_top = -114.0
+offset_right = 176.0
+offset_bottom = -28.0
 grow_horizontal = 2
 grow_vertical = 0
 focus_neighbor_left = NodePath("../LeftPanel/PlayButton")
@@ -363,7 +364,7 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(0.9, 0.92, 0.94, 0.88)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "verze 0.1.0"
+text = "verze 1.0.0"
 
 [node name="StudioLogoButton" type="PanelContainer" parent="." unique_id=1052857204]
 unique_name_in_owner = true

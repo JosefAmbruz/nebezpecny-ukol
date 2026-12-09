@@ -28,6 +28,22 @@ extends Resource
 	Color(0.68, 0.46, 0.34, 1.0),
 ]
 
+@export_group("Barvy oblečení")
+@export var clothing_colors: Array[Color] = [
+	Color(1.00, 1.00, 1.00, 1.0), # bílá
+	Color(0.85, 0.24, 0.24, 1.0), # červená
+	Color(0.54, 0.16, 0.24, 1.0), # vínová
+	Color(0.92, 0.52, 0.20, 1.0), # oranžová
+	Color(0.94, 0.80, 0.26, 1.0), # žlutá
+	Color(0.28, 0.66, 0.34, 1.0), # zelená
+	Color(0.18, 0.64, 0.64, 1.0), # tyrkysová
+	Color(0.26, 0.52, 0.86, 1.0), # modrá
+	Color(0.20, 0.28, 0.50, 1.0), # tmavě modrá
+	Color(0.56, 0.34, 0.74, 1.0), # fialová
+	Color(0.88, 0.48, 0.66, 1.0), # růžová
+	Color(0.56, 0.58, 0.62, 1.0), # šedá
+]
+
 @export_group("Jména")
 @export var male_names: Array[String] = []
 @export var female_names: Array[String] = []

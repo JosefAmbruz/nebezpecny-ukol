@@ -11,12 +11,17 @@ const DEFAULT_NAME := "Assassin"
 ## Režim reálných fotek a fotka, za kterou hráč hraje (jméno souboru bez přípony).
 @export var use_real_photos: bool = false
 @export var photo_name: String = ""
+@export var photo_clothing_color: Color = Color.WHITE
 
 
 ## Vzhled, se kterým hráč hraje v aktuálním režimu (null = náhodný kreslený).
 func get_play_appearance(pool: AppearancePool) -> CharacterAppearance:
 	if use_real_photos:
-		return RealPhotos.make_appearance(photo_name, pool) if RealPhotos.has_photo(photo_name) else null
+		if not RealPhotos.has_photo(photo_name):
+			return null
+		var photo_app := RealPhotos.make_appearance(photo_name, pool)
+		photo_app.clothing_color = photo_clothing_color
+		return photo_app
 	return appearance
 
 
