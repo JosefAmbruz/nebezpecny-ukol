@@ -27,6 +27,7 @@
 [ext_resource type="Texture2D" uid="uid://d3h2yq4xhq7jl" path="res://assets/environment/stanek_b.png" id="27_kqsvi"]
 [ext_resource type="Texture2D" uid="uid://hptpa23g33as" path="res://assets/environment/stanek_c.png" id="28_5735e"]
 [ext_resource type="Texture2D" uid="uid://cai0yg748bqt6" path="res://assets/environment/stanek_d.png" id="29_whabk"]
+[ext_resource type="Texture2D" uid="uid://dvujxy2k3kdne" path="res://assets/environment/stanek_a.png" id="51_stanek_a"]
 [ext_resource type="PackedScene" path="res://src/world/domin_palac_jalta.tscn" id="30_jalta"]
 [ext_resource type="PackedScene" path="res://src/world/domin_building_a.tscn" id="31_domin_a"]
 [ext_resource type="PackedScene" path="res://src/world/building_a.tscn" id="32_bldg_a"]
@@ -47,6 +48,7 @@
 [ext_resource type="PackedScene" path="res://src/world/ground_smudge_2.tscn" id="47_smudge2"]
 [ext_resource type="PackedScene" path="res://src/world/ground_smudge_3.tscn" id="48_smudge3"]
 [ext_resource type="PackedScene" path="res://src/world/ground_smudge_4.tscn" id="49_smudge4"]
+[ext_resource type="Script" path="res://src/world/brno_orloj.gd" id="50_orloj"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -149,6 +151,11 @@ albedo_texture = ExtResource("28_5735e")
 transparency = 1
 shading_mode = 0
 albedo_texture = ExtResource("29_whabk")
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_stanek_a"]
+transparency = 1
+shading_mode = 0
+albedo_texture = ExtResource("51_stanek_a")
 
 [sub_resource type="Resource" id="Resource_i1wtg"]
 script = ExtResource("5_app")
@@ -467,26 +474,28 @@ visible = false
 mesh = SubResource("BoxMesh_marker")
 
 [node name="Pero" type="Node3D" parent="Levels/Level2" unique_id=527442907]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0, 0)
+script = ExtResource("50_orloj")
 
 [node name="Pero" type="MeshInstance3D" parent="Levels/Level2/Pero" unique_id=1073132228]
-transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
+transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 0, 3.33842, -79.29216)
 material_override = SubResource("StandardMaterial3D_xtube")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_5735e")
 
 [node name="Pero3" type="MeshInstance3D" parent="Levels/Level2/Pero" unique_id=2103283872]
-transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 28, 3.33842, -79.60103)
+transform = Transform3D(4.4251013, 0, 0, 0, 4.9177594, 0, 0, 0, 5, 0, 3.33842, -79.60103)
 material_override = SubResource("StandardMaterial3D_kqsvi")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_cpu8u")
 
 [node name="Pero2" type="MeshInstance3D" parent="Levels/Level2/Pero" unique_id=968677881]
-transform = Transform3D(-3.000927, 4.371139e-07, 0, -2.6234937e-07, -5, 0, 0, 0, 5, 27.827553, -1.3286943, -79.669785)
+transform = Transform3D(-3.000927, 4.371139e-07, 0, -2.6234937e-07, -5, 0, 0, 0, 5, -0.172447, -1.3286943, -79.669785)
 material_override = SubResource("StandardMaterial3D_mlvry")
 mesh = SubResource("QuadMesh_cpu8u")
 
 [node name="SafeObjectL2" parent="Levels/Level2/Pero" unique_id=977882420 instance=ExtResource("4_safe")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -6.6575623)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -6.6575623)
 
 [node name="Stanek2" type="Node3D" parent="Levels/Level2" unique_id=904334768]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.54658, 0, 0)
@@ -516,7 +525,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.352684, 0, 0)
 
 [node name="Stanek" type="MeshInstance3D" parent="Levels/Level2/Stanek5" unique_id=664845121]
 transform = Transform3D(5, 0, 0, 0, 5, 0, 0, 0, 5, 28, 3.33842, -79.29216)
-material_override = SubResource("StandardMaterial3D_5735e")
+material_override = SubResource("StandardMaterial3D_stanek_a")
 cast_shadow = 0
 mesh = SubResource("QuadMesh_cpu8u")
 

@@ -4,6 +4,7 @@ extends CanvasLayer
 signal list_visibility_changed(is_open: bool)
 
 const ENTRY_SCENE: PackedScene = preload("res://src/ui/assassin_list_entry.tscn")
+const EXEMPLARY_MIN_KILLS: int = 2
 
 @export var slide_open_duration: float = 0.35
 @export var slide_close_duration: float = 0.25
@@ -11,6 +12,8 @@ const ENTRY_SCENE: PackedScene = preload("res://src/ui/assassin_list_entry.tscn"
 
 @onready var _phone_root: Control = %PhoneRoot
 @onready var _clock_label: Label = %PhoneClockLabel
+@onready var _exemplary_header: Label = %ExemplaryHeader
+@onready var _exemplary_container: Container = %ExemplaryContainer
 @onready var _entries_container: Container = %EntriesContainer
 @onready var _count_label: Label = %CountLabel
 @onready var _tab_prompt: Control = %TabPrompt
@@ -182,6 +185,9 @@ func set_assassins(assassins: Array[CharacterData]) -> void:
 	_assassins = assassins
 	_entries_by_id.clear()
 
+	if _exemplary_container:
+		for child in _exemplary_container.get_children():
+			child.queue_free()
 	for child in _entries_container.get_children():
 		child.queue_free()
 
@@ -191,6 +197,7 @@ func set_assassins(assassins: Array[CharacterData]) -> void:
 		entry.setup(data)
 		_entries_by_id[data.id] = entry
 
+	refresh_list()
 	_update_count()
 
 
@@ -204,7 +211,63 @@ func mark_assassin_dead(character_id: StringName) -> void:
 	if entry:
 		entry.set_alive(false)
 
+	refresh_list()
 	_update_count()
+
+
+func refresh_list() -> void:
+	var exemplary: Array[CharacterData] = []
+	var others: Array[CharacterData] = []
+	for data in _assassins:
+		if not data:
+			continue
+		if data.is_alive and data.kill_count >= EXEMPLARY_MIN_KILLS:
+			exemplary.append(data)
+		else:
+			others.append(data)
+
+	exemplary.sort_custom(func(a: CharacterData, b: CharacterData) -> bool:
+		if a.kill_count != b.kill_count:
+			return a.kill_count > b.kill_count
+		return _normalize_sort_key(a.display_name) < _normalize_sort_key(b.display_name)
+	)
+	others.sort_custom(func(a: CharacterData, b: CharacterData) -> bool:
+		return _normalize_sort_key(a.display_name) < _normalize_sort_key(b.display_name)
+	)
+
+	var show_exemplary := not exemplary.is_empty()
+	if _exemplary_header:
+		_exemplary_header.visible = show_exemplary
+	if _exemplary_container:
+		_exemplary_container.visible = show_exemplary
+		_place_entries_in_container(exemplary, _exemplary_container)
+	_place_entries_in_container(others, _entries_container)
+
+
+func _place_entries_in_container(list: Array[CharacterData], target_container: Container) -> void:
+	if not target_container:
+		return
+	for idx in range(list.size()):
+		var entry := _entries_by_id.get(list[idx].id) as AssassinListEntry
+		if not is_instance_valid(entry):
+			continue
+		if entry.get_parent() != target_container:
+			if entry.get_parent():
+				entry.get_parent().remove_child(entry)
+			target_container.add_child(entry)
+		target_container.move_child(entry, idx)
+
+
+static func _normalize_sort_key(text: String) -> String:
+	var lower := text.to_lower()
+	const MAP := {
+		"á": "a", "č": "c", "ď": "d", "é": "e", "ě": "e",
+		"í": "i", "ň": "n", "ó": "o", "ř": "r", "š": "s",
+		"ť": "t", "ú": "u", "ů": "u", "ý": "y", "ž": "z",
+	}
+	for k in MAP:
+		lower = lower.replace(k, MAP[k])
+	return lower
 
 
 func _update_count() -> void:

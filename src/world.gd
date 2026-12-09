@@ -70,6 +70,8 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var sfx_defense_start: AudioStream = preload("res://assets/sfx/sfx/sharpen.mp3")
 @export var sfx_defense_success: AudioStream = preload("res://assets/sfx/sfx/shield_up.mp3")
 @export var sfx_defense_crit: AudioStream = preload("res://assets/sfx/ui/02_Feedback/success.wav")
+@export var sfx_orloj_launch: AudioStream = preload("res://assets/sfx/sfx/boost_start.mp3")
+@export var sfx_marble_collect: AudioStream = preload("res://assets/sfx/sfx/vaultElevDingHigh.mp3")
 @export var sfx_victory: AudioStream = preload("res://assets/sfx/sfx/tv_applause.mp3")
 @export var sfx_defeat: AudioStream = preload("res://assets/sfx/sfx/ghost_fizzle_lose.mp3")
 
@@ -82,6 +84,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @onready var _assassin_list_ui: AssassinListUI = $AssassinListUI
 @onready var _game_hud: GameHud = $GameHud
 @onready var _pause_menu: PauseMenu = get_node_or_null("PauseMenu") as PauseMenu
+@onready var _brno_orloj: BrnoOrloj = get_node_or_null("Levels/Level2/Pero") as BrnoOrloj
 
 var assassins: Array[CharacterData] = []
 var reserved_signatures: Dictionary = {}
@@ -168,6 +171,16 @@ func _ready() -> void:
 		_game_hud.combine_requested.connect(_start_combining)
 	if _pause_menu:
 		_pause_menu.can_pause_callback = _can_pause_match
+	if _brno_orloj:
+		var level2_zone: LevelZone = null
+		for z in _levels:
+			if z.level_id == 1:
+				level2_zone = z
+				break
+		_brno_orloj.setup_world_refs(_player, _lane_system, level2_zone)
+		_brno_orloj.balloon_tied.connect(_on_orloj_balloon_tied)
+		_brno_orloj.launched.connect(_on_orloj_launched)
+		_brno_orloj.marble_collected.connect(_on_orloj_marble_collected)
 
 	_mobile_controls_overlay = MobileControlsOverlay.new()
 	_mobile_controls_overlay.name = "MobileControlsOverlay"
@@ -714,6 +727,8 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		killer.character_data.has_killed = true
 		killer.character_data.kill_count += 1
 		killer.character_data.kill_score += points
+		if _assassin_list_ui:
+			_assassin_list_ui.refresh_list()
 
 	if npc.is_assassin and not _match_ended:
 		_refresh_early_finish_state()
@@ -854,6 +869,27 @@ func _refresh_early_finish_state() -> void:
 		_player.can_finish_match_early = ready
 	if _game_hud and _player:
 		_game_hud.set_quest_state(_player.has_balloon, _player.has_battery, _quest_completed, _player.has_combined_item, ready)
+	if _brno_orloj and _player:
+		_brno_orloj.sync_interactable_state(_quest_completed, _player.has_balloon)
+
+
+func _on_orloj_balloon_tied(_count: int, _max_count: int) -> void:
+	if _player:
+		_player.has_balloon = false
+	if sfx_quest_progress:
+		AudioManager.play_sfx(sfx_quest_progress, -1.0, 0.05)
+	_refresh_early_finish_state()
+
+
+func _on_orloj_launched() -> void:
+	if sfx_orloj_launch:
+		AudioManager.play_sfx(sfx_orloj_launch, -1.0, 0.04)
+
+
+func _on_orloj_marble_collected(value: int) -> void:
+	_add_score(value)
+	if sfx_marble_collect:
+		AudioManager.play_sfx(sfx_marble_collect, -6.0, 0.14)
 
 
 func _compute_early_finish_time_bonus() -> Dictionary:

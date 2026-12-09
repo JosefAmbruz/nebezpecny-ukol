@@ -173,6 +173,16 @@ func _setup_software_cursor() -> void:
 func _on_interaction_hint_changed(hint: Player.InteractionHint) -> void:
 	_current_hint = hint
 	var touch_mode := PlatformInput.is_touch_controls_active()
+	var suppress_prompt := false
+	if player:
+		var focus := player.get_interaction_focus_target()
+		if focus and focus.get_character_root().has_method(&"hide_interaction_prompt"):
+			suppress_prompt = bool(focus.get_character_root().call(&"hide_interaction_prompt"))
+	if suppress_prompt:
+		_prompt_label.text = ""
+		_prompt.visible = false
+		_refresh_cursor()
+		return
 	match hint:
 		Player.InteractionHint.APPROACH:
 			_prompt_label.text = "Přijdi blíž"

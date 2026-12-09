@@ -70,6 +70,8 @@ var _pending_lane_target: InteractableNpc = null
 
 var _cursor_world_point: Vector3 = Vector3.ZERO
 var _looking_right: bool = true
+var _last_mouse_screen_pos: Vector2 = Vector2.INF
+var _last_move_dir: int = 0
 
 var _overlapping_safe_objects: Array[SafeObject] = []
 var _current_lean_object: SafeObject = null
@@ -477,8 +479,34 @@ func _update_gaze_and_visuals() -> void:
 			base_z + 1.5
 		)
 	else:
-		_cursor_world_point = get_cursor_world_point()
-		_looking_right = _cursor_world_point.x >= global_position.x
+		var mouse_pos := get_viewport().get_mouse_position()
+		var mouse_moved := (
+			_last_mouse_screen_pos == Vector2.INF
+			or mouse_pos.distance_squared_to(_last_mouse_screen_pos) >= 4.0
+		)
+		var move_dir := 0
+		if absf(velocity.x) > 0.1:
+			move_dir = 1 if velocity.x > 0.0 else -1
+		var raw_cursor_world := get_cursor_world_point()
+
+		if mouse_moved or Input.is_action_just_pressed(&"interact") or is_instance_valid(_active_target):
+			_last_mouse_screen_pos = mouse_pos
+			_looking_right = raw_cursor_world.x >= global_position.x
+			_cursor_world_point = raw_cursor_world
+		else:
+			if move_dir != 0 and move_dir != _last_move_dir:
+				_looking_right = move_dir > 0
+			var cursor_on_look_side := (raw_cursor_world.x >= global_position.x) == _looking_right
+			if cursor_on_look_side:
+				_cursor_world_point = raw_cursor_world
+			else:
+				var base_z := visuals.global_position.z if visuals else global_position.z
+				_cursor_world_point = Vector3(
+					global_position.x + (3.0 if _looking_right else -3.0),
+					raw_cursor_world.y,
+					base_z + 1.5
+				)
+		_last_move_dir = move_dir
 	visuals.look_at_world_point(_cursor_world_point)
 
 	if absf(velocity.x) > 0.1:
