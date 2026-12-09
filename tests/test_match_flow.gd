@@ -122,11 +122,16 @@ func _run_test() -> void:
 		await world._camera_zoom_tween.finished
 	assert(world._player_camera.size < world._camera_base_size * 0.5)
 	assert(world._defense_deadline_ms != 0 and world._elapsed_time == match_time)
+	# Nastavíme čas tak, aby byl slider uvnitř úspěšné zóny (mimo středový crit)
+	var target_progress: float = world._defense_zone_center + world._defense_zone_width * 0.3
+	world._defense_start_ms = Time.get_ticks_msec() - int(round(target_progress * float(world._defense_window_ms)))
+	world._defense_deadline_ms = world._defense_start_ms + world._defense_window_ms
 	await _press_key(KEY_F)
 	await process_frame
 	assert(Engine.time_scale == 1.0 and world._defense_deadline_ms == 0)
 	assert(world._player.is_alive and world._assassin_list_ui.visible)
 	assert(world._game_hud.get_node("%DefenseLabel").text == "Útok odražen")
+	assert(world.last_defense_result.get("outcome") == DefenseBar.Outcome.SUCCESS)
 	if killer.visuals._attack_tween.is_running():
 		await killer.visuals._attack_tween.finished
 	assert(not killer.visuals.get_node("Toothbrush").visible)

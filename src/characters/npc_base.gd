@@ -130,6 +130,7 @@ var _evade_timer: float = 0.0
 var _evade_target_x: float = 0.0
 var _flee_exit_side: int = 1
 var _pending_level_exit: int = 0 # -1 = vlevo, +1 = vpravo, 0 = zůstává v levelu
+var _crit_stun_timer: float = 0.0
 var _chatter_timer: float = randf_range(6.0, 18.0)
 
 
@@ -279,6 +280,16 @@ func _physics_process(delta: float) -> void:
 		_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	if _avoidance_cooldown > 0.0:
 		_avoidance_cooldown = maxf(0.0, _avoidance_cooldown - delta)
+
+	if _crit_stun_timer > 0.0:
+		_crit_stun_timer -= delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		_update_visuals()
+		if _crit_stun_timer <= 0.0:
+			_enter_flee()
+		return
 
 	match state:
 		State.WANDER:
@@ -905,17 +916,30 @@ func on_caught_assassination_attempt(attacker: Node3D) -> void:
 		_evade_danger(attacker.global_position.x)
 
 
-func on_attack_defended() -> void:
+func on_attack_defended(stun_delay: float = 0.0) -> void:
 	if state == State.DEAD:
 		return
 	_flee_speed_factor = 1.0
-	_enter_flee()
+	if stun_delay > 0.0:
+		if visuals:
+			visuals.cancel_attack_windup()
+		if _is_leaning:
+			_exit_lean()
+		_stalk_target = null
+		_attack_elapsed = 0.0
+		_attack_cooldown = stun_delay + post_abort_cooldown
+		velocity.x = 0.0
+		state = State.WANDER
+		_crit_stun_timer = stun_delay
+	else:
+		_enter_flee()
 
 
 func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKind) -> void:
 	if state == State.DEAD:
 		return
 	if kind == InteractableNpc.InteractionKind.ASSASSINATE:
+		_crit_stun_timer = 0.0
 		if _is_leaning:
 			_exit_lean()
 		state = State.DEAD

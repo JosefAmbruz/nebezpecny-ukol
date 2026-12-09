@@ -331,11 +331,15 @@ func _get_combined_icon() -> Texture2D:
 	return load("res://assets/misc/items_combined.png") as Texture2D
 
 
-func show_defense_prompt() -> void:
+func show_defense_prompt(zone_center: float = 0.6, zone_width: float = 0.22, crit_ratio: float = 0.20) -> void:
 	if _defense_feedback:
 		_defense_feedback.kill()
 	%DefenseLabel.text = "Klepni kamkoli | Odraz útok" if PlatformInput.is_touch_controls_active() else "[F] Odraz útok"
-	set_defense_progress(1.0)
+	%DefenseLabel.add_theme_color_override(&"font_color", Color(1.0, 0.91, 0.7, 1.0))
+	var bar := %DefenseBar as DefenseBar
+	if bar:
+		bar.setup_zone(zone_center, zone_width, crit_ratio)
+		bar.show()
 	$TopLeftPanel.hide()
 	if _score_panel:
 		_score_panel.hide()
@@ -343,21 +347,29 @@ func show_defense_prompt() -> void:
 		_skills_row.hide()
 	if _location_map_container:
 		_location_map_container.hide()
-	%DefenseTime.show()
 	%DefensePanel.show()
 	_refresh_combine_controls()
 
 
 func set_defense_progress(progress: float) -> void:
-	%DefenseTime.value = progress
+	var bar := %DefenseBar as DefenseBar
+	if bar:
+		bar.set_slider_pos(progress)
 
 
-func finish_defense_prompt(defended: bool) -> void:
+func finish_defense_prompt(defended: bool, is_critical: bool = false) -> void:
 	if not defended:
 		%DefensePanel.hide()
 		return
-	%DefenseTime.hide()
-	%DefenseLabel.text = "Útok odražen"
+	var bar := %DefenseBar as DefenseBar
+	if bar:
+		bar.show_feedback(DefenseBar.Outcome.CRITICAL if is_critical else DefenseBar.Outcome.SUCCESS)
+	if is_critical:
+		%DefenseLabel.text = "Kritické odražení!"
+		%DefenseLabel.add_theme_color_override(&"font_color", Color(1.0, 0.88, 0.35, 1.0))
+	else:
+		%DefenseLabel.text = "Útok odražen"
+		%DefenseLabel.add_theme_color_override(&"font_color", Color(0.68, 1.0, 0.75, 1.0))
 	$TopLeftPanel.show()
 	if _score_panel:
 		_score_panel.show()

@@ -1,6 +1,12 @@
 extends Node3D
 
-const DEFENSE_WINDOW_MS := 1500
+const DEFENSE_NORMAL_DURATION_MS := 1100
+const DEFENSE_RUSH_DURATION_MS := 650
+const DEFENSE_NORMAL_ZONE_WIDTH := 0.22
+const DEFENSE_RUSH_ZONE_WIDTH := 0.15
+const DEFENSE_CRIT_RATIO := 0.20
+const DEFENSE_ZONE_MIN_CENTER := 0.35
+const DEFENSE_ZONE_MAX_CENTER := 0.85
 const DEFENSE_TIME_SCALE := 0.18
 const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_overlay.tscn")
 
@@ -42,6 +48,14 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var combine_zoom_factor: float = 0.6
 @export var combine_zoom_duration: float = 0.35
 
+@export_group("Defense (Odrážení útoků)")
+@export var defense_normal_duration_ms: int = DEFENSE_NORMAL_DURATION_MS
+@export var defense_rush_duration_ms: int = DEFENSE_RUSH_DURATION_MS
+@export_range(0.05, 0.5, 0.01) var defense_normal_zone_width: float = DEFENSE_NORMAL_ZONE_WIDTH
+@export_range(0.05, 0.5, 0.01) var defense_rush_zone_width: float = DEFENSE_RUSH_ZONE_WIDTH
+@export_range(0.05, 0.5, 0.01) var defense_crit_ratio: float = DEFENSE_CRIT_RATIO
+@export var crit_stun_duration: float = 1.5
+
 @export_group("Audio (Hudba & SFX)")
 @export var background_music: AudioStream
 @export var sfx_assassin_tag: AudioStream = preload("res://assets/audio/sfx_assassin_tag.tres")
@@ -55,6 +69,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var sfx_player_killed: AudioStream = preload("res://assets/sfx/sfx/KO.mp3")
 @export var sfx_defense_start: AudioStream = preload("res://assets/sfx/sfx/sharpen.mp3")
 @export var sfx_defense_success: AudioStream = preload("res://assets/sfx/sfx/shield_up.mp3")
+@export var sfx_defense_crit: AudioStream = preload("res://assets/sfx/ui/02_Feedback/success.wav")
 @export var sfx_victory: AudioStream = preload("res://assets/sfx/sfx/tv_applause.mp3")
 @export var sfx_defeat: AudioStream = preload("res://assets/sfx/sfx/ghost_fizzle_lose.mp3")
 
@@ -96,8 +111,12 @@ var _broken_toothbrushes: int = 0
 var _quest_completed: bool = false
 var _match_ended: bool = false
 var _defense_attacker: NpcBase
+var _defense_start_ms: int = 0
 var _defense_deadline_ms: int = 0
-var _defense_window_ms: int = DEFENSE_WINDOW_MS
+var _defense_window_ms: int = DEFENSE_NORMAL_DURATION_MS
+var _defense_zone_center: float = 0.6
+var _defense_zone_width: float = DEFENSE_NORMAL_ZONE_WIDTH
+var last_defense_result: Dictionary = {}
 var _normal_time_scale: float = 1.0
 var _player_profile: PlayerProfile = null
 var _skill_tracker: MatchSkillTracker = null
@@ -288,13 +307,19 @@ func _process(delta: float) -> void:
 		return
 	if _defense_deadline_ms != 0:
 		if not is_instance_valid(_defense_attacker) or _defense_attacker.state == NpcBase.State.DEAD:
-			_finish_defense(true)
+			_finish_defense({"outcome": DefenseBar.Outcome.SUCCESS, "defended": true, "is_critical": false})
 			return
-		var remaining_ms := _defense_deadline_ms - Time.get_ticks_msec()
-		if remaining_ms <= 0:
-			_finish_defense(false)
+		var now_ms := Time.get_ticks_msec()
+		if now_ms >= _defense_deadline_ms:
+			var timeout_result := DefenseBar.evaluate_timing(1.0, _defense_zone_center, _defense_zone_width, defense_crit_ratio)
+			timeout_result["outcome"] = DefenseBar.Outcome.FAIL
+			timeout_result["defended"] = false
+			timeout_result["is_critical"] = false
+			_game_hud.set_defense_progress(1.0)
+			_finish_defense(timeout_result)
 		else:
-			_game_hud.set_defense_progress(float(remaining_ms) / _defense_window_ms)
+			var progress := clampf(float(now_ms - _defense_start_ms) / float(maxi(1, _defense_window_ms)), 0.0, 1.0)
+			_game_hud.set_defense_progress(progress)
 		return
 	if _is_combining:
 		_combine_elapsed += delta
@@ -320,7 +345,11 @@ func _input(event: InputEvent) -> void:
 		var mb := event as InputEventMouseButton
 		triggered = mb.device != InputEvent.DEVICE_ID_EMULATION and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
 	if triggered:
-		_finish_defense(Time.get_ticks_msec() < _defense_deadline_ms)
+		var now_ms := Time.get_ticks_msec()
+		var progress := clampf(float(now_ms - _defense_start_ms) / float(maxi(1, _defense_window_ms)), 0.0, 1.0)
+		_game_hud.set_defense_progress(progress)
+		var result := DefenseBar.evaluate_timing(progress, _defense_zone_center, _defense_zone_width, defense_crit_ratio)
+		_finish_defense(result)
 
 
 func _exit_tree() -> void:
@@ -345,8 +374,13 @@ func _start_defense(attacker: NpcBase) -> void:
 	if _is_combining:
 		_cancel_combining(false)
 	_defense_attacker = attacker
-	_defense_window_ms = attacker.rush_defense_window_ms if attacker.is_rush_attack else DEFENSE_WINDOW_MS
-	_defense_deadline_ms = Time.get_ticks_msec() + _defense_window_ms
+	_defense_window_ms = defense_rush_duration_ms if attacker.is_rush_attack else defense_normal_duration_ms
+	_defense_zone_width = defense_rush_zone_width if attacker.is_rush_attack else defense_normal_zone_width
+	var min_center := maxf(DEFENSE_ZONE_MIN_CENTER, _defense_zone_width * 0.5 + 0.05)
+	var max_center := minf(DEFENSE_ZONE_MAX_CENTER, 1.0 - _defense_zone_width * 0.5 - 0.04)
+	_defense_zone_center = randf_range(min_center, maxf(min_center, max_center))
+	_defense_start_ms = Time.get_ticks_msec()
+	_defense_deadline_ms = _defense_start_ms + _defense_window_ms
 	_sync_time_scale()
 	_player.set_movement_locked(true)
 	if _mobile_controls_overlay:
@@ -362,26 +396,31 @@ func _start_defense(attacker: NpcBase) -> void:
 	tween.parallel().tween_property(_player_camera, "global_position:x", focus_x, 0.28)
 	tween.parallel().tween_property(_player_camera, "global_position:y", focus_y, 0.28)
 	AudioManager.play_sfx(sfx_defense_start, -1.0, 0.04)
-	_game_hud.show_defense_prompt()
+	_game_hud.show_defense_prompt(_defense_zone_center, _defense_zone_width, defense_crit_ratio)
 
 
-func _finish_defense(defended: bool) -> void:
+func _finish_defense(result: Dictionary) -> void:
+	last_defense_result = result
 	var attacker := _defense_attacker
 	var attacker_active := is_instance_valid(attacker) and attacker.state != NpcBase.State.DEAD
-	defended = defended or not attacker_active or _player.is_safe_from_attack()
+	var defended := bool(result.get("defended", false)) or not attacker_active or _player.is_safe_from_attack()
+	var is_critical := defended and bool(result.get("is_critical", false))
 	_defense_attacker = null
+	_defense_start_ms = 0
 	_defense_deadline_ms = 0
 	_sync_time_scale()
-	_game_hud.finish_defense_prompt(defended)
+	_game_hud.finish_defense_prompt(defended, is_critical)
 	if attacker_active:
 		attacker.set_physics_process(true)
 		if defended:
-			attacker.on_attack_defended()
+			attacker.on_attack_defended(crit_stun_duration if is_critical else 0.0)
 		elif attacker.visuals:
 			attacker.visuals.play_attack(_player)
 
 	if defended:
 		AudioManager.play_sfx(sfx_defense_success, -1.0, 0.05)
+		if is_critical and sfx_defense_crit:
+			AudioManager.play_sfx(sfx_defense_crit, 0.0, 0.03)
 		if _skill_tracker and attacker_active:
 			var attacker_id: StringName = attacker.character_data.id if attacker.character_data else &""
 			for skill_id in _skill_tracker.record_defense_success(attacker_id, _elapsed_time):
