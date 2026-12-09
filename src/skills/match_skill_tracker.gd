@@ -111,6 +111,13 @@ func record_assassin_kill(match_time: float, context: Dictionary = {}) -> Array[
 	return triggered
 
 
+func record_quest_completed(match_time: float, match_duration: float) -> Array[StringName]:
+	var triggered: Array[StringName] = []
+	if match_duration > 0.0 and match_time <= match_duration / 3.0 + 0.001:
+		triggered.append(SKILL_HAPPY_HOURS)
+	return triggered
+
+
 func evaluate_survival_skills(
 	quest_completed: bool,
 	player_kills: int,
@@ -123,7 +130,7 @@ func evaluate_survival_skills(
 	var triggered: Array[StringName] = []
 	if quest_completed and total_assassins > 0 and player_kills >= total_assassins:
 		triggered.append(SKILL_CO_SI_NEUDELAS_SAM)
-	if finished_early and match_time <= match_duration / 3.0 + 0.001:
+	if quest_completed and match_duration > 0.0 and match_time <= match_duration / 3.0 + 0.001:
 		triggered.append(SKILL_HAPPY_HOURS)
 	if not finished_early and quest_completed and player_kills == 0:
 		triggered.append(SKILL_ASSASSIN_PACIFISTA)

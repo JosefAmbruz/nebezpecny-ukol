@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = &"happy_hours"
 display_name = "Happy Hours"
-description = "Dokonči kolo u Padrina Pacata (úkol + všichni mrtví) do 18:20."
+description = "Dokonči nebezpečný úkol u Padrina Pacata do 18:20."
 icon = ExtResource("2_icon")
 reward_money = 3000
 reward_bv = 5

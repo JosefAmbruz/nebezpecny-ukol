@@ -703,6 +703,8 @@ func _on_quest_npc_interacted(_npc: QuestNpc, actor: Node3D, role: QuestNpc.Role
 				_player.has_combined_item = false
 				AudioManager.play_sfx(sfx_quest_complete if sfx_quest_complete else sfx_quest_progress, 0.0, 0.0)
 				_add_score(score_quest_bonus)
+				for skill_id in _skill_tracker.record_quest_completed(_elapsed_time, match_duration_seconds):
+					_award_gameplay_skill(skill_id)
 				if assassins.size() > 0 and _player_assassin_kills >= assassins.size():
 					_award_gameplay_skill(MatchSkillTracker.SKILL_CO_SI_NEUDELAS_SAM)
 				if _are_all_assassins_dead():
