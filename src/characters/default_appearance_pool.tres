@@ -19,6 +19,20 @@
 [ext_resource type="Texture2D" uid="uid://cn5n7rr2ag1ts" path="res://assets/faces/face16.png" id="16_l1j3w"]
 [ext_resource type="Texture2D" uid="uid://cb2lf6bexggkp" path="res://assets/faces/face17.png" id="17_yoesg"]
 [ext_resource type="Texture2D" uid="uid://bjgvlcma8kcpp" path="res://assets/faces/face18.png" id="18_86kju"]
+[ext_resource type="Texture2D" uid="uid://f606irect3qp" path="res://assets/faces/face (1).png" id="23_fp1"]
+[ext_resource type="Texture2D" uid="uid://b13a6grvin0f0" path="res://assets/faces/face (2).png" id="24_fp2"]
+[ext_resource type="Texture2D" uid="uid://bupwt25l0b74q" path="res://assets/faces/face (3).png" id="25_fp3"]
+[ext_resource type="Texture2D" uid="uid://dod7w1bejuiha" path="res://assets/faces/face (4).png" id="26_fp4"]
+[ext_resource type="Texture2D" uid="uid://dncjs77gv0jtu" path="res://assets/faces/face (5).png" id="27_fp5"]
+[ext_resource type="Texture2D" uid="uid://ct13ise11c1cf" path="res://assets/faces/face (6).png" id="28_fp6"]
+[ext_resource type="Texture2D" uid="uid://0j4wr1okcefm" path="res://assets/faces/face (7).png" id="29_fp7"]
+[ext_resource type="Texture2D" uid="uid://d32x17r3vc01n" path="res://assets/faces/face (8).png" id="30_fp8"]
+[ext_resource type="Texture2D" uid="uid://cdr4lkqt4og8s" path="res://assets/faces/face (9).png" id="31_fp9"]
+[ext_resource type="Texture2D" uid="uid://b0u1jfweu5l15" path="res://assets/faces/face (10).png" id="32_fp10"]
+[ext_resource type="Texture2D" uid="uid://csj7kr7guk2gh" path="res://assets/faces/face (11).png" id="33_fp11"]
+[ext_resource type="Texture2D" uid="uid://b5mvlbagj811" path="res://assets/faces/face (12).png" id="34_fp12"]
+[ext_resource type="Texture2D" uid="uid://3l8lcy3y51hh" path="res://assets/faces/face (13).png" id="35_fp13"]
+[ext_resource type="Texture2D" uid="uid://djxpd65jvnhj1" path="res://assets/faces/face (14).png" id="36_fp14"]
 [ext_resource type="PackedScene" path="res://assets/hair/hair_buns.tscn" id="19_hbuns"]
 [ext_resource type="PackedScene" uid="uid://dfuqw1omf8ww7" path="res://assets/hair/hair_buzzed.tscn" id="20_hbuz"]
 [ext_resource type="PackedScene" uid="uid://djc5uqb83307f" path="res://assets/hair/hair_buzzed_female.tscn" id="21_hbuzf"]
@@ -26,7 +40,7 @@
 
 [resource]
 script = ExtResource("1_pool")
-unisex_faces = Array[Texture2D]([ExtResource("2_f1"), ExtResource("3_f2"), ExtResource("3_lsgvq"), ExtResource("4_i1wtg"), ExtResource("5_uydca"), ExtResource("6_8a0ox"), ExtResource("7_nlctu"), ExtResource("8_c3f7c"), ExtResource("9_h3n8g"), ExtResource("10_tm1b6"), ExtResource("11_81enf"), ExtResource("12_ok0kg"), ExtResource("13_bg615"), ExtResource("14_x4f0w"), ExtResource("15_ivad0"), ExtResource("16_l1j3w"), ExtResource("17_yoesg"), ExtResource("18_86kju")])
+unisex_faces = Array[Texture2D]([ExtResource("2_f1"), ExtResource("3_f2"), ExtResource("3_lsgvq"), ExtResource("4_i1wtg"), ExtResource("5_uydca"), ExtResource("6_8a0ox"), ExtResource("7_nlctu"), ExtResource("8_c3f7c"), ExtResource("9_h3n8g"), ExtResource("10_tm1b6"), ExtResource("11_81enf"), ExtResource("12_ok0kg"), ExtResource("13_bg615"), ExtResource("14_x4f0w"), ExtResource("15_ivad0"), ExtResource("16_l1j3w"), ExtResource("17_yoesg"), ExtResource("18_86kju"), ExtResource("23_fp1"), ExtResource("24_fp2"), ExtResource("25_fp3"), ExtResource("26_fp4"), ExtResource("27_fp5"), ExtResource("28_fp6"), ExtResource("29_fp7"), ExtResource("30_fp8"), ExtResource("31_fp9"), ExtResource("32_fp10"), ExtResource("33_fp11"), ExtResource("34_fp12"), ExtResource("35_fp13"), ExtResource("36_fp14")])
 male_hair_scenes = Array[PackedScene]([ExtResource("20_hbuz"), ExtResource("21_hbuzf")])
 female_hair_scenes = Array[PackedScene]([ExtResource("19_hbuns"), ExtResource("21_hbuzf"), ExtResource("22_hlong")])
 male_names = Array[String](["Tomáš Meduňa", "Adam Lajner", "Dalibor Kramář", "Matěj Berger", "Josef Ambruz", "Jan Ošmera", "Ondřej Šrámek", "Jan Cejpek", "Václav Chochola", "Adam Spaček", "Adam Štefanides", "Adrián Varga", "Andrej Podgurskij", "Daniel Kamenov", "Daniel Měrka", "Dominik Chrenčík", "Erik Mášik", "Filip Říčař", "Jáchym Dolejš", "Jakub Mertan", "Jakub Nosek", "Jakub Skopal", "Jakub Šťastný", "Jan František Levíček", "Jan Schoř", "Lukáš Filipec", "Lukáš Patrnčiak", "Marek Nehyba", "Martin Čech", "Martin Řeha", "Michal Barnišin", "Michal Oktábec", "Miroslav Sadovský", "Ondřej Farmačka", "Patrik Brož", "Petr Klieštík", "Radovan Wiesner", "Samuel Štrba", "Šimon Maixner", "Tobiáš Návrat", "Vilém Krajíček", "Vladimír Peňáz", "Vojtěch Bouda", "Vojtěch Ryp", "Vojtěch Šimáček", "Jan Papoušek", "Ondřej Ehl", "David Štorek", "Martin Vořechovský", "Martin Kopřiva", "Michal Pavlíček", "Oldřich Slavíček", "Matěj Mráz", "Richard Šebek", "Václav Růžička", "Mikuláš Valíček", "Matěj Boček", "Jan Hýl", "Tomáš Kolka", "Marek Dvořák", "David Kolář", "David Káňa", "Matěj Hašek", "Richard Pudich", "Martin Pekárek", "Lukáš Mackových", "Ashok Kulkarni", "Dávid Hanko", "Tomáš Zástěra", "Robin Drozd", "Ondřej Šteffan", "Lukáš Světlík", "Ondřej Vávra", "David Barabáš", "Jan Procházka", "Viktor Beránek", "Aleš Franče", "Čeněk Topor", "Huyen Long Nguyen"])

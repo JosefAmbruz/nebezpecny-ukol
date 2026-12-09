@@ -28,6 +28,8 @@ var _spawn_parent: Node3D = null
 
 ## Pole slovníků: { "data": CharacterData, "level_id": int, "x_pos": float, "time_frozen": float, "node": NpcBase }
 var _assassin_records: Array[Dictionary] = []
+## Pole slovníků: { "appearance": CharacterAppearance, "level_id": int, "x_pos": float, "lane_id": int, "time_frozen": float, "is_alive": bool, "node": NpcBase }
+var _civilian_records: Array[Dictionary] = []
 var _active_civilians: Array[NpcBase] = []
 var _active_quest_npc: QuestNpc = null
 var _quest_npc_x_by_level: Dictionary = {} # level_id -> float
@@ -102,6 +104,26 @@ func initialize(
 			"node": null,
 		})
 
+	_civilian_records.clear()
+	var used_civilian_signatures := _reserved_signatures.duplicate()
+	for zone in _levels:
+		for i in range(zone.civilian_count):
+			var civ_appearance := CharacterGenerator.generate_civilian_appearance(_pool, used_civilian_signatures)
+			used_civilian_signatures[civ_appearance.get_signature()] = true
+			var spawn_x := zone.get_random_x()
+			if zone.level_id == 0:
+				var right_min := minf(zone.quest_npc_start_x + 11.0, zone.max_x - 2.0)
+				spawn_x = randf_range(right_min, zone.max_x - 1.5)
+			_civilian_records.append({
+				"appearance": civ_appearance,
+				"level_id": zone.level_id,
+				"x_pos": spawn_x,
+				"lane_id": i % LaneSystem.LANE_COUNT,
+				"time_frozen": 0.0,
+				"is_alive": true,
+				"node": null,
+			})
+
 	_tick_timer.start()
 
 
@@ -166,11 +188,16 @@ func _despawn_active_level() -> void:
 			npc.queue_free()
 		rec["node"] = null
 
-	for civ in _active_civilians:
+	for rec in _civilian_records:
+		var civ := rec["node"] as NpcBase
 		if is_instance_valid(civ):
+			rec["x_pos"] = civ.global_position.x
+			rec["lane_id"] = civ.current_lane
+			rec["time_frozen"] = 0.0
 			if lane_system:
 				lane_system.release_slot(civ)
 			civ.queue_free()
+		rec["node"] = null
 	_active_civilians.clear()
 
 	if is_instance_valid(_active_quest_npc):
@@ -250,29 +277,45 @@ func _spawn_assassin_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
 
 
 func _spawn_civilians_for_zone(zone: LevelZone) -> void:
-	# Civilisté v jednom levelu se mezi sebou neopakují (u reálných fotek by to byl tentýž člověk)
-	var used_signatures := _reserved_signatures.duplicate()
-	for i in range(zone.civilian_count):
-		var civ := NPC_BASE_SCENE.instantiate() as NpcBase
-		civ.is_assassin = false
-		civ.display_name = "Civilista"
-		civ.level_min_x = zone.min_x + 0.8
-		civ.level_max_x = zone.max_x - 0.8
-		civ.appearance = CharacterGenerator.generate_civilian_appearance(_pool, used_signatures)
-		used_signatures[civ.appearance.get_signature()] = true
+	for rec in _civilian_records:
+		if not bool(rec.get("is_alive", true)):
+			continue
+		if int(rec["level_id"]) != zone.level_id:
+			continue
+		_spawn_civilian_record(rec, zone)
 
-		var lane_idx := i % LaneSystem.LANE_COUNT
-		var lane_z := _allocate_z_lane() if not lane_system else 0.0
-		var spawn_x := zone.get_random_x()
-		if zone.level_id == 0:
-			var right_min := minf(zone.quest_npc_start_x + 11.0, zone.max_x - 2.0)
-			spawn_x = randf_range(right_min, zone.max_x - 1.5)
-		civ.position = _spawn_parent.to_local(Vector3(spawn_x, zone.floor_y, lane_z))
-		_spawn_parent.add_child(civ)
-		if lane_system:
-			civ.set_lane_system(lane_system, lane_idx)
-		civ.died.connect(_on_npc_died)
-		_active_civilians.append(civ)
+
+func _spawn_civilian_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
+	if not bool(rec.get("is_alive", true)) or not zone or not _spawn_parent:
+		return null
+	var existing := rec["node"] as NpcBase
+	if is_instance_valid(existing):
+		return existing
+
+	var civ := NPC_BASE_SCENE.instantiate() as NpcBase
+	civ.is_assassin = false
+	civ.display_name = "Civilista"
+	civ.level_min_x = zone.min_x + 0.8
+	civ.level_max_x = zone.max_x - 0.8
+	civ.can_flee_left = zone.level_id > 0
+	civ.can_flee_right = zone.level_id < _levels.size() - 1
+	civ.can_wander_between_levels = true
+	civ.appearance = rec["appearance"] as CharacterAppearance
+	civ.set_intro_frozen(_intro_frozen)
+
+	var lane_idx: int = int(rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1)))
+	var lane_z := _allocate_z_lane() if not lane_system else 0.0
+	var clamped_x := clampf(float(rec["x_pos"]), civ.level_min_x, civ.level_max_x)
+	rec["x_pos"] = clamped_x
+	civ.position = _spawn_parent.to_local(Vector3(clamped_x, zone.floor_y, lane_z))
+	_spawn_parent.add_child(civ)
+	if lane_system:
+		civ.set_lane_system(lane_system, lane_idx)
+	civ.died.connect(_on_npc_died)
+	civ.fled_level.connect(_on_civilian_exited_level)
+	rec["node"] = civ
+	_active_civilians.append(civ)
+	return civ
 
 
 func _on_director_tick() -> void:
@@ -305,6 +348,25 @@ func _on_director_tick() -> void:
 
 		rec["time_frozen"] = 0.0
 		_step_frozen_assassin(rec)
+
+	# Krokování zmražených civilistů mimo aktivní level
+	for rec in _civilian_records:
+		if not bool(rec.get("is_alive", true)):
+			continue
+		if int(rec["level_id"]) == active_level_id:
+			if not is_instance_valid(rec["node"]):
+				var active_zone := _get_zone(active_level_id)
+				if active_zone:
+					_spawn_civilian_record(rec, active_zone)
+			continue
+
+		rec["time_frozen"] = float(rec["time_frozen"]) + tick_interval
+		var civ_chance := clampf(float(rec["time_frozen"]) / maxf(1.0, freeze_ramp_seconds), 0.1, 0.85)
+		if randf() >= civ_chance:
+			continue
+
+		rec["time_frozen"] = 0.0
+		_step_frozen_civilian(rec)
 
 
 func _step_frozen_assassin(rec: Dictionary) -> void:
@@ -400,6 +462,63 @@ func _on_assassin_fled(npc: NpcBase, exit_side: int) -> void:
 			break
 
 
+func _step_frozen_civilian(rec: Dictionary) -> void:
+	var current_lvl: int = int(rec["level_id"])
+	var neighbors: Array[int] = []
+	if current_lvl > 0:
+		neighbors.append(current_lvl - 1)
+	if current_lvl < _levels.size() - 1:
+		neighbors.append(current_lvl + 1)
+	if not neighbors.is_empty():
+		var target_lvl: int = neighbors.pick_random()
+		_assign_civilian_record_to_level(rec, target_lvl)
+
+
+func _assign_civilian_record_to_level(rec: Dictionary, target_lvl: int) -> void:
+	var zone := _get_zone(target_lvl)
+	if not zone:
+		return
+	var prev_lvl: int = int(rec["level_id"])
+	rec["level_id"] = target_lvl
+
+	if target_lvl == active_level_id:
+		var entry_dir := 0.0
+		if prev_lvl < target_lvl:
+			rec["x_pos"] = zone.min_x + 1.0
+			entry_dir = 1.0
+		elif prev_lvl > target_lvl:
+			rec["x_pos"] = zone.max_x - 1.0
+			entry_dir = -1.0
+		else:
+			rec["x_pos"] = zone.get_random_x()
+
+		var civ := _spawn_civilian_record(rec, zone)
+		if civ and entry_dir != 0.0:
+			civ._looking_right = entry_dir > 0.0
+			civ._idle_timer = 0.0
+			civ._wander_target_x = clampf(
+				civ.global_position.x + entry_dir * randf_range(4.0, 8.5),
+				civ.level_min_x,
+				civ.level_max_x
+			)
+	else:
+		rec["x_pos"] = zone.get_random_x()
+
+
+func _on_civilian_exited_level(npc: NpcBase, exit_side: int) -> void:
+	_active_civilians.erase(npc)
+	for rec in _civilian_records:
+		if rec["node"] == npc:
+			rec["node"] = null
+			rec["lane_id"] = npc.current_lane
+			rec["time_frozen"] = 0.0
+			var target_lvl := clampi(active_level_id + exit_side, 0, _levels.size() - 1)
+			if target_lvl == active_level_id and _levels.size() > 1:
+				target_lvl = 1 if active_level_id == 0 else active_level_id - 1
+			_assign_civilian_record_to_level(rec, target_lvl)
+			break
+
+
 func spawn_death_mark(
 	world_pos: Vector3,
 	victim_name: String,
@@ -457,6 +576,12 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		npc.character_data.is_alive = false
 		for rec in _assassin_records:
 			if rec["data"] == npc.character_data:
+				rec["node"] = null
+				break
+	else:
+		for rec in _civilian_records:
+			if rec["node"] == npc:
+				rec["is_alive"] = false
 				rec["node"] = null
 				break
 

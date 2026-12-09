@@ -38,6 +38,8 @@ const STALK_TIME_LIMIT := 8.0
 @export var level_max_x: float = 13.0
 @export var can_flee_left: bool = true
 @export var can_flee_right: bool = true
+@export var can_wander_between_levels: bool = false
+@export_range(0.0, 1.0, 0.05) var level_cross_chance: float = 0.35
 
 @export_group("Wander & Lean")
 @export var idle_time_range: Vector2 = Vector2(1.2, 3.2)
@@ -124,6 +126,7 @@ var _attack_cooldown: float = 0.0
 var _evade_timer: float = 0.0
 var _evade_target_x: float = 0.0
 var _flee_exit_side: int = 1
+var _pending_level_exit: int = 0 # -1 = vlevo, +1 = vpravo, 0 = zůstává v levelu
 var _chatter_timer: float = randf_range(6.0, 18.0)
 
 
@@ -348,6 +351,22 @@ func _process_wander(delta: float) -> void:
 		return
 
 	var dist := _wander_target_x - global_position.x
+	if _pending_level_exit != 0:
+		var reached_left := _pending_level_exit < 0 and global_position.x <= level_min_x + 0.3
+		var reached_right := _pending_level_exit > 0 and global_position.x >= level_max_x - 0.3
+		if reached_left or reached_right:
+			var exit_side := _pending_level_exit
+			_pending_level_exit = 0
+			fled_level.emit(self, exit_side)
+			queue_free()
+			return
+		var exit_dir := float(_pending_level_exit)
+		if _avoidance_cooldown <= 0.0 and _handle_raycast_avoidance(exit_dir):
+			_pending_level_exit = 0
+			return
+		_move_horizontally(exit_dir, walk_speed * _wander_speed_factor)
+		return
+
 	if absf(dist) <= 0.25:
 		velocity.x = 0.0
 		_idle_timer = randf_range(idle_time_range.x, idle_time_range.y)
@@ -452,8 +471,20 @@ func _exit_lean() -> void:
 
 
 func _pick_new_wander_target() -> void:
+	_pending_level_exit = 0
 	var x := global_position.x
 	var direction := 1.0 if randf() < 0.5 else -1.0
+	if can_wander_between_levels:
+		if x - level_min_x < 4.5 and can_flee_left and randf() < level_cross_chance:
+			_pending_level_exit = -1
+			_wander_target_x = level_min_x
+			_wander_speed_factor = randf_range(0.8, 1.15)
+			return
+		if level_max_x - x < 4.5 and can_flee_right and randf() < level_cross_chance:
+			_pending_level_exit = 1
+			_wander_target_x = level_max_x
+			_wander_speed_factor = randf_range(0.8, 1.15)
+			return
 	if x - level_min_x < 1.5:
 		direction = 1.0
 	elif level_max_x - x < 1.5:
@@ -664,6 +695,7 @@ func _abort_attack(keep_attack_pose: bool = false) -> void:
 func _evade_danger(danger_x: float) -> void:
 	if is_assassin or state == State.DEAD:
 		return
+	_pending_level_exit = 0
 	_exit_lean()
 	state = State.EVADE
 	var direction := 1.0 if global_position.x >= danger_x else -1.0

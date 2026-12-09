@@ -15,9 +15,15 @@ extends Resource
 	Color(0.14, 0.12, 0.11, 1.0), # černá
 	Color(0.32, 0.21, 0.14, 1.0), # tmavě hnědá
 	Color(0.55, 0.37, 0.22, 1.0), # kaštanová
+	Color(0.70, 0.54, 0.34, 1.0), # světle hnědá
 	Color(0.84, 0.72, 0.42, 1.0), # blond
-	Color(0.72, 0.30, 0.16, 1.0), # zrzavá
+	Color(0.92, 0.89, 0.80, 1.0), # platinová / bílá
 	Color(0.62, 0.62, 0.65, 1.0), # šedá
+	Color(0.72, 0.30, 0.16, 1.0), # zrzavá
+	Color(0.58, 0.14, 0.18, 1.0), # vínová / mahagonová
+	Color(0.86, 0.42, 0.62, 1.0), # růžová
+	Color(0.46, 0.28, 0.68, 1.0), # fialová
+	Color(0.22, 0.48, 0.72, 1.0), # modrá
 ]
 
 @export_group("Barvy kůže")
