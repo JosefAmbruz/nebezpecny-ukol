@@ -6,6 +6,8 @@ signal inspected(mark: DeathMark)
 @export var sprite: Sprite3D
 @export var interactable: InteractableNpc
 @export var info_label: Label3D
+@export var pink_trousers_sprite: Sprite3D
+@export var shorts_sprite: Sprite3D
 @export var info_visible_duration: float = 4.0
 
 var victim_name: String = "Neznámý"
@@ -30,6 +32,7 @@ func _ready() -> void:
 	if info_label:
 		info_label.visible = false
 		_update_label_text()
+	_update_clothing_prop()
 
 
 func _process(delta: float) -> void:
@@ -57,6 +60,7 @@ func setup(
 		if sprite and frame_index >= 0:
 			sprite.frame = clampi(frame_index, 0, maxi(0, sprite.hframes - 1))
 		_update_label_text()
+		_update_clothing_prop()
 
 
 func can_be_interacted_by(actor: Node3D) -> bool:
@@ -81,3 +85,11 @@ func _update_label_text() -> void:
 	else:
 		var civ_label := "Civilistka" if victim_gender == CharacterAppearance.Gender.FEMALE else "Civilista"
 		info_label.text = "%s\n%s" % [header, civ_label]
+
+
+func _update_clothing_prop() -> void:
+	var normalized := victim_name.strip_edges().to_lower()
+	if pink_trousers_sprite:
+		pink_trousers_sprite.visible = normalized == "ashok kulkarni"
+	if shorts_sprite:
+		shorts_sprite.visible = normalized == "jakub šťastný" or normalized == "jakub stastny"

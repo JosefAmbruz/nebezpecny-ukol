@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/environment/smudges.png" id="1_tex"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_main"]
+transparency = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(0.05, 0.04, 0.11, 0.36)
+albedo_texture = ExtResource("1_tex")
+uv1_scale = Vector3(0.3125, 0.2889, 1)
+uv1_offset = Vector3(0.6493, 0.3085, 0)
+
+[sub_resource type="QuadMesh" id="QuadMesh_main"]
+
+[node name="GroundSmudge2" type="Node3D"]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="."]
+transform = Transform3D(1.75, 0, 0, 0, 0.9, 0, 0, 0, 1, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_main")
+cast_shadow = 0
+mesh = SubResource("QuadMesh_main")

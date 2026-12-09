@@ -43,6 +43,10 @@
 [ext_resource type="PackedScene" path="res://src/world/lamp.tscn" id="43_lamp"]
 [ext_resource type="PackedScene" path="res://src/world/bin.tscn" id="44_bin"]
 [ext_resource type="PackedScene" path="res://src/world/bench.tscn" id="45_bench"]
+[ext_resource type="PackedScene" path="res://src/world/ground_smudge_1.tscn" id="46_smudge1"]
+[ext_resource type="PackedScene" path="res://src/world/ground_smudge_2.tscn" id="47_smudge2"]
+[ext_resource type="PackedScene" path="res://src/world/ground_smudge_3.tscn" id="48_smudge3"]
+[ext_resource type="PackedScene" path="res://src/world/ground_smudge_4.tscn" id="49_smudge4"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -316,6 +320,99 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 0.2297554, -13.992
 
 [node name="SkyBackdropFar" parent="Levels/Level1/Environment" unique_id=1533430769 instance=ExtResource("42_sky_far")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.641235, 8.316469, -22.057423)
+
+[node name="GroundSmudges" type="Node3D" parent="Levels/Level1/Environment"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -13.5)
+
+[node name="Smudge1" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(1.15, 0, 0, 0, 0.9, 0, 0, 0, 1, -13.8, 0.25, 0.0)
+
+[node name="Smudge2" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(-0.95, 0, 0, 0, 0.8, 0, 0, 0, 1, -10.4, 1.15, 0.005)
+
+[node name="Smudge3" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(1.3, 0, 0, 0, 0.75, 0, 0, 0, 1, -7.2, -0.05, 0.01)
+
+[node name="Smudge4" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(-1.1, 0, 0, 0, 0.95, 0, 0, 0, 1, -4.6, 0.78, 0.015)
+
+[node name="Smudge5" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(0.85, 0, 0, 0, -0.8, 0, 0, 0, 1, -1.1, 1.38, 0.02)
+
+[node name="Smudge6" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(1.4, 0, 0, 0, 0.9, 0, 0, 0, 1, 1.9, 0.12, 0.025)
+
+[node name="Smudge7" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(-1.05, 0, 0, 0, 0.85, 0, 0, 0, 1, 5.4, 0.92, 0.03)
+
+[node name="Smudge8" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(1.25, 0, 0, 0, -0.75, 0, 0, 0, 1, 8.7, 0.35, 0.035)
+
+[node name="Smudge9" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(-1.35, 0, 0, 0, 0.85, 0, 0, 0, 1, 11.6, 1.28, 0.04)
+
+[node name="Smudge10" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(0.9, 0, 0, 0, 0.7, 0, 0, 0, 1, 14.3, -0.08, 0.045)
+
+[node name="Smudge11" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(1.15, 0, 0, 0, 0.95, 0, 0, 0, 1, 17.5, 0.68, 0.05)
+
+[node name="Smudge12" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(-1.2, 0, 0, 0, -0.8, 0, 0, 0, 1, 20.8, 1.42, 0.055)
+
+[node name="Smudge13" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(1.45, 0, 0, 0, 0.85, 0, 0, 0, 1, 23.4, 0.08, 0.06)
+
+[node name="Smudge14" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(-1.0, 0, 0, 0, 0.9, 0, 0, 0, 1, 26.9, 0.88, 0.065)
+
+[node name="Smudge15" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(0.95, 0, 0, 0, 0.75, 0, 0, 0, 1, 29.6, 0.28, 0.07)
+
+[node name="Smudge16" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(1.35, 0, 0, 0, 0.85, 0, 0, 0, 1, 32.8, 1.18, 0.075)
+
+[node name="Smudge17" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(-1.1, 0, 0, 0, -0.9, 0, 0, 0, 1, 35.5, -0.02, 0.08)
+
+[node name="Smudge18" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(1.2, 0, 0, 0, 0.8, 0, 0, 0, 1, 38.9, 0.62, 0.085)
+
+[node name="Smudge19" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(-1.3, 0, 0, 0, 0.85, 0, 0, 0, 1, 41.7, 1.32, 0.09)
+
+[node name="Smudge20" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(0.95, 0, 0, 0, 0.75, 0, 0, 0, 1, 44.6, 0.22, 0.095)
+
+[node name="Smudge21" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(1.25, 0, 0, 0, 0.9, 0, 0, 0, 1, 47.9, 0.96, 0.1)
+
+[node name="Smudge22" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(-1.15, 0, 0, 0, -0.8, 0, 0, 0, 1, 51.2, -0.06, 0.105)
+
+[node name="Smudge23" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(1.4, 0, 0, 0, 0.85, 0, 0, 0, 1, 54.4, 0.54, 0.11)
+
+[node name="Smudge24" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(-0.9, 0, 0, 0, 0.8, 0, 0, 0, 1, 57.8, 1.36, 0.115)
+
+[node name="Smudge25" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(1.05, 0, 0, 0, 0.75, 0, 0, 0, 1, 60.5, 0.18, 0.12)
+
+[node name="Smudge26" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(-1.3, 0, 0, 0, 0.9, 0, 0, 0, 1, 63.9, 0.84, 0.125)
+
+[node name="Smudge27" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("49_smudge4")]
+transform = Transform3D(1.15, 0, 0, 0, -0.85, 0, 0, 0, 1, 67.1, 0.02, 0.13)
+
+[node name="Smudge28" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("47_smudge2")]
+transform = Transform3D(1.25, 0, 0, 0, 0.8, 0, 0, 0, 1, 70.4, 1.12, 0.135)
+
+[node name="Smudge29" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("46_smudge1")]
+transform = Transform3D(-1.1, 0, 0, 0, 0.85, 0, 0, 0, 1, 73.8, 0.42, 0.14)
+
+[node name="Smudge30" parent="Levels/Level1/Environment/GroundSmudges" instance=ExtResource("48_smudge3")]
+transform = Transform3D(1.0, 0, 0, 0, 0.75, 0, 0, 0, 1, 76.5, 1.24, 0.145)
 
 [node name="StreetProps" type="Node3D" parent="Levels/Level1"]
 
