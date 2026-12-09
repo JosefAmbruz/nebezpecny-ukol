@@ -183,6 +183,16 @@ func _despawn_active_level() -> void:
 			rec["x_pos"] = npc.global_position.x
 			rec["lane_id"] = npc.current_lane
 			rec["time_frozen"] = 0.0
+			if npc.is_exiting_level():
+				var exit_side := npc.get_exit_side()
+				var crossed_left := exit_side < 0 and npc.global_position.x < npc.level_min_x
+				var crossed_right := exit_side > 0 and npc.global_position.x > npc.level_max_x
+				if crossed_left or crossed_right:
+					var target_lvl := clampi(active_level_id + exit_side, 0, _levels.size() - 1)
+					rec["level_id"] = target_lvl
+					var data := rec["data"] as CharacterData
+					if data:
+						data.current_level_id = target_lvl
 			if lane_system:
 				lane_system.release_slot(npc)
 			npc.queue_free()
@@ -194,6 +204,12 @@ func _despawn_active_level() -> void:
 			rec["x_pos"] = civ.global_position.x
 			rec["lane_id"] = civ.current_lane
 			rec["time_frozen"] = 0.0
+			if civ.is_exiting_level():
+				var exit_side := civ.get_exit_side()
+				var crossed_left := exit_side < 0 and civ.global_position.x < civ.level_min_x
+				var crossed_right := exit_side > 0 and civ.global_position.x > civ.level_max_x
+				if crossed_left or crossed_right:
+					rec["level_id"] = clampi(active_level_id + exit_side, 0, _levels.size() - 1)
 			if lane_system:
 				lane_system.release_slot(civ)
 			civ.queue_free()
@@ -246,7 +262,7 @@ func _spawn_assassins_for_zone(zone: LevelZone) -> void:
 		_spawn_assassin_record(rec, zone)
 
 
-func _spawn_assassin_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
+func _spawn_assassin_record(rec: Dictionary, zone: LevelZone, allow_outside_bounds: bool = false) -> NpcBase:
 	var data := rec["data"] as CharacterData
 	if not data or not data.is_alive or not zone or not _spawn_parent:
 		return null
@@ -264,9 +280,11 @@ func _spawn_assassin_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
 
 	var lane_idx: int = rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1))
 	var lane_z := _allocate_z_lane() if not lane_system else 0.0
-	var clamped_x := clampf(float(rec["x_pos"]), npc.level_min_x, npc.level_max_x)
-	rec["x_pos"] = clamped_x
-	npc.position = _spawn_parent.to_local(Vector3(clamped_x, zone.floor_y, lane_z))
+	var spawn_x := float(rec["x_pos"])
+	if not allow_outside_bounds:
+		spawn_x = clampf(spawn_x, npc.level_min_x, npc.level_max_x)
+	rec["x_pos"] = spawn_x
+	npc.position = _spawn_parent.to_local(Vector3(spawn_x, zone.floor_y, lane_z))
 	_spawn_parent.add_child(npc)
 	if lane_system:
 		npc.set_lane_system(lane_system, lane_idx)
@@ -285,7 +303,7 @@ func _spawn_civilians_for_zone(zone: LevelZone) -> void:
 		_spawn_civilian_record(rec, zone)
 
 
-func _spawn_civilian_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
+func _spawn_civilian_record(rec: Dictionary, zone: LevelZone, allow_outside_bounds: bool = false) -> NpcBase:
 	if not bool(rec.get("is_alive", true)) or not zone or not _spawn_parent:
 		return null
 	var existing := rec["node"] as NpcBase
@@ -305,9 +323,11 @@ func _spawn_civilian_record(rec: Dictionary, zone: LevelZone) -> NpcBase:
 
 	var lane_idx: int = int(rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1)))
 	var lane_z := _allocate_z_lane() if not lane_system else 0.0
-	var clamped_x := clampf(float(rec["x_pos"]), civ.level_min_x, civ.level_max_x)
-	rec["x_pos"] = clamped_x
-	civ.position = _spawn_parent.to_local(Vector3(clamped_x, zone.floor_y, lane_z))
+	var spawn_x := float(rec["x_pos"])
+	if not allow_outside_bounds:
+		spawn_x = clampf(spawn_x, civ.level_min_x, civ.level_max_x)
+	rec["x_pos"] = spawn_x
+	civ.position = _spawn_parent.to_local(Vector3(spawn_x, zone.floor_y, lane_z))
 	_spawn_parent.add_child(civ)
 	if lane_system:
 		civ.set_lane_system(lane_system, lane_idx)
@@ -423,24 +443,25 @@ func _assign_record_to_level(rec: Dictionary, target_lvl: int) -> void:
 	rec["level_id"] = target_lvl
 	data.current_level_id = target_lvl
 
-	# Přesun do právě aktivního levelu: assassin musí hned vzniknout ve světě (přijde od okraje)
+	# Přesun do právě aktivního levelu: assassin musí hned vzniknout mimo obrazovku na příslušném okraji
 	if target_lvl == active_level_id:
 		var entry_dir := 0.0
 		if prev_lvl < target_lvl:
-			rec["x_pos"] = zone.min_x + 1.0
+			rec["x_pos"] = _get_offscreen_entry_x(zone, -1)
 			entry_dir = 1.0
 		elif prev_lvl > target_lvl:
-			rec["x_pos"] = zone.max_x - 1.0
+			rec["x_pos"] = _get_offscreen_entry_x(zone, 1)
 			entry_dir = -1.0
 		else:
 			rec["x_pos"] = zone.get_random_x()
 
-		var npc := _spawn_assassin_record(rec, zone)
+		var npc := _spawn_assassin_record(rec, zone, entry_dir != 0.0)
 		if npc and entry_dir != 0.0:
 			npc._looking_right = entry_dir > 0.0
 			npc._idle_timer = 0.0
+			var base_in := zone.min_x + 1.0 if entry_dir > 0.0 else zone.max_x - 1.0
 			npc._wander_target_x = clampf(
-				npc.global_position.x + entry_dir * randf_range(4.0, 8.5),
+				base_in + entry_dir * randf_range(4.0, 8.5),
 				npc.level_min_x,
 				npc.level_max_x
 			)
@@ -484,25 +505,45 @@ func _assign_civilian_record_to_level(rec: Dictionary, target_lvl: int) -> void:
 	if target_lvl == active_level_id:
 		var entry_dir := 0.0
 		if prev_lvl < target_lvl:
-			rec["x_pos"] = zone.min_x + 1.0
+			rec["x_pos"] = _get_offscreen_entry_x(zone, -1)
 			entry_dir = 1.0
 		elif prev_lvl > target_lvl:
-			rec["x_pos"] = zone.max_x - 1.0
+			rec["x_pos"] = _get_offscreen_entry_x(zone, 1)
 			entry_dir = -1.0
 		else:
 			rec["x_pos"] = zone.get_random_x()
 
-		var civ := _spawn_civilian_record(rec, zone)
+		var civ := _spawn_civilian_record(rec, zone, entry_dir != 0.0)
 		if civ and entry_dir != 0.0:
 			civ._looking_right = entry_dir > 0.0
 			civ._idle_timer = 0.0
+			var base_in := zone.min_x + 1.0 if entry_dir > 0.0 else zone.max_x - 1.0
 			civ._wander_target_x = clampf(
-				civ.global_position.x + entry_dir * randf_range(4.0, 8.5),
+				base_in + entry_dir * randf_range(4.0, 8.5),
 				civ.level_min_x,
 				civ.level_max_x
 			)
 	else:
 		rec["x_pos"] = zone.get_random_x()
+
+
+func _get_offscreen_entry_x(zone: LevelZone, entry_side: int) -> float:
+	var default_x := zone.min_x + 1.0 if entry_side < 0 else zone.max_x - 1.0
+	var vp := get_viewport()
+	if not vp:
+		return default_x
+	var cam := vp.get_camera_3d()
+	if not cam:
+		return default_x
+	var vp_size := vp.get_visible_rect().size
+	var aspect := vp_size.x / maxf(1.0, vp_size.y)
+	var half_w := cam.size * aspect * 0.5
+	var margin := 1.6
+	var world_min_x := _levels[0].min_x - 2.0 if not _levels.is_empty() else zone.min_x - 2.0
+	var world_max_x := _levels[-1].max_x + 2.0 if not _levels.is_empty() else zone.max_x + 2.0
+	if entry_side < 0:
+		return clampf(minf(default_x, cam.global_position.x - half_w - margin), world_min_x, zone.min_x + 1.0)
+	return clampf(maxf(default_x, cam.global_position.x + half_w + margin), zone.max_x - 1.0, world_max_x)
 
 
 func _on_civilian_exited_level(npc: NpcBase, exit_side: int) -> void:

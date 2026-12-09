@@ -46,6 +46,8 @@ const STALK_TIME_LIMIT := 8.0
 @export var lean_chance: float = 0.28
 @export var lean_duration_range: Vector2 = Vector2(3.0, 6.0)
 @export var glance_interval_range: Vector2 = Vector2(1.4, 3.0)
+## Minimální rozestup v ose X od jiné stojící postavy, aby se NPC neshlukovala a nekrývala si obličeje.
+@export var min_stop_spacing: float = 1.65
 
 @export_group("Head Look Variety")
 @export var camera_glance_interval_range: Vector2 = Vector2(2.5, 6.0)
@@ -105,6 +107,7 @@ var _looking_right: bool = true
 var _wander_target_x: float = 0.0
 var _wander_speed_factor: float = 1.0
 var _idle_timer: float = 0.0
+var _reposition_attempts: int = 0
 var _glance_timer: float = 0.0
 
 var _camera_glance_cooldown: float = 0.0
@@ -297,7 +300,12 @@ func _physics_process(delta: float) -> void:
 
 	velocity.z = 0.0
 	move_and_slide()
-	global_position.x = clampf(global_position.x, level_min_x, level_max_x)
+	if not is_exiting_level():
+		# Povolíme plynulý příchod zpoza okraje obrazovky; jakmile je NPC uvnitř, držíme ho v hranicích levelu
+		if global_position.x < level_min_x and velocity.x <= 0.0:
+			global_position.x = level_min_x
+		elif global_position.x > level_max_x and velocity.x >= 0.0:
+			global_position.x = level_max_x
 	_update_crowd_chatter(delta)
 	_update_head_look_variety(delta)
 	_update_visuals()
@@ -326,22 +334,27 @@ func _exit_tree() -> void:
 
 func _process_wander(delta: float) -> void:
 	if _target_safe_object and is_instance_valid(_target_safe_object):
-		if _target_safe_object.lane_index != current_lane:
-			move_to_lane(_target_safe_object.lane_index)
-		var dist_to_safe := _target_safe_object.global_position.x - global_position.x
-		if absf(dist_to_safe) <= 0.45:
-			if _target_safe_object.can_lean(self):
-				_enter_lean(_target_safe_object)
-				return
-			else:
-				_target_safe_object = null
+		if _target_safe_object.global_position.x < level_min_x or _target_safe_object.global_position.x > level_max_x:
+			_target_safe_object = null
 		else:
-			_move_horizontally(signf(dist_to_safe), walk_speed * _wander_speed_factor)
-			return
+			if _target_safe_object.lane_index != current_lane:
+				move_to_lane(_target_safe_object.lane_index)
+			var dist_to_safe := _target_safe_object.global_position.x - global_position.x
+			if absf(dist_to_safe) <= 0.45:
+				if _target_safe_object.can_lean(self):
+					_enter_lean(_target_safe_object)
+					return
+				else:
+					_target_safe_object = null
+			else:
+				_move_horizontally(signf(dist_to_safe), walk_speed * _wander_speed_factor)
+				return
 
 	if _idle_timer > 0.0:
 		velocity.x = 0.0
 		_idle_timer -= delta
+		if _idle_timer > 0.35 and _is_spot_occupied_for_stop(global_position.x, min_stop_spacing * 0.7):
+			_idle_timer = 0.35
 		_process_periodic_glance(delta)
 		if _idle_timer <= 0.0:
 			if randf() < lean_chance:
@@ -352,22 +365,26 @@ func _process_wander(delta: float) -> void:
 
 	var dist := _wander_target_x - global_position.x
 	if _pending_level_exit != 0:
-		var reached_left := _pending_level_exit < 0 and global_position.x <= level_min_x + 0.3
-		var reached_right := _pending_level_exit > 0 and global_position.x >= level_max_x - 0.3
-		if reached_left or reached_right:
+		if _has_finished_level_exit(_pending_level_exit):
 			var exit_side := _pending_level_exit
 			_pending_level_exit = 0
 			fled_level.emit(self, exit_side)
 			queue_free()
 			return
 		var exit_dir := float(_pending_level_exit)
-		if _avoidance_cooldown <= 0.0 and _handle_raycast_avoidance(exit_dir):
+		var still_inside := global_position.x >= level_min_x and global_position.x <= level_max_x
+		if still_inside and _avoidance_cooldown <= 0.0 and _handle_raycast_avoidance(exit_dir):
 			_pending_level_exit = 0
 			return
 		_move_horizontally(exit_dir, walk_speed * _wander_speed_factor)
 		return
 
 	if absf(dist) <= 0.25:
+		if _reposition_attempts < 3 and _is_spot_occupied_for_stop(global_position.x):
+			_reposition_attempts += 1
+			_pick_new_wander_target()
+			return
+		_reposition_attempts = 0
 		velocity.x = 0.0
 		_idle_timer = randf_range(idle_time_range.x, idle_time_range.y)
 		_reset_glance_timer()
@@ -473,7 +490,6 @@ func _exit_lean() -> void:
 func _pick_new_wander_target() -> void:
 	_pending_level_exit = 0
 	var x := global_position.x
-	var direction := 1.0 if randf() < 0.5 else -1.0
 	if can_wander_between_levels:
 		if x - level_min_x < 4.5 and can_flee_left and randf() < level_cross_chance:
 			_pending_level_exit = -1
@@ -485,15 +501,72 @@ func _pick_new_wander_target() -> void:
 			_wander_target_x = level_max_x
 			_wander_speed_factor = randf_range(0.8, 1.15)
 			return
+
+	var forced_dir := 0.0
 	if x - level_min_x < 1.5:
-		direction = 1.0
+		forced_dir = 1.0
 	elif level_max_x - x < 1.5:
-		direction = -1.0
-	_wander_target_x = clampf(x + direction * randf_range(2.5, 7.0), level_min_x, level_max_x)
+		forced_dir = -1.0
+
+	var best_target := x
+	var best_clearance := -1.0
+	for _attempt in range(8):
+		var direction := forced_dir if forced_dir != 0.0 else (1.0 if randf() < 0.5 else -1.0)
+		var candidate := clampf(x + direction * randf_range(2.5, 7.5), level_min_x, level_max_x)
+		if absf(candidate - x) < 0.6:
+			continue
+		var clearance := _min_distance_to_crowded_spot(candidate)
+		if clearance > best_clearance:
+			best_clearance = clearance
+			best_target = candidate
+		if clearance >= min_stop_spacing * 1.15:
+			break
+
+	_wander_target_x = best_target
 	_wander_speed_factor = randf_range(0.72, 1.15)
 	if lane_system and randf() < 0.35:
 		var step := -1 if randf() < 0.5 else 1
 		move_to_lane(current_lane + step)
+
+
+func _is_spot_occupied_for_stop(test_x: float, spacing: float = -1.0) -> bool:
+	var min_dist := min_stop_spacing if spacing < 0.0 else spacing
+	var tree := get_tree()
+	if not tree:
+		return false
+	for node in tree.get_nodes_in_group(&"npcs"):
+		var other := node as NpcBase
+		if not other or other == self or other.is_queued_for_deletion() or other.state == State.DEAD:
+			continue
+		var other_stopped := absf(other.velocity.x) <= 0.15 or other._idle_timer > 0.0 or other._is_leaning
+		if other_stopped and absf(other.global_position.x - test_x) < min_dist:
+			return true
+	for node in tree.get_nodes_in_group(&"quest_npcs"):
+		var qnpc := node as Node3D
+		if qnpc and not qnpc.is_queued_for_deletion() and absf(qnpc.global_position.x - test_x) < min_dist:
+			return true
+	return false
+
+
+func _min_distance_to_crowded_spot(test_x: float) -> float:
+	var tree := get_tree()
+	if not tree:
+		return INF
+	var nearest := INF
+	for node in tree.get_nodes_in_group(&"npcs"):
+		var other := node as NpcBase
+		if not other or other == self or other.is_queued_for_deletion() or other.state == State.DEAD:
+			continue
+		var other_stopped := absf(other.velocity.x) <= 0.15 or other._idle_timer > 0.0 or other._is_leaning
+		if other_stopped:
+			nearest = minf(nearest, absf(other.global_position.x - test_x))
+		elif other.state == State.WANDER and other._pending_level_exit == 0:
+			nearest = minf(nearest, absf(other._wander_target_x - test_x))
+	for node in tree.get_nodes_in_group(&"quest_npcs"):
+		var qnpc := node as Node3D
+		if qnpc and not qnpc.is_queued_for_deletion():
+			nearest = minf(nearest, absf(qnpc.global_position.x - test_x))
+	return nearest
 
 
 func _find_nearby_safe_object() -> SafeObject:
@@ -501,6 +574,8 @@ func _find_nearby_safe_object() -> SafeObject:
 	for node in get_tree().get_nodes_in_group(&"safe_objects"):
 		var obj := node as SafeObject
 		if not obj or obj.is_passive_immunity:
+			continue
+		if obj.global_position.x < level_min_x or obj.global_position.x > level_max_x:
 			continue
 		if obj._occupants.size() >= obj.max_occupants and self not in obj._occupants:
 			continue
@@ -744,11 +819,47 @@ func _enter_flee() -> void:
 
 func _process_flee(_delta: float) -> void:
 	_move_horizontally(float(_flee_exit_side), flee_speed * _flee_speed_factor)
-	var reached_left := _flee_exit_side < 0 and global_position.x <= level_min_x + 0.3
-	var reached_right := _flee_exit_side > 0 and global_position.x >= level_max_x - 0.3
-	if reached_left or reached_right:
+	if _has_finished_level_exit(_flee_exit_side):
 		fled_level.emit(self, _flee_exit_side)
 		queue_free()
+
+
+func is_exiting_level() -> bool:
+	return state == State.FLEE or _pending_level_exit != 0
+
+
+func get_exit_side() -> int:
+	if state == State.FLEE:
+		return _flee_exit_side
+	return _pending_level_exit
+
+
+func _has_finished_level_exit(exit_side: int) -> bool:
+	var reached_border := (
+		(exit_side < 0 and global_position.x <= level_min_x + 0.3)
+		or (exit_side > 0 and global_position.x >= level_max_x - 0.3)
+	)
+	if not reached_border:
+		return false
+	# Pojistka proti nekonečné chůzi mimo podlahu
+	if (exit_side < 0 and global_position.x <= level_min_x - 14.0) or (exit_side > 0 and global_position.x >= level_max_x + 14.0):
+		return true
+	return _is_off_screen_on_side(exit_side, 1.6)
+
+
+func _is_off_screen_on_side(exit_side: int, margin: float = 1.6) -> bool:
+	var vp := get_viewport()
+	if not vp:
+		return true
+	var cam := vp.get_camera_3d()
+	if not cam:
+		return true
+	var vp_size := vp.get_visible_rect().size
+	var aspect := vp_size.x / maxf(1.0, vp_size.y)
+	var half_w := cam.size * aspect * 0.5
+	if exit_side < 0:
+		return global_position.x <= cam.global_position.x - half_w - margin
+	return global_position.x >= cam.global_position.x + half_w + margin
 
 #endregion
 
