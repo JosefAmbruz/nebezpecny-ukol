@@ -242,9 +242,9 @@ func _is_enter_key(event: InputEventKey) -> bool:
 
 
 func _setup_version() -> void:
-	var version := str(ProjectSettings.get_setting("application/config/version", "0.1.0"))
+	var version := str(ProjectSettings.get_setting("application/config/version", "1.0.0"))
 	if version.is_empty():
-		version = "0.1.0"
+		version = "1.0.0"
 	_version_label.text = "verze %s" % version
 
 
