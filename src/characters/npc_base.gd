@@ -71,6 +71,7 @@ const STALK_TIME_LIMIT := 8.0
 @export var balloon_detect_multiplier: float = 2.5
 @export var balloon_detect_range_multiplier: float = 1.8
 @export var post_abort_cooldown: float = 4.0
+@export var player_target_priority_multiplier: float = 1.0
 
 @export_group("Assassin AI – výpad zezadu")
 ## Od jaké vzdálenosti (zhruba okraj obrazovky) může stopař hráče zezadu přepadnout.
@@ -251,6 +252,52 @@ func _sync_balloon_visual() -> void:
 	elif not has_balloon and is_instance_valid(_balloon_instance):
 		_balloon_instance.queue_free()
 		_balloon_instance = null
+
+
+func _release_balloon_to_sky() -> void:
+	if not is_instance_valid(_balloon_instance):
+		return
+	var balloon := _balloon_instance
+	_balloon_instance = null
+	var host := get_parent()
+	if not host:
+		balloon.queue_free()
+		return
+	var world_xform := balloon.global_transform
+	if balloon.get_parent():
+		balloon.get_parent().remove_child(balloon)
+	host.add_child(balloon)
+	balloon.global_transform = world_xform
+	var drift_x := randf_range(-2.2, 2.2)
+	var tilt_z := clampf(-drift_x * 5.0, -14.0, 14.0)
+	var tween := balloon.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(balloon, "global_position:y", world_xform.origin.y + 14.0, 4.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tween.tween_property(balloon, "global_position:x", world_xform.origin.x + drift_x, 4.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.tween_property(balloon, "rotation_degrees:z", tilt_z, 4.4).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tween.chain().tween_callback(balloon.queue_free)
+
+
+func apply_aggression_mode(mode: int) -> void:
+	match mode:
+		GameSettings.AssassinAggression.BAMBINO:
+			stalk_trigger_chance_per_sec = 0.06
+			rush_chance_per_sec = 0.14
+			post_abort_cooldown = 6.5
+			detect_range = 5.2
+			player_target_priority_multiplier = 0.8
+		GameSettings.AssassinAggression.MEDUNA:
+			stalk_trigger_chance_per_sec = 0.70
+			rush_chance_per_sec = 1.40
+			post_abort_cooldown = 1.2
+			detect_range = 10.5
+			player_target_priority_multiplier = 3.2
+		_:
+			stalk_trigger_chance_per_sec = 0.14
+			rush_chance_per_sec = 0.35
+			post_abort_cooldown = 4.0
+			detect_range = 6.5
+			player_target_priority_multiplier = 1.0
 
 
 func apply_character_data(data: CharacterData) -> void:
@@ -666,6 +713,8 @@ func _try_acquire_stalk_target(delta: float) -> void:
 			if distance > detect_range or _target_is_safe(target):
 				continue
 			var rate := stalk_trigger_chance_per_sec * lerpf(1.0, 0.4, distance / detect_range)
+			if target is Player:
+				rate *= player_target_priority_multiplier
 			if target.get(&"has_balloon") == true:
 				rate *= balloon_detect_multiplier
 			if rate > best_rate:
@@ -1003,8 +1052,8 @@ func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKi
 		state = State.DEAD
 		collision_layer = 0
 		velocity = Vector3.ZERO
-		if has_balloon and sfx_balloon_pop:
-			AudioManager.play_sfx(sfx_balloon_pop, -2.0, 0.06)
+		if has_balloon:
+			_release_balloon_to_sky()
 		has_balloon = false
 		if interactable:
 			interactable.monitorable = false

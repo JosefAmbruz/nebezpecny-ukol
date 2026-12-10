@@ -27,6 +27,7 @@ var la_vendetta_window_seconds: float = 10.0
 var fantasticka_ctyrka_kills_required: int = 4
 var total_levels_required: int = 3
 var edge_kill_buffer: float = 2.0
+var happy_hours_max_seconds: float = 60.0
 
 var _assassin_kill_timestamps: Array[float] = []
 var _successful_defenses: int = 0
@@ -108,9 +109,9 @@ func record_assassin_kill(match_time: float, context: Dictionary = {}) -> Array[
 	return triggered
 
 
-func record_quest_completed(match_time: float, match_duration: float) -> Array[StringName]:
+func record_quest_completed(match_time: float, _match_duration: float = 0.0) -> Array[StringName]:
 	var triggered: Array[StringName] = []
-	if match_duration > 0.0 and match_time <= match_duration / 3.0 + 0.001:
+	if match_time <= happy_hours_max_seconds + 0.001:
 		triggered.append(SKILL_HAPPY_HOURS)
 	return triggered
 
@@ -122,14 +123,14 @@ func evaluate_survival_skills(
 	use_real_photos: bool,
 	finished_early: bool,
 	match_time: float,
-	match_duration: float,
+	_match_duration: float,
 	is_playing_as_don: bool = false,
 	has_most_kills_as_don: bool = false
 ) -> Array[StringName]:
 	var triggered: Array[StringName] = []
 	if is_playing_as_don and has_most_kills_as_don:
 		triggered.append(SKILL_CO_SI_NEUDELAS_SAM)
-	if quest_completed and match_duration > 0.0 and match_time <= match_duration / 3.0 + 0.001:
+	if quest_completed and match_time <= happy_hours_max_seconds + 0.001:
 		triggered.append(SKILL_HAPPY_HOURS)
 	if not finished_early and quest_completed and player_kills == 0:
 		triggered.append(SKILL_ASSASSIN_PACIFISTA)

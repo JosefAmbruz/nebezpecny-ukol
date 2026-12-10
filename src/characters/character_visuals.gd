@@ -8,6 +8,7 @@ signal hit_frame
 const DEFAULT_HAIR_MATERIAL: ShaderMaterial = preload("res://assets/hair/toon_hair_material.tres")
 const PHOTO_FACE_SHADER: Shader = preload("res://src/shaders/photo_face.gdshader")
 const ASSASSIN_BRNO_LOGO: Texture2D = preload("res://assets/misc/logo_assassin_brno.png")
+const DON_ASSETS_TEX: Texture2D = preload("res://assets/misc/don_assets.png")
 const ATTACK_CONTACT_TIME := 0.12
 const ATTACK_DEPTH_CLEARANCE := 1.8
 const BRUSH_REVEAL_PROGRESS := 0.82
@@ -348,7 +349,78 @@ func _apply_appearance() -> void:
 		_torso.modulate = appearance.clothing_color
 		_sync_torso_logo(CharacterAppearance.is_assassin_brno_shirt(appearance.clothing_color))
 
+	var don_fam := appearance.don_family_prop
+	if don_fam.is_empty() and RealPhotos.is_don_photo_key(appearance.photo_name):
+		don_fam = RealPhotos.get_don_family_from_photo_key(appearance.photo_name)
+	_sync_don_accessories(don_fam)
+
 	set_headwear(appearance.headwear_scene, appearance.hair_color)
+
+
+func _sync_don_accessories(don_fam: String) -> void:
+	_sync_longitudo_guitar(don_fam == "Longitudo")
+	_sync_quixote_mustache(don_fam == "Quixote")
+
+
+func _sync_longitudo_guitar(show_guitar: bool) -> void:
+	if not _torso:
+		return
+	var guitar := _torso.get_node_or_null("DonLongitudoGuitar") as MeshInstance3D
+	if show_guitar:
+		if not guitar:
+			var mat := StandardMaterial3D.new()
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_texture = DON_ASSETS_TEX
+			mat.uv1_offset = Vector3(0.07941, 0.08235, 0.0)
+			mat.uv1_scale = Vector3(0.11066, 0.34837, 1.0)
+
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.84, 1.49)
+
+			guitar = MeshInstance3D.new()
+			guitar.name = "DonLongitudoGuitar"
+			guitar.mesh = quad
+			guitar.material_override = mat
+			guitar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_torso.add_child(guitar)
+		var dir := 1.0 if _facing_right else -1.0
+		guitar.position = Vector3(-0.18 * dir, 0.22, -0.14)
+		guitar.rotation_degrees = Vector3(0.0, 0.0, 46.0 * dir)
+		guitar.visible = true
+	elif guitar:
+		guitar.visible = false
+
+
+func _sync_quixote_mustache(show_mustache: bool) -> void:
+	if not head_pivot:
+		return
+	var mustache := head_pivot.get_node_or_null("DonQuixoteMustache") as MeshInstance3D
+	if show_mustache:
+		if not mustache:
+			var mat := StandardMaterial3D.new()
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_texture = DON_ASSETS_TEX
+			mat.uv1_offset = Vector3(0.26581, 0.17712, 0.0)
+			mat.uv1_scale = Vector3(0.14228, 0.13529, 1.0)
+			mat.render_priority = 2
+
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.62, 0.332)
+
+			mustache = MeshInstance3D.new()
+			mustache.name = "DonQuixoteMustache"
+			mustache.mesh = quad
+			mustache.material_override = mat
+			mustache.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mustache.position = Vector3(0.0, 0.28, 0.52)
+			head_pivot.add_child(mustache)
+		mustache.visible = true
+	elif mustache:
+		mustache.visible = false
 
 
 func _sync_torso_logo(show_logo: bool) -> void:
@@ -454,6 +526,11 @@ func set_facing_right(right: bool) -> void:
 		return
 	_facing_right = right
 	_torso.flip_h = not right
+	var guitar := _torso.get_node_or_null("DonLongitudoGuitar") as MeshInstance3D
+	if guitar and guitar.visible:
+		var dir := 1.0 if right else -1.0
+		guitar.position.x = -0.18 * dir
+		guitar.rotation_degrees.z = 46.0 * dir
 	balloon_anchor.position.x = absf(balloon_anchor.position.x) * (1.0 if right else -1.0)
 
 

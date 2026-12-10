@@ -32,7 +32,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var score_assassin_kill: int = 1300
 @export var score_civilian_penalty: int = -50
 @export var score_quest_bonus: int = 3000
-@export var score_time_bonus_per_minute_per_kill: int = 10
+@export var score_time_bonus_per_minute_per_kill: int = 25
 @export var bv_assassin_kill: int = 3
 @export var bv_per_victim_kill: int = 1
 @export var bv_quest_bonus: int = 4
@@ -98,6 +98,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @onready var _game_hud: GameHud = $GameHud
 @onready var _pause_menu: PauseMenu = get_node_or_null("PauseMenu") as PauseMenu
 @onready var _brno_orloj: BrnoOrloj = get_node_or_null("Levels/Level2/Pero") as BrnoOrloj
+@onready var _salina_foreground: SalinaForeground = get_node_or_null("Levels/Level2/SalinaForeground") as SalinaForeground
 
 var assassins: Array[CharacterData] = []
 var reserved_signatures: Dictionary = {}
@@ -200,6 +201,13 @@ func _ready() -> void:
 		_brno_orloj.balloon_tied.connect(_on_orloj_balloon_tied)
 		_brno_orloj.launched.connect(_on_orloj_launched)
 		_brno_orloj.marble_collected.connect(_on_orloj_marble_collected)
+	if _salina_foreground:
+		var svobodak_zone: LevelZone = null
+		for z in _levels:
+			if z.level_id == 1:
+				svobodak_zone = z
+				break
+		_salina_foreground.setup_world_refs(_player, svobodak_zone)
 
 	_mobile_controls_overlay = MobileControlsOverlay.new()
 	_mobile_controls_overlay.name = "MobileControlsOverlay"
@@ -223,7 +231,8 @@ func _start_match() -> void:
 	_active_bounty_id = &""
 	_bounty_locked_by_npc_steal = false
 	_all_dons_by_family.clear()
-	_dons_enabled = GameSettings.load_or_create().dons_enabled
+	var game_settings := GameSettings.load_or_create()
+	_apply_gameplay_settings(game_settings)
 	if _player:
 		_player.can_finish_match_early = false
 	_skill_tracker = MatchSkillTracker.new(hattrick_window_seconds, 3)
@@ -716,6 +725,8 @@ func _update_hud_location_map() -> void:
 
 func _on_level_activated(zone: LevelZone) -> void:
 	_active_zone = zone
+	if _salina_foreground:
+		_salina_foreground.set_level_active(zone.level_id)
 	if _game_hud:
 		_game_hud.set_level(zone.level_name, zone.level_id)
 	if _player:
@@ -792,6 +803,33 @@ func _resolve_player_family() -> String:
 	return GameProgress.FAMILIES[0]
 
 
+func _apply_gameplay_settings(settings: GameSettings) -> void:
+	if not settings:
+		return
+	_dons_enabled = settings.dons_enabled
+	match_duration_seconds = float(maxi(1, settings.match_duration_minutes) * 60)
+	total_assassins = maxi(1, settings.assassin_count)
+	quest_assassins = mini(quest_assassins, total_assassins)
+	if _director:
+		_director.assassin_aggression_mode = settings.assassin_aggression
+	match settings.parry_difficulty:
+		GameSettings.ParryDifficulty.BAMBINO:
+			defense_normal_duration_ms = 1500
+			defense_rush_duration_ms = 950
+			defense_normal_zone_width = 0.45
+			defense_rush_zone_width = 0.32
+		GameSettings.ParryDifficulty.MAFIA_BOSS:
+			defense_normal_duration_ms = 750
+			defense_rush_duration_ms = 480
+			defense_normal_zone_width = 0.11
+			defense_rush_zone_width = 0.08
+		_:
+			defense_normal_duration_ms = DEFENSE_NORMAL_DURATION_MS
+			defense_rush_duration_ms = DEFENSE_RUSH_DURATION_MS
+			defense_normal_zone_width = DEFENSE_NORMAL_ZONE_WIDTH
+			defense_rush_zone_width = DEFENSE_RUSH_ZONE_WIDTH
+
+
 func _is_playing_as_don() -> bool:
 	return _player_profile != null and _player_profile.use_real_photos and RealPhotos.is_don_photo_key(_player_profile.photo_name)
 
@@ -831,6 +869,7 @@ func _build_all_dons_data(used_signatures: Dictionary) -> Array[CharacterData]:
 		else:
 			var app := CharacterGenerator.generate_civilian_appearance(appearance_pool, used_signatures)
 			app.gender = CharacterAppearance.Gender.FEMALE if RealPhotos.is_donna_family(fam) else CharacterAppearance.Gender.MALE
+			app.don_family_prop = fam
 			data.appearance = app
 		used_signatures[data.appearance.get_signature()] = true
 		_all_dons_by_family[fam] = data

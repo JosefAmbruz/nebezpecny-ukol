@@ -85,12 +85,13 @@ func _test_all_gameplay_skill_conditions() -> void:
 	assert(MatchSkillTracker.SKILL_KLAPZUBOVA_JEDENACTKA in k3)
 	assert(MatchSkillTracker.SKILL_HON_NA_CARODEJNICE in k3)
 
-	# Happy Hours: stačí dokončit nebezpečný úkol do 18:20 (i bez zabití všech)
-	assert(MatchSkillTracker.SKILL_HAPPY_HOURS in t.record_quest_completed(90.0, 300.0)) # 18:18 <= 18:20
-	assert(MatchSkillTracker.SKILL_HAPPY_HOURS not in t.record_quest_completed(105.0, 300.0)) # 18:21 > 18:20
+	# Happy Hours: stačí dokončit nebezpečný úkol do 1 minuty (60 s) od startu bez ohledu na délku kola
+	assert(MatchSkillTracker.SKILL_HAPPY_HOURS in t.record_quest_completed(55.0, 120.0))
+	assert(MatchSkillTracker.SKILL_HAPPY_HOURS in t.record_quest_completed(60.0, 300.0))
+	assert(MatchSkillTracker.SKILL_HAPPY_HOURS not in t.record_quest_completed(65.0, 300.0))
 
 	# Survival skilly: Happy Hours, Co si neuděláš sám..., Assassin pacifista, Klasik
-	var early_all := t.evaluate_survival_skills(true, 8, 8, true, true, 90.0, 300.0, true, true) # 18:18 <= 18:20, Don s nejvíce killy
+	var early_all := t.evaluate_survival_skills(true, 8, 8, true, true, 55.0, 300.0, true, true) # <= 60 s, Don s nejvíce killy
 	assert(MatchSkillTracker.SKILL_HAPPY_HOURS in early_all)
 	assert(MatchSkillTracker.SKILL_CO_SI_NEUDELAS_SAM in early_all)
 	assert(MatchSkillTracker.SKILL_KLASIK in early_all)

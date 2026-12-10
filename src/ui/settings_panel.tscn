@@ -215,6 +215,7 @@ text = "OBRAZ A OVLÁDÁNÍ"
 layout_mode = 2
 
 [node name="WindowModeRow" type="HBoxContainer" parent="Content/DisplaySection/DisplayVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -234,6 +235,7 @@ focus_neighbor_top = NodePath("../../../../AudioSection/AudioVBox/VoiceRow/Voice
 focus_neighbor_bottom = NodePath("../../VsyncRow/VsyncButton")
 
 [node name="VsyncRow" type="HBoxContainer" parent="Content/DisplaySection/DisplayVBox"]
+unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 16
 
@@ -273,30 +275,124 @@ custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_neighbor_top = NodePath("../../VsyncRow/VsyncButton")
-focus_neighbor_bottom = NodePath("../../DonsRow/DonsButton")
+focus_neighbor_bottom = NodePath("../../../../GameplaySection/GameplayVBox/DonsRow/DonsButton")
 
-[node name="DonsRow" type="HBoxContainer" parent="Content/DisplaySection/DisplayVBox"]
+[node name="GameplaySection" type="PanelContainer" parent="Content"]
+layout_mode = 2
+theme_type_variation = &"SubPanel"
+
+[node name="GameplayVBox" type="VBoxContainer" parent="Content/GameplaySection"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="GameplayHeading" type="Label" parent="Content/GameplaySection/GameplayVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.92, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 22
+text = "HRA"
+
+[node name="GameplaySeparator" type="HSeparator" parent="Content/GameplaySection/GameplayVBox"]
+layout_mode = 2
+
+[node name="DonsRow" type="HBoxContainer" parent="Content/GameplaySection/GameplayVBox"]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="DonsLabel" type="Label" parent="Content/DisplaySection/DisplayVBox/DonsRow"]
-custom_minimum_size = Vector2(190, 0)
+[node name="DonsLabel" type="Label" parent="Content/GameplaySection/GameplayVBox/DonsRow"]
+custom_minimum_size = Vector2(220, 0)
 layout_mode = 2
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 24
 text = "Donové ve hře"
 
-[node name="DonsButton" type="Button" parent="Content/DisplaySection/DisplayVBox/DonsRow"]
+[node name="DonsButton" type="Button" parent="Content/GameplaySection/GameplayVBox/DonsRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 50)
 layout_mode = 2
 size_flags_horizontal = 0
-focus_neighbor_top = NodePath("../../MobileControlsRow/MobileControlsOption")
-focus_neighbor_bottom = NodePath("../../../../DataSection/DataVBox/ResetProgressRow/ResetProgressButton")
+focus_neighbor_top = NodePath("../../../../DisplaySection/DisplayVBox/MobileControlsRow/MobileControlsOption")
+focus_neighbor_bottom = NodePath("../../MatchDurationRow/MatchDurationOption")
 theme_override_font_sizes/font_size = 22
 toggle_mode = true
 button_pressed = true
 text = "Zapnuto"
+
+[node name="MatchDurationRow" type="HBoxContainer" parent="Content/GameplaySection/GameplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="MatchDurationLabel" type="Label" parent="Content/GameplaySection/GameplayVBox/MatchDurationRow"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Časový limit kola"
+
+[node name="MatchDurationOption" type="OptionButton" parent="Content/GameplaySection/GameplayVBox/MatchDurationRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../DonsRow/DonsButton")
+focus_neighbor_bottom = NodePath("../../AssassinCountRow/AssassinCountOption")
+
+[node name="AssassinCountRow" type="HBoxContainer" parent="Content/GameplaySection/GameplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="AssassinCountLabel" type="Label" parent="Content/GameplaySection/GameplayVBox/AssassinCountRow"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Počet assassinů"
+
+[node name="AssassinCountOption" type="OptionButton" parent="Content/GameplaySection/GameplayVBox/AssassinCountRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../MatchDurationRow/MatchDurationOption")
+focus_neighbor_bottom = NodePath("../../ParryDifficultyRow/ParryDifficultyOption")
+
+[node name="ParryDifficultyRow" type="HBoxContainer" parent="Content/GameplaySection/GameplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ParryDifficultyLabel" type="Label" parent="Content/GameplaySection/GameplayVBox/ParryDifficultyRow"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Odrážení útoků"
+
+[node name="ParryDifficultyOption" type="OptionButton" parent="Content/GameplaySection/GameplayVBox/ParryDifficultyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../AssassinCountRow/AssassinCountOption")
+focus_neighbor_bottom = NodePath("../../AggressionRow/AggressionOption")
+
+[node name="AggressionRow" type="HBoxContainer" parent="Content/GameplaySection/GameplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="AggressionLabel" type="Label" parent="Content/GameplaySection/GameplayVBox/AggressionRow"]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Agresivita"
+
+[node name="AggressionOption" type="OptionButton" parent="Content/GameplaySection/GameplayVBox/AggressionRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_neighbor_top = NodePath("../../ParryDifficultyRow/ParryDifficultyOption")
+focus_neighbor_bottom = NodePath("../../../../DataSection/DataVBox/ResetProgressRow/ResetProgressButton")
 
 [node name="DataSection" type="PanelContainer" parent="Content"]
 layout_mode = 2
@@ -331,7 +427,7 @@ text = "Skilly, žebříček a BV rodin"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
-focus_neighbor_top = NodePath("../../../../DisplaySection/DisplayVBox/DonsRow/DonsButton")
+focus_neighbor_top = NodePath("../../../../GameplaySection/GameplayVBox/AggressionRow/AggressionOption")
 focus_neighbor_bottom = NodePath("../../../../FooterRow/CloseButton")
 theme_override_font_sizes/font_size = 21
 text = "Smazat data"

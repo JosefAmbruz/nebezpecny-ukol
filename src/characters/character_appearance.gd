@@ -23,6 +23,8 @@ static func is_assassin_brno_shirt(color: Color) -> bool:
 @export var clothing_color: Color = Color.WHITE
 ## Jméno osoby s reálnou fotkou (RealPhotos); prázdné = kreslený obličej z face_texture.
 @export var photo_name: String = ""
+## Volitelné jméno rodiny Dona pro unikátní vizuální doplňky (např. Longitudo = kytara, Quixote = knír).
+@export var don_family_prop: String = ""
 
 
 ## Jednoznačný klíč kombinace vzhledu pro hlídání unikátnosti assassinů vs civilistů.

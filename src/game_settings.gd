@@ -28,6 +28,21 @@ enum MobileControlsMode {
 	OFF = 2,
 }
 
+enum ParryDifficulty {
+	BAMBINO = 0,
+	NORMAL = 1,
+	MAFIA_BOSS = 2,
+}
+
+enum AssassinAggression {
+	BAMBINO = 0,
+	NORMAL = 1,
+	MEDUNA = 2,
+}
+
+const MATCH_DURATION_OPTIONS: Array[int] = [2, 3, 5]
+const ASSASSIN_COUNT_OPTIONS: Array[int] = [8, 12, 16, 20]
+
 var volumes: Dictionary = {
 	&"Master": 1.0,
 	&"Music": 1.0,
@@ -40,6 +55,10 @@ var window_mode: int = WindowModeOption.WINDOWED
 var vsync_enabled: bool = true
 var mobile_controls_mode: int = MobileControlsMode.AUTO
 var dons_enabled: bool = true
+var match_duration_minutes: int = 3
+var assassin_count: int = 16
+var parry_difficulty: int = ParryDifficulty.NORMAL
+var assassin_aggression: int = AssassinAggression.NORMAL
 
 
 func reset_to_defaults() -> void:
@@ -49,6 +68,10 @@ func reset_to_defaults() -> void:
 	vsync_enabled = true
 	mobile_controls_mode = MobileControlsMode.AUTO
 	dons_enabled = true
+	match_duration_minutes = 3
+	assassin_count = 16
+	parry_difficulty = ParryDifficulty.NORMAL
+	assassin_aggression = AssassinAggression.NORMAL
 
 
 func get_volume(bus_name: StringName) -> float:
@@ -129,6 +152,14 @@ static func load_or_create(path: String = SAVE_PATH) -> GameSettings:
 	var saved_mobile := int(cfg.get_value(SECTION_CONTROLS, "mobile_controls_mode", MobileControlsMode.AUTO))
 	settings.mobile_controls_mode = clampi(saved_mobile, MobileControlsMode.AUTO, MobileControlsMode.OFF)
 	settings.dons_enabled = bool(cfg.get_value(SECTION_GAMEPLAY, "dons_enabled", true))
+	var saved_dur := int(cfg.get_value(SECTION_GAMEPLAY, "match_duration_minutes", 3))
+	settings.match_duration_minutes = saved_dur if MATCH_DURATION_OPTIONS.has(saved_dur) else 3
+	var saved_count := int(cfg.get_value(SECTION_GAMEPLAY, "assassin_count", 16))
+	settings.assassin_count = saved_count if ASSASSIN_COUNT_OPTIONS.has(saved_count) else 16
+	var saved_parry := int(cfg.get_value(SECTION_GAMEPLAY, "parry_difficulty", ParryDifficulty.NORMAL))
+	settings.parry_difficulty = clampi(saved_parry, ParryDifficulty.BAMBINO, ParryDifficulty.MAFIA_BOSS)
+	var saved_aggro := int(cfg.get_value(SECTION_GAMEPLAY, "assassin_aggression", AssassinAggression.NORMAL))
+	settings.assassin_aggression = clampi(saved_aggro, AssassinAggression.BAMBINO, AssassinAggression.MEDUNA)
 	return settings
 
 
@@ -147,4 +178,8 @@ func save_to_disk(path: String = SAVE_PATH) -> Error:
 	cfg.set_value(SECTION_DISPLAY, "vsync", vsync_enabled)
 	cfg.set_value(SECTION_CONTROLS, "mobile_controls_mode", mobile_controls_mode)
 	cfg.set_value(SECTION_GAMEPLAY, "dons_enabled", dons_enabled)
+	cfg.set_value(SECTION_GAMEPLAY, "match_duration_minutes", match_duration_minutes)
+	cfg.set_value(SECTION_GAMEPLAY, "assassin_count", assassin_count)
+	cfg.set_value(SECTION_GAMEPLAY, "parry_difficulty", parry_difficulty)
+	cfg.set_value(SECTION_GAMEPLAY, "assassin_aggression", assassin_aggression)
 	return cfg.save(path)

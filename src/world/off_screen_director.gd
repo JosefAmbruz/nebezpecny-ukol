@@ -22,6 +22,7 @@ const DEATH_MARK_SCENE: PackedScene = preload("res://src/world/death_mark.tscn")
 
 var active_level_id: int = -1
 var lane_system: LaneSystem = null
+var assassin_aggression_mode: int = GameSettings.AssassinAggression.NORMAL
 
 var _levels: Array[LevelZone] = []
 var _pool: AppearancePool = null
@@ -343,6 +344,7 @@ func _spawn_assassin_record(rec: Dictionary, zone: LevelZone, allow_outside_boun
 	npc.can_flee_left = zone.level_id > 0
 	npc.can_flee_right = zone.level_id < _levels.size() - 1
 	npc.apply_character_data(data)
+	npc.apply_aggression_mode(assassin_aggression_mode)
 	npc.set_intro_frozen(_intro_frozen)
 
 	var lane_idx: int = rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1))

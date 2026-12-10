@@ -49,6 +49,7 @@
 [ext_resource type="PackedScene" path="res://src/world/ground_smudge_3.tscn" id="48_smudge3"]
 [ext_resource type="PackedScene" path="res://src/world/ground_smudge_4.tscn" id="49_smudge4"]
 [ext_resource type="Script" path="res://src/world/brno_orloj.gd" id="50_orloj"]
+[ext_resource type="PackedScene" path="res://src/world/salina_foreground.tscn" id="52_salina"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -611,6 +612,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 37.3, 1.45, -78.95)
 
 [node name="Lamp6" parent="Levels/Level2/StreetProps" instance=ExtResource("43_lamp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 1.45, -79.15)
+
+[node name="SalinaForeground" parent="Levels/Level2" instance=ExtResource("52_salina")]
 
 [node name="Level3" type="Node3D" parent="Levels" unique_id=1021442553 node_paths=PackedStringArray("left_bound", "right_bound", "quest_npc_spawn")]
 script = ExtResource("11_zone")
