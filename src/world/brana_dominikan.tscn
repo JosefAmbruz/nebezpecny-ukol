@@ -1,14 +1,12 @@
 [gd_scene format=3 uid="uid://c1h7dry607vjw"]
 
 [ext_resource type="Texture2D" uid="uid://c54xmwif6l56i" path="res://assets/misc/shadow.png" id="1_8io3e"]
-
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_0mhse"]
-load_path = "res://.godot/imported/radnice.png-cd11471dd308f5fc765f3438502eeee8.s3tc.ctex"
+[ext_resource type="Texture2D" uid="uid://dgpovobmyxard" path="res://assets/environment/radnice.png" id="2_radnice"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_13ep7"]
 transparency = 1
 shading_mode = 0
-albedo_texture = SubResource("CompressedTexture2D_0mhse")
+albedo_texture = ExtResource("2_radnice")
 
 [sub_resource type="QuadMesh" id="QuadMesh_kakee"]
 

@@ -50,6 +50,7 @@
 [ext_resource type="PackedScene" path="res://src/world/ground_smudge_4.tscn" id="49_smudge4"]
 [ext_resource type="Script" path="res://src/world/brno_orloj.gd" id="50_orloj"]
 [ext_resource type="PackedScene" path="res://src/world/salina_foreground.tscn" id="52_salina"]
+[ext_resource type="Texture2D" uid="uid://c4y6sop5iy5w2" path="res://assets/environment/orloj.png" id="53_orloj_tex"]
 
 [sub_resource type="Environment" id="Environment_yyjdi"]
 background_mode = 1
@@ -115,13 +116,10 @@ albedo_color = Color(0.85, 0.72, 0.25, 1)
 material = SubResource("StandardMaterial3D_marker")
 size = Vector3(0.35, 3.6, 0.35)
 
-[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_mlvry"]
-load_path = "res://.godot/imported/orloj.png-f692aabf279b40affcb5041da1f44d2d.ctex"
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xtube"]
 transparency = 1
 shading_mode = 0
-albedo_texture = SubResource("CompressedTexture2D_mlvry")
+albedo_texture = ExtResource("53_orloj_tex")
 
 [sub_resource type="QuadMesh" id="QuadMesh_5735e"]
 

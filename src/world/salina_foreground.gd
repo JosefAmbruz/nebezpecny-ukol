@@ -67,7 +67,8 @@ func _start_pass() -> void:
 	var start_x := stop_x - dir * travel_span
 	var end_x := stop_x + dir * travel_span
 
-	_wagons.scale = Vector3(dir, 1.0, 1.0)
+	_wagons.scale = Vector3.ONE
+	_wagons.rotation_degrees = Vector3(0.0, 0.0 if dir > 0.0 else 180.0, 0.0)
 	_wagons.global_position = Vector3(start_x, foreground_y, foreground_z)
 	_wagons.visible = true
 
