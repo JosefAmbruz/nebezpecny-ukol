@@ -187,9 +187,19 @@ func _on_interaction_hint_changed(hint: Player.InteractionHint) -> void:
 		Player.InteractionHint.APPROACH:
 			_prompt_label.text = "Přijdi blíž"
 		Player.InteractionHint.TALK:
-			_prompt_label.text = "Drž prst | Promluvit" if touch_mode else "Drž levé tlačítko | Promluvit"
+			var custom_talk := ""
+			if player:
+				var focus_talk := player.get_interaction_focus_target()
+				if focus_talk and focus_talk.get_character_root().has_method(&"get_interaction_prompt"):
+					custom_talk = str(focus_talk.get_character_root().call(&"get_interaction_prompt", touch_mode))
+			_prompt_label.text = custom_talk if not custom_talk.is_empty() else ("Drž prst | Promluvit" if touch_mode else "Drž levé tlačítko | Promluvit")
 		Player.InteractionHint.QUEST_UNAVAILABLE:
-			_prompt_label.text = "Řiď se aktuálním úkolem"
+			var custom_unavail := ""
+			if player:
+				var focus_unavail := player.get_interaction_focus_target()
+				if focus_unavail and focus_unavail.get_character_root().has_method(&"get_unavailable_prompt"):
+					custom_unavail = str(focus_unavail.get_character_root().call(&"get_unavailable_prompt"))
+			_prompt_label.text = custom_unavail if not custom_unavail.is_empty() else "Řiď se aktuálním úkolem"
 		Player.InteractionHint.PROTECTED:
 			_prompt_label.text = "Cíl je v bezpečí"
 		Player.InteractionHint.ATTACK:

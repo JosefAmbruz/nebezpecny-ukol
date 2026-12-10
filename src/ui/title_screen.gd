@@ -128,6 +128,8 @@ func _input(event: InputEvent) -> void:
 			_close_appearance_editor()
 			viewport.set_input_as_handled()
 			return
+		if viewport.gui_get_focus_owner() is LineEdit:
+			return
 
 	if _overlay_backdrop.visible:
 		if _settings_panel.visible:

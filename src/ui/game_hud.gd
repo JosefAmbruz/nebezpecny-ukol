@@ -209,6 +209,11 @@ func add_earned_skill(skill: SkillData) -> void:
 		_skill_toast.show_skill(skill)
 
 
+func show_custom_toast(eyebrow: String, title: String, subtitle: String = "", icon_tex: Texture2D = null) -> void:
+	if _skill_toast:
+		_skill_toast.show_custom_toast(eyebrow, title, subtitle, icon_tex)
+
+
 func configure_location_map(interval_count: int) -> void:
 	if _location_map_bar:
 		_location_map_bar.interval_count = maxi(1, interval_count)

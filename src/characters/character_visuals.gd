@@ -7,6 +7,7 @@ signal hit_frame
 
 const DEFAULT_HAIR_MATERIAL: ShaderMaterial = preload("res://assets/hair/toon_hair_material.tres")
 const PHOTO_FACE_SHADER: Shader = preload("res://src/shaders/photo_face.gdshader")
+const ASSASSIN_BRNO_LOGO: Texture2D = preload("res://assets/misc/logo_assassin_brno.png")
 const ATTACK_CONTACT_TIME := 0.12
 const ATTACK_DEPTH_CLEARANCE := 1.8
 const BRUSH_REVEAL_PROGRESS := 0.82
@@ -345,8 +346,40 @@ func _apply_appearance() -> void:
 
 	if _torso:
 		_torso.modulate = appearance.clothing_color
+		_sync_torso_logo(CharacterAppearance.is_assassin_brno_shirt(appearance.clothing_color))
 
 	set_headwear(appearance.headwear_scene, appearance.hair_color)
+
+
+func _sync_torso_logo(show_logo: bool) -> void:
+	if not _torso:
+		return
+	var logo := _torso.get_node_or_null("AssassinBrnoLogo") as MeshInstance3D
+	if show_logo:
+		if not logo:
+			var old_sprite := _torso.get_node_or_null("AssassinBrnoLogo")
+			if old_sprite:
+				old_sprite.queue_free()
+			var mat := StandardMaterial3D.new()
+			mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color = Color.WHITE
+			mat.albedo_texture = ASSASSIN_BRNO_LOGO
+			mat.render_priority = 2
+
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.22, 0.22)
+
+			logo = MeshInstance3D.new()
+			logo.name = "AssassinBrnoLogo"
+			logo.mesh = quad
+			logo.material_override = mat
+			logo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			logo.position = Vector3(0.0, 0.01, 0.02)
+			_torso.add_child(logo)
+		logo.visible = true
+	elif logo:
+		logo.visible = false
 
 
 func set_headwear(scene: PackedScene, hair_color: Color = Color(0.18, 0.14, 0.12, 1.0)) -> void:
@@ -592,14 +625,17 @@ func play_death(attacker: Node3D) -> Tween:
 	return tween
 
 
-func show_score_popup(points: int) -> void:
+func show_score_popup(points: int, color_override: Color = Color(0.0, 0.0, 0.0, 0.0)) -> void:
 	var popup := Label3D.new()
 	popup.name = "ScorePopup"
 	popup.text = "%+d" % points
-	popup.font_size = 42
+	popup.font_size = 50 if color_override.a > 0.0 else 42
 	popup.outline_size = 10
 	popup.pixel_size = 0.009
-	popup.modulate = Color(0.58, 1.0, 0.52) if points >= 0 else Color(1.0, 0.46, 0.44)
+	if color_override.a > 0.0:
+		popup.modulate = color_override
+	else:
+		popup.modulate = Color(0.58, 1.0, 0.52) if points >= 0 else Color(1.0, 0.46, 0.44)
 	popup.no_depth_test = true
 	popup.top_level = true
 	popup.hide()

@@ -8,6 +8,18 @@ const DEFENSE_CRIT_RATIO := 0.20
 const DEFENSE_ZONE_MIN_CENTER := 0.35
 const DEFENSE_ZONE_MAX_CENTER := 0.85
 const DEFENSE_TIME_SCALE := 0.18
+const DON_CONTRACT_COST := 400
+const DON_BOUNTY_BONUS_SCORE := 1000
+const DON_BOUNTY_BONUS_BV := 2
+const RIVAL_DON_PENALTY := -1000
+const STANDIN_PADRINO_NAMES: Array[String] = [
+	"Padrino Sornione",
+	"Padrino Regare",
+	"Padrino Silenzio",
+	"Padrino Vecchio",
+]
+const STANDIN_PADRINO_HAT: PackedScene = preload("res://assets/hair/bowler_hat.tscn")
+const STANDIN_PADRINO_FACE: Texture2D = preload("res://assets/faces/face13.png")
 const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_overlay.tscn")
 
 @export var appearance_pool: AppearancePool = preload("res://src/characters/default_appearance_pool.tres")
@@ -72,6 +84,7 @@ const COUNTDOWN_OVERLAY_SCENE: PackedScene = preload("res://src/ui/countdown_ove
 @export var sfx_defense_crit: AudioStream = preload("res://assets/sfx/ui/02_Feedback/success.wav")
 @export var sfx_orloj_launch: AudioStream = preload("res://assets/sfx/sfx/boost_start.mp3")
 @export var sfx_marble_collect: AudioStream = preload("res://assets/sfx/sfx/vaultElevDingHigh.mp3")
+@export var sfx_bounty_kill: AudioStream = preload("res://assets/sfx/sfx/logo sparkle.mp3")
 @export var sfx_victory: AudioStream = preload("res://assets/sfx/sfx/tv_applause.mp3")
 @export var sfx_defeat: AudioStream = preload("res://assets/sfx/sfx/ghost_fizzle_lose.mp3")
 
@@ -124,6 +137,10 @@ var _normal_time_scale: float = 1.0
 var _player_profile: PlayerProfile = null
 var _skill_tracker: MatchSkillTracker = null
 var _mobile_controls_overlay: MobileControlsOverlay = null
+var _dons_enabled: bool = true
+var _all_dons_by_family: Dictionary = {} # family (String) -> CharacterData
+var _active_bounty_id: StringName = &""
+var _bounty_locked_by_npc_steal: bool = false
 
 
 func _ready() -> void:
@@ -157,6 +174,8 @@ func _ready() -> void:
 
 	_director.npc_died.connect(_on_npc_died)
 	_director.quest_npc_interacted.connect(_on_quest_npc_interacted)
+	_director.don_interacted.connect(_on_don_interacted)
+	_director.rival_don_attacked.connect(_on_rival_don_attacked)
 	_director.level_activated.connect(_on_level_activated)
 	_player.defense_requested.connect(_start_defense)
 	_player.killed_by_assassin.connect(_on_player_killed)
@@ -201,6 +220,10 @@ func _start_match() -> void:
 	_player_assassin_kills = 0
 	_kill_bv = 0
 	_quest_bv = 0
+	_active_bounty_id = &""
+	_bounty_locked_by_npc_steal = false
+	_all_dons_by_family.clear()
+	_dons_enabled = GameSettings.load_or_create().dons_enabled
 	if _player:
 		_player.can_finish_match_early = false
 	_skill_tracker = MatchSkillTracker.new(hattrick_window_seconds, 3)
@@ -232,10 +255,21 @@ func _start_match() -> void:
 		reserved_signatures[player_appearance.get_signature()] = true
 		_player.visuals.appearance = player_appearance
 
-	await PortraitBaker.bake_portraits(self, assassins)
+	var all_dons: Array[CharacterData] = []
+	var spawned_dons: Array[Dictionary] = []
+	if _dons_enabled:
+		all_dons = _build_all_dons_data(reserved_signatures)
+		spawned_dons = _select_spawned_dons(all_dons)
+
+	var to_bake: Array[CharacterData] = []
+	to_bake.append_array(assassins)
+	to_bake.append_array(all_dons)
+	await PortraitBaker.bake_portraits(self, to_bake)
 
 	if _assassin_list_ui:
 		_assassin_list_ui.set_assassins(assassins)
+		_assassin_list_ui.set_dons(all_dons, _dons_enabled)
+		_assassin_list_ui.set_bounty_target(&"")
 
 	if _game_hud:
 		_game_hud.set_toothbrushes(max_toothbrushes, _broken_toothbrushes)
@@ -249,6 +283,11 @@ func _start_match() -> void:
 		_active_npcs_container,
 		_player.global_position.z,
 		_lane_system
+	)
+	_director.initialize_dons(
+		spawned_dons,
+		_can_declare_don_contract,
+		_get_don_contract_unavailable_reason
 	)
 
 	var start_zone := _director.get_zone_for_x(_player.global_position.x)
@@ -650,7 +689,9 @@ func _update_match_clock(delta: float) -> void:
 				use_photos,
 				false,
 				_elapsed_time,
-				match_duration_seconds
+				match_duration_seconds,
+				_is_playing_as_don(),
+				_has_most_kills_of_all_assassins()
 			):
 				_award_gameplay_skill(skill_id)
 		AudioManager.play_sfx(sfx_victory, -1.0, 0.0)
@@ -691,12 +732,18 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 	if npc.character_data and npc.character_data.is_assassin and _assassin_list_ui:
 		_assassin_list_ui.mark_assassin_dead(npc.character_data.id)
 
+	var is_bounty_target := npc.character_data != null and _active_bounty_id != &"" and npc.character_data.id == _active_bounty_id
 	var points := score_assassin_kill if npc.is_assassin else score_civilian_penalty
 	if killer == _player:
 		AudioManager.play_sfx(sfx_assassin_tag if npc.is_assassin else sfx_brush_break)
+		if is_bounty_target and sfx_bounty_kill:
+			AudioManager.play_sfx(sfx_bounty_kill, 0.0, 0.03)
 		_add_score(points)
 		if npc.visuals:
-			npc.visuals.show_score_popup(points)
+			if is_bounty_target:
+				npc.visuals.show_score_popup(points + DON_BOUNTY_BONUS_SCORE, Color(1.0, 0.86, 0.28, 1.0))
+			else:
+				npc.visuals.show_score_popup(points)
 		if npc.is_assassin:
 			_player_assassin_kills += 1
 			var victim_kills := npc.character_data.kill_count if npc.character_data else 0
@@ -730,8 +777,189 @@ func _on_npc_died(npc: NpcBase, killer: Node3D) -> void:
 		if _assassin_list_ui:
 			_assassin_list_ui.refresh_list()
 
+	if npc.character_data and _active_bounty_id != &"" and npc.character_data.id == _active_bounty_id:
+		_resolve_bounty_death(npc, killer)
+
 	if npc.is_assassin and not _match_ended:
 		_refresh_early_finish_state()
+
+
+func _resolve_player_family() -> String:
+	if _player_profile:
+		var fam := _player_profile.family.strip_edges()
+		if GameProgress.FAMILIES.has(fam):
+			return fam
+	return GameProgress.FAMILIES[0]
+
+
+func _is_playing_as_don() -> bool:
+	return _player_profile != null and _player_profile.use_real_photos and RealPhotos.is_don_photo_key(_player_profile.photo_name)
+
+
+func _has_most_kills_of_all_assassins() -> bool:
+	if _player_assassin_kills <= 0:
+		return false
+	for assassin in assassins:
+		if assassin and assassin.kill_count >= _player_assassin_kills:
+			return false
+	return true
+
+
+func _build_all_dons_data(used_signatures: Dictionary) -> Array[CharacterData]:
+	var families := GameProgress.FAMILIES.duplicate()
+	families.sort_custom(func(a: String, b: String) -> bool:
+		var bv_a := GameProgress.get_family_bv(a)
+		var bv_b := GameProgress.get_family_bv(b)
+		if bv_a != bv_b:
+			return bv_a > bv_b
+		return a.nocasecmp_to(b) < 0
+	)
+
+	var result: Array[CharacterData] = []
+	for fam in families:
+		var data := CharacterData.new()
+		data.id = StringName("don_" + fam.to_lower())
+		data.display_name = RealPhotos.get_don_display_name(fam)
+		data.is_assassin = false
+		data.is_alive = true
+		var don_key := RealPhotos.get_don_photo_key(fam)
+		if CharacterGenerator.use_real_photos and RealPhotos.has_photo(don_key):
+			var app := RealPhotos.make_don_appearance(fam)
+			if appearance_pool and not appearance_pool.clothing_colors.is_empty():
+				app.clothing_color = appearance_pool.clothing_colors.pick_random()
+			data.appearance = app
+		else:
+			var app := CharacterGenerator.generate_civilian_appearance(appearance_pool, used_signatures)
+			app.gender = CharacterAppearance.Gender.FEMALE if RealPhotos.is_donna_family(fam) else CharacterAppearance.Gender.MALE
+			data.appearance = app
+		used_signatures[data.appearance.get_signature()] = true
+		_all_dons_by_family[fam] = data
+		result.append(data)
+	return result
+
+
+func _select_spawned_dons(_all_dons: Array[CharacterData]) -> Array[Dictionary]:
+	var player_fam := _resolve_player_family()
+	var player_don_fam := ""
+	if _player_profile and _player_profile.use_real_photos and RealPhotos.is_don_photo_key(_player_profile.photo_name):
+		player_don_fam = RealPhotos.get_don_family_from_photo_key(_player_profile.photo_name)
+
+	var spawned: Array[Dictionary] = []
+	var rival_families: Array[String] = []
+	for fam in GameProgress.FAMILIES:
+		if fam == player_fam:
+			var data := _make_standin_padrino_data(fam) if fam == player_don_fam else (_all_dons_by_family.get(fam) as CharacterData)
+			if data:
+				spawned.append({"family": fam, "data": data, "is_player_family": true})
+		else:
+			rival_families.append(fam)
+
+	rival_families.shuffle()
+	var rival_count := mini(rival_families.size(), randi_range(2, 4))
+	for i in range(rival_count):
+		var fam := rival_families[i]
+		var data := _make_standin_padrino_data(fam) if fam == player_don_fam else (_all_dons_by_family.get(fam) as CharacterData)
+		if data:
+			spawned.append({"family": fam, "data": data, "is_player_family": false})
+	return spawned
+
+
+func _make_standin_padrino_data(fam: String) -> CharacterData:
+	var data := CharacterData.new()
+	data.id = StringName("standin_padrino_" + fam.to_lower())
+	data.display_name = STANDIN_PADRINO_NAMES.pick_random()
+	data.is_assassin = false
+	data.is_alive = true
+	var app := CharacterAppearance.new()
+	app.gender = CharacterAppearance.Gender.MALE
+	app.face_texture = STANDIN_PADRINO_FACE
+	app.headwear_scene = STANDIN_PADRINO_HAT
+	app.skin_color = Color(0.92, 0.75, 0.62, 1.0)
+	app.clothing_color = Color(0.18, 0.18, 0.22, 1.0)
+	data.appearance = app
+	return data
+
+
+func _get_living_assassins() -> Array[CharacterData]:
+	var living: Array[CharacterData] = []
+	for a in assassins:
+		if a and a.is_alive:
+			living.append(a)
+	return living
+
+
+func _can_declare_don_contract() -> bool:
+	return (
+		not _match_ended
+		and _active_bounty_id == &""
+		and not _bounty_locked_by_npc_steal
+		and _score >= DON_CONTRACT_COST
+		and not _get_living_assassins().is_empty()
+	)
+
+
+func _get_don_contract_unavailable_reason() -> String:
+	if _active_bounty_id != &"":
+		return "Úkladná vražda již aktivní"
+	if _bounty_locked_by_npc_steal:
+		return "Poslední cíl zabil někdo jiný"
+	if _score < DON_CONTRACT_COST:
+		return "Nedostatek A$ (potřeba %d A$)" % DON_CONTRACT_COST
+	if _get_living_assassins().is_empty():
+		return "Žádný živý cíl"
+	return ""
+
+
+func _on_don_interacted(_don: NpcBase, actor: Node3D) -> void:
+	if actor != _player or not _can_declare_don_contract():
+		return
+	var living := _get_living_assassins()
+	if living.is_empty():
+		return
+	var target: CharacterData = living.pick_random()
+	_add_score(-DON_CONTRACT_COST)
+	_active_bounty_id = target.id
+	if _assassin_list_ui:
+		_assassin_list_ui.set_bounty_target(_active_bounty_id)
+	if sfx_quest_progress:
+		AudioManager.play_sfx(sfx_quest_progress, 0.0, 0.04)
+	if _game_hud:
+		_game_hud.show_custom_toast("ÚKLADNÁ VRAŽDA", target.display_name, "+%d A$ | +%d BV" % [DON_BOUNTY_BONUS_SCORE, DON_BOUNTY_BONUS_BV], target.portrait)
+
+
+func _on_rival_don_attacked(don: NpcBase, actor: Node3D) -> void:
+	if actor != _player:
+		return
+	_add_score(RIVAL_DON_PENALTY)
+	if don and don.visuals:
+		don.visuals.show_score_popup(RIVAL_DON_PENALTY)
+	if sfx_brush_break:
+		AudioManager.play_sfx(sfx_brush_break, -1.0, 0.04)
+
+
+func _resolve_bounty_death(npc: NpcBase, killer: Node3D) -> void:
+	_active_bounty_id = &""
+	if _assassin_list_ui:
+		_assassin_list_ui.set_bounty_target(&"")
+
+	if killer == _player:
+		_add_score(DON_BOUNTY_BONUS_SCORE)
+		_kill_bv += DON_BOUNTY_BONUS_BV
+		var fam := _resolve_player_family()
+		var unlock_res := GameProgress.record_don_contract_completed(fam, CharacterGenerator.use_real_photos)
+		if bool(unlock_res.get("unlocked", false)):
+			var don_data := _all_dons_by_family.get(fam) as CharacterData
+			var don_name := don_data.display_name if don_data else RealPhotos.get_don_display_name(fam)
+			var don_icon: Texture2D = don_data.portrait if don_data else null
+			if _game_hud:
+				_game_hud.show_custom_toast("DON ODEMČEN!", don_name, "Nová hratelná postava", don_icon)
+			if GameProgress.default_skill_sfx:
+				AudioManager.play_sfx(GameProgress.default_skill_sfx, 0.0, 0.02)
+	elif killer is NpcBase and killer.character_data and killer.character_data.is_assassin:
+		killer.character_data.kill_score += DON_BOUNTY_BONUS_SCORE
+		_bounty_locked_by_npc_steal = true
+	else:
+		_bounty_locked_by_npc_steal = true
 
 
 
@@ -759,8 +987,6 @@ func _on_quest_npc_interacted(_npc: QuestNpc, actor: Node3D, role: QuestNpc.Role
 				_add_score(score_quest_bonus)
 				for skill_id in _skill_tracker.record_quest_completed(_elapsed_time, match_duration_seconds):
 					_award_gameplay_skill(skill_id)
-				if assassins.size() > 0 and _player_assassin_kills >= assassins.size():
-					_award_gameplay_skill(MatchSkillTracker.SKILL_CO_SI_NEUDELAS_SAM)
 				if _are_all_assassins_dead():
 					_finish_match_early()
 					return
@@ -916,7 +1142,9 @@ func _finish_match_early() -> void:
 			use_photos,
 			true,
 			_elapsed_time,
-			match_duration_seconds
+			match_duration_seconds,
+			_is_playing_as_don(),
+			_has_most_kills_of_all_assassins()
 		):
 			_award_gameplay_skill(skill_id)
 	var info := _compute_early_finish_time_bonus()

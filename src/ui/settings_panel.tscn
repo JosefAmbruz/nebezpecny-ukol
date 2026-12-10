@@ -273,7 +273,30 @@ custom_minimum_size = Vector2(0, 50)
 layout_mode = 2
 size_flags_horizontal = 3
 focus_neighbor_top = NodePath("../../VsyncRow/VsyncButton")
+focus_neighbor_bottom = NodePath("../../DonsRow/DonsButton")
+
+[node name="DonsRow" type="HBoxContainer" parent="Content/DisplaySection/DisplayVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="DonsLabel" type="Label" parent="Content/DisplaySection/DisplayVBox/DonsRow"]
+custom_minimum_size = Vector2(190, 0)
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "Donové ve hře"
+
+[node name="DonsButton" type="Button" parent="Content/DisplaySection/DisplayVBox/DonsRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(200, 50)
+layout_mode = 2
+size_flags_horizontal = 0
+focus_neighbor_top = NodePath("../../MobileControlsRow/MobileControlsOption")
 focus_neighbor_bottom = NodePath("../../../../DataSection/DataVBox/ResetProgressRow/ResetProgressButton")
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+button_pressed = true
+text = "Zapnuto"
 
 [node name="DataSection" type="PanelContainer" parent="Content"]
 layout_mode = 2
@@ -308,7 +331,7 @@ text = "Skilly, žebříček a BV rodin"
 unique_name_in_owner = true
 custom_minimum_size = Vector2(240, 52)
 layout_mode = 2
-focus_neighbor_top = NodePath("../../../../DisplaySection/DisplayVBox/MobileControlsRow/MobileControlsOption")
+focus_neighbor_top = NodePath("../../../../DisplaySection/DisplayVBox/DonsRow/DonsButton")
 focus_neighbor_bottom = NodePath("../../../../FooterRow/CloseButton")
 theme_override_font_sizes/font_size = 21
 text = "Smazat data"

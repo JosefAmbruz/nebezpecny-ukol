@@ -12,15 +12,24 @@ const EXEMPLARY_MIN_KILLS: int = 2
 
 @onready var _phone_root: Control = %PhoneRoot
 @onready var _clock_label: Label = %PhoneClockLabel
+@onready var _tab_bar: Control = %TabBar
+@onready var _employees_tab_button: Button = %EmployeesTabButton
+@onready var _dons_tab_button: Button = %DonsTabButton
+@onready var _sections_container: Control = %SectionsContainer
 @onready var _exemplary_header: Label = %ExemplaryHeader
 @onready var _exemplary_container: Container = %ExemplaryContainer
 @onready var _entries_container: Container = %EntriesContainer
+@onready var _dons_section: Control = %DonsSection
+@onready var _dons_container: Container = %DonsContainer
 @onready var _count_label: Label = %CountLabel
 @onready var _tab_prompt: Control = %TabPrompt
 @onready var _tab_prompt_label: Label = %TabPromptLabel
 
 var _entries_by_id: Dictionary = {}
 var _assassins: Array[CharacterData] = []
+var _bounty_target_id: StringName = &""
+var _dons_tab_enabled: bool = false
+var _showing_dons_tab: bool = false
 var _input_locked: bool = false
 var _is_open: bool = false
 var _open_offset_top: float = 0.0
@@ -34,6 +43,10 @@ func _ready() -> void:
 	_set_phone_y_shift(peek_y_offset)
 	_phone_root.visible = true
 	_setup_touch_toggle()
+	if _employees_tab_button:
+		_employees_tab_button.pressed.connect(_select_tab.bind(false))
+	if _dons_tab_button:
+		_dons_tab_button.pressed.connect(_select_tab.bind(true))
 	_update_prompt_text()
 	_sync_touch_prompt_visuals(PlatformInput.is_touch_controls_active())
 	PlatformInput.touch_controls_changed.connect(_sync_touch_prompt_visuals)
@@ -64,6 +77,19 @@ func _sync_touch_prompt_visuals(touch_enabled: bool) -> void:
 func _input(event: InputEvent) -> void:
 	if _input_locked or not visible or get_tree().paused:
 		return
+	if event.is_action_pressed(&"toggle_assassin_list"):
+		toggle_list()
+		get_viewport().set_input_as_handled()
+		return
+	if _is_open and _dons_tab_enabled and _tab_bar and _tab_bar.visible:
+		if event.is_action_pressed(&"move_left") or event.is_action_pressed(&"ui_left"):
+			_select_tab(false)
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed(&"move_right") or event.is_action_pressed(&"ui_right"):
+			_select_tab(true)
+			get_viewport().set_input_as_handled()
+			return
 	if not PlatformInput.is_touch_controls_active():
 		return
 	if not _is_tap_or_left_click(event):
@@ -130,12 +156,8 @@ func set_input_locked(locked: bool) -> void:
 		_set_open(false, true)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _input_locked:
-		return
-	if event.is_action_pressed(&"toggle_assassin_list"):
-		toggle_list()
-		get_viewport().set_input_as_handled()
+func _unhandled_input(_event: InputEvent) -> void:
+	pass
 
 
 func toggle_list() -> void:
@@ -199,6 +221,47 @@ func set_assassins(assassins: Array[CharacterData]) -> void:
 
 	refresh_list()
 	_update_count()
+
+
+func set_dons(dons: Array[CharacterData], enabled: bool) -> void:
+	if _dons_container:
+		for child in _dons_container.get_children():
+			child.queue_free()
+	_dons_tab_enabled = enabled and not dons.is_empty()
+	if _tab_bar:
+		_tab_bar.visible = _dons_tab_enabled
+	if _dons_tab_enabled and _dons_container:
+		for data in dons:
+			var entry := ENTRY_SCENE.instantiate() as AssassinListEntry
+			_dons_container.add_child(entry)
+			entry.setup(data)
+	_select_tab(false)
+
+
+func set_bounty_target(character_id: StringName) -> void:
+	if _bounty_target_id != &"":
+		var prev := _entries_by_id.get(_bounty_target_id) as AssassinListEntry
+		if prev:
+			prev.set_bounty_highlighted(false)
+	_bounty_target_id = character_id
+	if _bounty_target_id != &"":
+		var next_entry := _entries_by_id.get(_bounty_target_id) as AssassinListEntry
+		if next_entry:
+			next_entry.set_bounty_highlighted(true)
+
+
+func _select_tab(show_dons: bool) -> void:
+	if not _dons_tab_enabled:
+		show_dons = false
+	_showing_dons_tab = show_dons
+	if _employees_tab_button:
+		_employees_tab_button.button_pressed = not show_dons
+	if _dons_tab_button:
+		_dons_tab_button.button_pressed = show_dons
+	if _sections_container:
+		_sections_container.visible = not show_dons
+	if _dons_section:
+		_dons_section.visible = show_dons
 
 
 func mark_assassin_dead(character_id: StringName) -> void:

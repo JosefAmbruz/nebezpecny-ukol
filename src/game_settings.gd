@@ -6,6 +6,7 @@ const SAVE_PATH := "user://settings.cfg"
 const SECTION_AUDIO := "audio"
 const SECTION_DISPLAY := "display"
 const SECTION_CONTROLS := "controls"
+const SECTION_GAMEPLAY := "gameplay"
 
 const AUDIO_BUSES: Array[StringName] = [
 	&"Master",
@@ -38,6 +39,7 @@ var volumes: Dictionary = {
 var window_mode: int = WindowModeOption.WINDOWED
 var vsync_enabled: bool = true
 var mobile_controls_mode: int = MobileControlsMode.AUTO
+var dons_enabled: bool = true
 
 
 func reset_to_defaults() -> void:
@@ -46,6 +48,7 @@ func reset_to_defaults() -> void:
 	window_mode = WindowModeOption.WINDOWED
 	vsync_enabled = true
 	mobile_controls_mode = MobileControlsMode.AUTO
+	dons_enabled = true
 
 
 func get_volume(bus_name: StringName) -> float:
@@ -125,6 +128,7 @@ static func load_or_create(path: String = SAVE_PATH) -> GameSettings:
 	settings.vsync_enabled = bool(cfg.get_value(SECTION_DISPLAY, "vsync", true))
 	var saved_mobile := int(cfg.get_value(SECTION_CONTROLS, "mobile_controls_mode", MobileControlsMode.AUTO))
 	settings.mobile_controls_mode = clampi(saved_mobile, MobileControlsMode.AUTO, MobileControlsMode.OFF)
+	settings.dons_enabled = bool(cfg.get_value(SECTION_GAMEPLAY, "dons_enabled", true))
 	return settings
 
 
@@ -142,4 +146,5 @@ func save_to_disk(path: String = SAVE_PATH) -> Error:
 	cfg.set_value(SECTION_DISPLAY, "window_mode", window_mode)
 	cfg.set_value(SECTION_DISPLAY, "vsync", vsync_enabled)
 	cfg.set_value(SECTION_CONTROLS, "mobile_controls_mode", mobile_controls_mode)
+	cfg.set_value(SECTION_GAMEPLAY, "dons_enabled", dons_enabled)
 	return cfg.save(path)

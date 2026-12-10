@@ -5,6 +5,7 @@ signal skill_earned(skill: SkillData, is_first_unlock: bool)
 const DEFAULT_SAVE_PATH := "user://game_progress.json"
 const SAVE_VERSION := 1
 const ANTIHATTRICK_DEATHS_REQUIRED := 3
+const DON_CONTRACTS_TO_UNLOCK := 3
 const DEFAULT_REGISTRY: SkillRegistry = preload("res://src/skills/default_skill_registry.tres")
 const DEFAULT_SKILL_SFX: AudioStream = preload("res://assets/sfx/ui/02_Feedback/success.wav")
 const FAMILIES: Array[String] = [
@@ -35,6 +36,10 @@ var _family_bv: Dictionary = {}
 var _leaderboard: Array[Dictionary] = []
 ## Skrytý režim reálných fotek odemčený 12 kliknutími na logo Ruvido.
 var _real_photos_unlocked: bool = false
+## Počet splněných úkladných vražd pro Dona dané rodiny v režimu reálných fotek (family -> int).
+var _don_contracts_completed: Dictionary = {}
+## Odemčení Donové jako hratelné postavy v režimu reálných fotek (family -> true).
+var _unlocked_dons: Dictionary = {}
 
 ## Stav aktuálního zápasu (resetuje se v begin_match).
 var _match_earned_skills: Dictionary = {}
@@ -112,11 +117,50 @@ func get_total_skill_count() -> int:
 	return get_all_skills().size()
 
 
+func are_all_skills_unlocked() -> bool:
+	var total := get_total_skill_count()
+	return total > 0 and get_unlocked_count() >= total
+
+
 func get_family_bv(family: String) -> int:
 	var trimmed := family.strip_edges()
 	if trimmed.is_empty():
 		return 0
 	return int(_family_bv.get(trimmed, 0))
+
+
+func is_don_unlocked(family: String) -> bool:
+	var trimmed := family.strip_edges()
+	return not trimmed.is_empty() and bool(_unlocked_dons.get(trimmed, false))
+
+
+func get_unlocked_dons() -> Array[String]:
+	var result: Array[String] = []
+	for fam in FAMILIES:
+		if is_don_unlocked(fam):
+			result.append(fam)
+	return result
+
+
+func get_don_contract_count(family: String) -> int:
+	var trimmed := family.strip_edges()
+	if trimmed.is_empty():
+		return 0
+	return int(_don_contracts_completed.get(trimmed, 0))
+
+
+func record_don_contract_completed(family: String, is_real_photos: bool) -> Dictionary:
+	var trimmed := family.strip_edges()
+	if trimmed.is_empty() or not is_real_photos:
+		return {"unlocked": false, "family": trimmed, "count": get_don_contract_count(trimmed)}
+	var count := int(_don_contracts_completed.get(trimmed, 0)) + 1
+	_don_contracts_completed[trimmed] = count
+	var newly_unlocked := false
+	if count >= DON_CONTRACTS_TO_UNLOCK and not bool(_unlocked_dons.get(trimmed, false)):
+		_unlocked_dons[trimmed] = true
+		newly_unlocked = true
+	save_to_disk(save_path)
+	return {"unlocked": newly_unlocked, "family": trimmed, "count": count}
 
 
 func get_all_family_bv() -> Dictionary:
@@ -378,6 +422,8 @@ func reset_progress(save: bool = true) -> void:
 	_family_bv.clear()
 	_leaderboard.clear()
 	_real_photos_unlocked = false
+	_don_contracts_completed.clear()
+	_unlocked_dons.clear()
 	_match_earned_skills.clear()
 	_pending_match_bv = 0
 	_consecutive_deaths = 0
@@ -390,6 +436,8 @@ func load_from_disk(path: String = save_path) -> void:
 	_family_bv.clear()
 	_leaderboard.clear()
 	_real_photos_unlocked = false
+	_don_contracts_completed.clear()
+	_unlocked_dons.clear()
 
 	if not FileAccess.file_exists(path):
 		return
@@ -429,14 +477,32 @@ func load_from_disk(path: String = save_path) -> void:
 
 	_real_photos_unlocked = bool(data.get("real_photos_unlocked", false))
 
+	var raw_don_contracts: Variant = data.get("don_contracts_completed", {})
+	if raw_don_contracts is Dictionary:
+		for fam in raw_don_contracts.keys():
+			_don_contracts_completed[str(fam)] = maxi(0, int(raw_don_contracts[fam]))
+
+	var raw_unlocked_dons: Variant = data.get("unlocked_dons", [])
+	if raw_unlocked_dons is Array:
+		for fam in raw_unlocked_dons:
+			var s := str(fam).strip_edges()
+			if not s.is_empty():
+				_unlocked_dons[s] = true
+
 
 func save_to_disk(path: String = save_path) -> Error:
+	var unlocked_dons_list: Array[String] = []
+	for fam in _unlocked_dons.keys():
+		if bool(_unlocked_dons[fam]):
+			unlocked_dons_list.append(str(fam))
 	var payload := {
 		"version": SAVE_VERSION,
 		"unlocked_skills": _unlocked_skills,
 		"family_bv": _family_bv,
 		"leaderboard": _leaderboard,
 		"real_photos_unlocked": _real_photos_unlocked,
+		"don_contracts_completed": _don_contracts_completed,
+		"unlocked_dons": unlocked_dons_list,
 	}
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if not file:

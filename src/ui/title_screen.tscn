@@ -178,10 +178,10 @@ light_energy = 1.1
 
 [node name="PreviewCamera" type="Camera3D" parent="CharacterPreviewContainer/CharacterViewport" unique_id=236735285]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, 4)
 projection = 1
 current = true
-size = 2.35
+size = 2.65
 
 [node name="CharacterVisuals" parent="CharacterPreviewContainer/CharacterViewport" unique_id=236735286 instance=ExtResource("7_char")]
 unique_name_in_owner = true

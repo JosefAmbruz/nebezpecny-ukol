@@ -10,7 +10,7 @@ extends PanelContainer
 @onready var _name_label: Label = %ToastName
 @onready var _reward_label: Label = %ToastReward
 
-var _queue: Array[SkillData] = []
+var _queue: Array[Dictionary] = []
 var _is_showing: bool = false
 var _tween: Tween = null
 
@@ -23,7 +23,16 @@ func _ready() -> void:
 func show_skill(skill: SkillData) -> void:
 	if not skill:
 		return
-	_queue.append(skill)
+	show_custom_toast("SKILL ZÍSKÁN!", skill.display_name, skill.format_reward_text(), skill.icon)
+
+
+func show_custom_toast(eyebrow: String, title: String, subtitle: String = "", icon_tex: Texture2D = null) -> void:
+	_queue.append({
+		"eyebrow": eyebrow,
+		"title": title,
+		"subtitle": subtitle,
+		"icon": icon_tex,
+	})
 	if not _is_showing:
 		_play_next()
 
@@ -44,18 +53,19 @@ func _play_next() -> void:
 		return
 
 	_is_showing = true
-	var skill: SkillData = _queue.pop_front()
+	var item: Dictionary = _queue.pop_front()
+	var icon_tex: Texture2D = item.get("icon") as Texture2D
 	if _icon:
-		_icon.texture = skill.icon
-		_icon.visible = skill.icon != null
+		_icon.texture = icon_tex
+		_icon.visible = icon_tex != null
 	if _eyebrow_label:
-		_eyebrow_label.text = "SKILL ZÍSKÁN!"
+		_eyebrow_label.text = str(item.get("eyebrow", ""))
 	if _name_label:
-		_name_label.text = skill.display_name
+		_name_label.text = str(item.get("title", ""))
 	if _reward_label:
-		var reward_text := skill.format_reward_text()
-		_reward_label.text = reward_text
-		_reward_label.visible = not reward_text.is_empty()
+		var subtitle_text := str(item.get("subtitle", ""))
+		_reward_label.text = subtitle_text
+		_reward_label.visible = not subtitle_text.is_empty()
 
 	visible = true
 	modulate.a = 0.0

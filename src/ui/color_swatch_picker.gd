@@ -13,6 +13,7 @@ signal popup_closed
 const SELECTED_BORDER_COLOR := Color(0.58, 0.92, 1.0, 1.0)
 const HOVER_BORDER_COLOR := Color(1.0, 1.0, 1.0, 1.0)
 const DEFAULT_BORDER_COLOR := Color(0.08, 0.10, 0.14, 0.92)
+const ASSASSIN_BRNO_LOGO: Texture2D = preload("res://assets/misc/logo_assassin_brno.png")
 
 @export var colors: Array[Color] = [
 	Color(1.00, 1.00, 1.00, 1.0),
@@ -163,6 +164,8 @@ func _update_preview() -> void:
 		return
 	_preview_style.bg_color = selected_color
 	_preview_style.set_corner_radius_all(swatch_corner_radius)
+	if _color_preview:
+		_sync_logo_badge(_color_preview, CharacterAppearance.is_assassin_brno_shirt(selected_color))
 
 
 func _rebuild_swatches() -> void:
@@ -180,10 +183,33 @@ func _rebuild_swatches() -> void:
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.set_meta(&"swatch_color", color)
 		_apply_swatch_styles(btn, color, color.is_equal_approx(selected_color))
+		if CharacterAppearance.is_assassin_brno_shirt(color):
+			_sync_logo_badge(btn, true)
 		if not Engine.is_editor_hint():
 			btn.pressed.connect(_on_swatch_pressed.bind(color))
 		_swatch_grid.add_child(btn)
 		_swatch_buttons.append(btn)
+
+
+func _sync_logo_badge(host: Control, show_badge: bool) -> void:
+	var badge := host.get_node_or_null("AssassinLogoBadge") as TextureRect
+	if show_badge:
+		if not badge:
+			badge = TextureRect.new()
+			badge.name = "AssassinLogoBadge"
+			badge.texture = ASSASSIN_BRNO_LOGO
+			badge.set_anchors_preset(Control.PRESET_FULL_RECT)
+			badge.offset_left = 4.0
+			badge.offset_top = 4.0
+			badge.offset_right = -4.0
+			badge.offset_bottom = -4.0
+			badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			host.add_child(badge)
+		badge.visible = true
+	elif badge:
+		badge.visible = false
 
 
 func _update_swatch_highlights() -> void:

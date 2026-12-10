@@ -7,7 +7,7 @@
 script = ExtResource("1_script")
 id = &"co_si_neudelas_sam"
 display_name = "Co si neuděláš sám..."
-description = "Dokonči nebezpečný úkol a sám zabij všechny assassiny ve hře."
+description = "Jako Don měj na konci kola nejvíc killů ze všech assassinů."
 icon = ExtResource("2_icon")
 reward_money = 3000
 reward_bv = 5

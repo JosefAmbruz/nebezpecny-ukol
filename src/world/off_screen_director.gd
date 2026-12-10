@@ -3,6 +3,8 @@ extends Node
 
 signal npc_died(npc: NpcBase, killer: Node3D)
 signal quest_npc_interacted(npc: QuestNpc, actor: Node3D, role: QuestNpc.Role)
+signal don_interacted(don: NpcBase, actor: Node3D)
+signal rival_don_attacked(don: NpcBase, actor: Node3D)
 signal level_activated(zone: LevelZone)
 
 const NPC_BASE_SCENE: PackedScene = preload("res://src/characters/npc_base.tscn")
@@ -30,6 +32,10 @@ var _spawn_parent: Node3D = null
 var _assassin_records: Array[Dictionary] = []
 ## Pole slovníků: { "appearance": CharacterAppearance, "level_id": int, "x_pos": float, "lane_id": int, "time_frozen": float, "is_alive": bool, "node": NpcBase }
 var _civilian_records: Array[Dictionary] = []
+## Pole slovníků pro Dony: { "data": CharacterData, "family": String, "is_player_family": bool, "level_id": int, "x_pos": float, "lane_id": int, "time_frozen": float, "node": NpcBase }
+var _don_records: Array[Dictionary] = []
+var _don_can_contract_cb: Callable = Callable()
+var _don_unavailable_cb: Callable = Callable()
 var _active_civilians: Array[NpcBase] = []
 var _active_quest_npc: QuestNpc = null
 var _quest_npc_x_by_level: Dictionary = {} # level_id -> float
@@ -127,6 +133,41 @@ func initialize(
 	_tick_timer.start()
 
 
+func initialize_dons(
+	spawned_dons: Array[Dictionary],
+	don_can_contract_cb: Callable = Callable(),
+	don_unavailable_cb: Callable = Callable()
+) -> void:
+	_don_records.clear()
+	_don_can_contract_cb = don_can_contract_cb
+	_don_unavailable_cb = don_unavailable_cb
+	if spawned_dons.is_empty() or _levels.is_empty():
+		return
+
+	var non_start_levels: Array[LevelZone] = []
+	for z in _levels:
+		if z.level_id > 0:
+			non_start_levels.append(z)
+	if non_start_levels.is_empty():
+		non_start_levels = _levels.duplicate()
+
+	for entry in spawned_dons:
+		var zone: LevelZone = non_start_levels.pick_random()
+		var data := entry["data"] as CharacterData
+		if data:
+			data.current_level_id = zone.level_id
+		_don_records.append({
+			"data": data,
+			"family": str(entry.get("family", "")),
+			"is_player_family": bool(entry.get("is_player_family", false)),
+			"level_id": zone.level_id,
+			"x_pos": zone.get_random_x(),
+			"lane_id": randi_range(0, LaneSystem.LANE_COUNT - 1),
+			"time_frozen": 0.0,
+			"node": null,
+		})
+
+
 func set_active_npcs_intro_frozen(frozen: bool) -> void:
 	_intro_frozen = frozen
 	for rec in _assassin_records:
@@ -136,6 +177,10 @@ func set_active_npcs_intro_frozen(frozen: bool) -> void:
 	for civ in _active_civilians:
 		if is_instance_valid(civ):
 			civ.set_intro_frozen(frozen)
+	for rec in _don_records:
+		var don := rec["node"] as NpcBase
+		if is_instance_valid(don):
+			don.set_intro_frozen(frozen)
 
 
 func scatter_starting_quest_assassins() -> void:
@@ -161,6 +206,7 @@ func activate_level(new_level_id: int) -> void:
 	_spawn_quest_npc_for_zone(zone)
 	_spawn_assassins_for_zone(zone)
 	_spawn_civilians_for_zone(zone)
+	_spawn_dons_for_zone(zone)
 	_spawn_death_marks_for_zone(zone)
 
 	level_activated.emit(zone)
@@ -215,6 +261,27 @@ func _despawn_active_level() -> void:
 			civ.queue_free()
 		rec["node"] = null
 	_active_civilians.clear()
+
+	for rec in _don_records:
+		var don := rec["node"] as NpcBase
+		if is_instance_valid(don):
+			rec["x_pos"] = don.global_position.x
+			rec["lane_id"] = don.current_lane
+			rec["time_frozen"] = 0.0
+			if don.is_exiting_level():
+				var exit_side := don.get_exit_side()
+				var crossed_left := exit_side < 0 and don.global_position.x < don.level_min_x
+				var crossed_right := exit_side > 0 and don.global_position.x > don.level_max_x
+				if crossed_left or crossed_right:
+					var target_lvl := clampi(active_level_id + exit_side, 0, _levels.size() - 1)
+					rec["level_id"] = target_lvl
+					var data := rec["data"] as CharacterData
+					if data:
+						data.current_level_id = target_lvl
+			if lane_system:
+				lane_system.release_slot(don)
+			don.queue_free()
+		rec["node"] = null
 
 	if is_instance_valid(_active_quest_npc):
 		if _active_quest_npc.role != QuestNpc.Role.PADRINO_PACATO:
@@ -338,6 +405,57 @@ func _spawn_civilian_record(rec: Dictionary, zone: LevelZone, allow_outside_boun
 	return civ
 
 
+func _spawn_dons_for_zone(zone: LevelZone) -> void:
+	for rec in _don_records:
+		if int(rec["level_id"]) != zone.level_id:
+			continue
+		_spawn_don_record(rec, zone)
+
+
+func _spawn_don_record(rec: Dictionary, zone: LevelZone, allow_outside_bounds: bool = false) -> NpcBase:
+	if not zone or not _spawn_parent:
+		return null
+	var existing := rec["node"] as NpcBase
+	if is_instance_valid(existing):
+		return existing
+
+	var data := rec["data"] as CharacterData
+	if not data:
+		return null
+
+	var don := NPC_BASE_SCENE.instantiate() as NpcBase
+	don.is_assassin = false
+	don.is_don = true
+	don.don_family = str(rec.get("family", ""))
+	don.is_player_family_don = bool(rec.get("is_player_family", false))
+	don.show_name_tag = String(data.id).begins_with("standin_padrino_")
+	don.don_can_contract_callback = _don_can_contract_cb
+	don.don_unavailable_reason_callback = _don_unavailable_cb
+	don.level_min_x = zone.min_x + 0.8
+	don.level_max_x = zone.max_x - 0.8
+	don.can_flee_left = zone.level_id > 0
+	don.can_flee_right = zone.level_id < _levels.size() - 1
+	don.can_wander_between_levels = true
+	don.apply_character_data(data)
+	don.set_intro_frozen(_intro_frozen)
+
+	var lane_idx: int = int(rec.get("lane_id", randi_range(0, LaneSystem.LANE_COUNT - 1)))
+	var lane_z := _allocate_z_lane() if not lane_system else 0.0
+	var spawn_x := float(rec["x_pos"])
+	if not allow_outside_bounds:
+		spawn_x = clampf(spawn_x, don.level_min_x, don.level_max_x)
+	rec["x_pos"] = spawn_x
+	don.position = _spawn_parent.to_local(Vector3(spawn_x, zone.floor_y, lane_z))
+	_spawn_parent.add_child(don)
+	if lane_system:
+		don.set_lane_system(lane_system, lane_idx)
+	don.fled_level.connect(_on_don_exited_level)
+	don.don_interacted.connect(func(d: NpcBase, actor: Node3D) -> void: don_interacted.emit(d, actor))
+	don.rival_don_attacked.connect(func(d: NpcBase, actor: Node3D) -> void: rival_don_attacked.emit(d, actor))
+	rec["node"] = don
+	return don
+
+
 func _on_director_tick() -> void:
 	if _levels.is_empty():
 		return
@@ -387,6 +505,23 @@ func _on_director_tick() -> void:
 
 		rec["time_frozen"] = 0.0
 		_step_frozen_civilian(rec)
+
+	# Krokování zmražených Donů mimo aktivní level
+	for rec in _don_records:
+		if int(rec["level_id"]) == active_level_id:
+			if not is_instance_valid(rec["node"]):
+				var active_zone := _get_zone(active_level_id)
+				if active_zone:
+					_spawn_don_record(rec, active_zone)
+			continue
+
+		rec["time_frozen"] = float(rec["time_frozen"]) + tick_interval
+		var don_chance := clampf(float(rec["time_frozen"]) / maxf(1.0, freeze_ramp_seconds), 0.1, 0.85)
+		if randf() >= don_chance:
+			continue
+
+		rec["time_frozen"] = 0.0
+		_step_frozen_don(rec)
 
 
 func _step_frozen_assassin(rec: Dictionary) -> void:
@@ -557,6 +692,66 @@ func _on_civilian_exited_level(npc: NpcBase, exit_side: int) -> void:
 			if target_lvl == active_level_id and _levels.size() > 1:
 				target_lvl = 1 if active_level_id == 0 else active_level_id - 1
 			_assign_civilian_record_to_level(rec, target_lvl)
+			break
+
+
+func _step_frozen_don(rec: Dictionary) -> void:
+	var current_lvl: int = int(rec["level_id"])
+	var neighbors: Array[int] = []
+	if current_lvl > 0:
+		neighbors.append(current_lvl - 1)
+	if current_lvl < _levels.size() - 1:
+		neighbors.append(current_lvl + 1)
+	if not neighbors.is_empty():
+		var target_lvl: int = neighbors.pick_random()
+		_assign_don_record_to_level(rec, target_lvl)
+
+
+func _assign_don_record_to_level(rec: Dictionary, target_lvl: int) -> void:
+	var zone := _get_zone(target_lvl)
+	if not zone:
+		return
+	var prev_lvl: int = int(rec["level_id"])
+	rec["level_id"] = target_lvl
+	var data := rec["data"] as CharacterData
+	if data:
+		data.current_level_id = target_lvl
+
+	if target_lvl == active_level_id:
+		var entry_dir := 0.0
+		if prev_lvl < target_lvl:
+			rec["x_pos"] = _get_offscreen_entry_x(zone, -1)
+			entry_dir = 1.0
+		elif prev_lvl > target_lvl:
+			rec["x_pos"] = _get_offscreen_entry_x(zone, 1)
+			entry_dir = -1.0
+		else:
+			rec["x_pos"] = zone.get_random_x()
+
+		var don := _spawn_don_record(rec, zone, entry_dir != 0.0)
+		if don and entry_dir != 0.0:
+			don._looking_right = entry_dir > 0.0
+			don._idle_timer = 0.0
+			var base_in := zone.min_x + 1.0 if entry_dir > 0.0 else zone.max_x - 1.0
+			don._wander_target_x = clampf(
+				base_in + entry_dir * randf_range(4.0, 8.5),
+				don.level_min_x,
+				don.level_max_x
+			)
+	else:
+		rec["x_pos"] = zone.get_random_x()
+
+
+func _on_don_exited_level(npc: NpcBase, exit_side: int) -> void:
+	for rec in _don_records:
+		if rec["node"] == npc:
+			rec["node"] = null
+			rec["lane_id"] = npc.current_lane
+			rec["time_frozen"] = 0.0
+			var target_lvl := clampi(active_level_id + exit_side, 0, _levels.size() - 1)
+			if target_lvl == active_level_id and _levels.size() > 1:
+				target_lvl = 1 if active_level_id == 0 else active_level_id - 1
+			_assign_don_record_to_level(rec, target_lvl)
 			break
 
 

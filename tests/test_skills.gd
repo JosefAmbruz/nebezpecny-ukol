@@ -90,11 +90,14 @@ func _test_all_gameplay_skill_conditions() -> void:
 	assert(MatchSkillTracker.SKILL_HAPPY_HOURS not in t.record_quest_completed(105.0, 300.0)) # 18:21 > 18:20
 
 	# Survival skilly: Happy Hours, Co si neuděláš sám..., Assassin pacifista, Klasik
-	var early_all := t.evaluate_survival_skills(true, 8, 8, true, true, 90.0, 300.0) # 18:18 <= 18:20
+	var early_all := t.evaluate_survival_skills(true, 8, 8, true, true, 90.0, 300.0, true, true) # 18:18 <= 18:20, Don s nejvíce killy
 	assert(MatchSkillTracker.SKILL_HAPPY_HOURS in early_all)
 	assert(MatchSkillTracker.SKILL_CO_SI_NEUDELAS_SAM in early_all)
 	assert(MatchSkillTracker.SKILL_KLASIK in early_all)
 	assert(MatchSkillTracker.SKILL_ASSASSIN_PACIFISTA not in early_all)
+
+	var non_don_top := t.evaluate_survival_skills(true, 8, 8, true, true, 90.0, 300.0, false, true)
+	assert(MatchSkillTracker.SKILL_CO_SI_NEUDELAS_SAM not in non_don_top)
 
 	var pacifist := t.evaluate_survival_skills(true, 0, 8, false, false, 300.0, 300.0)
 	assert(MatchSkillTracker.SKILL_ASSASSIN_PACIFISTA in pacifist)

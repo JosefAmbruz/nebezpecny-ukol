@@ -175,18 +175,51 @@ theme_override_colors/font_color = Color(0.79, 0.85, 0.85, 1)
 theme_override_font_sizes/font_size = 16
 text = "Najdi stejné tváře v davu."
 
+[node name="TabBar" type="HBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EmployeesTabButton" type="Button" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/TabBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+toggle_mode = true
+button_pressed = true
+text = "Zaměstnanci"
+
+[node name="DonsTabButton" type="Button" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/TabBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+focus_mode = 0
+theme_override_font_sizes/font_size = 16
+toggle_mode = true
+text = "Donové"
+
 [node name="ScrollContainer" type="ScrollContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer" unique_id=1296478453]
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 script = ExtResource("4_touch_scroll")
 
-[node name="SectionsContainer" type="VBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer"]
+[node name="ScrollContent" type="VBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
-[node name="ExemplaryHeader" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/SectionsContainer"]
+[node name="SectionsContainer" type="VBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="ExemplaryHeader" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent/SectionsContainer"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -194,7 +227,7 @@ theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
 theme_override_font_sizes/font_size = 18
 text = "Příkladní zaměstnanci"
 
-[node name="ExemplaryContainer" type="GridContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/SectionsContainer"]
+[node name="ExemplaryContainer" type="GridContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent/SectionsContainer"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
@@ -203,14 +236,35 @@ theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
 columns = 2
 
-[node name="ActiveHeader" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/SectionsContainer"]
+[node name="ActiveHeader" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent/SectionsContainer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.79, 0.85, 0.85, 1)
 theme_override_font_sizes/font_size = 18
 text = "Zaměstnanci v aktivní službě"
 
-[node name="EntriesContainer" type="GridContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/SectionsContainer" unique_id=1903993060]
+[node name="EntriesContainer" type="GridContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent/SectionsContainer" unique_id=1903993060]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+columns = 2
+
+[node name="DonsSection" type="VBoxContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="DonsHeader" type="Label" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent/DonsSection"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.86, 0.48, 1)
+theme_override_font_sizes/font_size = 18
+text = "Donové rodin (podle BV)"
+
+[node name="DonsContainer" type="GridContainer" parent="PhoneRoot/ListPanel/MarginContainer/VBoxContainer/ScrollContainer/ScrollContent/DonsSection"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

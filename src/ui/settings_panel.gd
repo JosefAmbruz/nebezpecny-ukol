@@ -24,6 +24,7 @@ signal close_requested
 @onready var _vsync_row: Control = $Content/DisplaySection/DisplayVBox/VsyncRow
 @onready var _vsync_button: Button = %VsyncButton
 @onready var _mobile_controls_option: OptionButton = %MobileControlsOption
+@onready var _dons_button: Button = %DonsButton
 @onready var _reset_progress_button: Button = %ResetProgressButton
 @onready var _reset_button: Button = %ResetButton
 @onready var _close_button: Button = %CloseButton
@@ -34,6 +35,7 @@ var _sfx_ready: bool = false
 var _last_slider_sfx_ms: int = 0
 var _bus_rows: Array[Dictionary] = []
 var _confirming_progress_reset: bool = false
+var _in_match: bool = false
 
 
 func _ready() -> void:
@@ -50,13 +52,29 @@ func _ready() -> void:
 	_load_and_sync_ui()
 
 
-func open_panel(close_button_text: String = "Zpět") -> void:
+func open_panel(close_button_text: String = "Zpět", in_match: bool = false) -> void:
 	_sfx_ready = false
+	_in_match = in_match
 	_reset_progress_button_state()
 	_close_button.text = close_button_text
 	_load_and_sync_ui()
+	_apply_in_match_locks()
 	_master_slider.grab_focus()
 	call_deferred("_enable_sfx")
+
+
+func _apply_in_match_locks() -> void:
+	if not is_instance_valid(_dons_button):
+		return
+	_dons_button.disabled = _in_match
+	_dons_button.modulate.a = 0.55 if _in_match else 1.0
+	_dons_button.focus_mode = Control.FOCUS_NONE if _in_match else Control.FOCUS_ALL
+	if _in_match:
+		_mobile_controls_option.focus_neighbor_bottom = _mobile_controls_option.get_path_to(_reset_progress_button)
+		_reset_progress_button.focus_neighbor_top = _reset_progress_button.get_path_to(_mobile_controls_option)
+	else:
+		_mobile_controls_option.focus_neighbor_bottom = _mobile_controls_option.get_path_to(_dons_button)
+		_reset_progress_button.focus_neighbor_top = _reset_progress_button.get_path_to(_dons_button)
 
 
 func has_open_popup() -> bool:
@@ -122,6 +140,10 @@ func _connect_signals() -> void:
 	_mobile_controls_option.pressed.connect(_play_click_sfx)
 	_mobile_controls_option.get_popup().id_focused.connect(_on_popup_item_focused)
 
+	_dons_button.toggled.connect(_on_dons_toggled)
+	_dons_button.focus_entered.connect(_play_hover_sfx)
+	_dons_button.mouse_entered.connect(_on_control_hovered.bind(_dons_button))
+
 	_reset_progress_button.pressed.connect(_on_reset_progress_pressed)
 	_reset_progress_button.focus_entered.connect(_play_hover_sfx)
 	_reset_progress_button.focus_exited.connect(_on_reset_progress_focus_exited)
@@ -161,6 +183,8 @@ func _load_and_sync_ui() -> void:
 	_update_vsync_button_text(_settings.vsync_enabled)
 	var mobile_idx := _mobile_controls_option.get_item_index(_settings.mobile_controls_mode)
 	_mobile_controls_option.select(mobile_idx if mobile_idx >= 0 else 0)
+	_dons_button.button_pressed = _settings.dons_enabled
+	_update_dons_button_text(_settings.dons_enabled)
 	_is_populating = false
 
 
@@ -207,6 +231,21 @@ func _on_mobile_controls_selected(index: int) -> void:
 	_play_ui_sfx(sfx_select)
 
 
+func _on_dons_toggled(toggled_on: bool) -> void:
+	if _in_match:
+		return
+	_update_dons_button_text(toggled_on)
+	if _is_populating or not _settings:
+		return
+	_settings.dons_enabled = toggled_on
+	_settings.save_to_disk()
+	_play_ui_sfx(sfx_select)
+
+
+func _update_dons_button_text(enabled: bool) -> void:
+	_dons_button.text = "Zapnuto" if enabled else "Vypnuto"
+
+
 func _update_vsync_button_text(enabled: bool) -> void:
 	_vsync_button.text = "Zapnuto" if enabled else "Vypnuto"
 
@@ -239,12 +278,16 @@ func _reset_progress_button_state() -> void:
 
 
 func _on_reset_pressed() -> void:
+	var preserved_dons := _settings.dons_enabled if (_in_match and _settings) else true
 	if not _settings:
 		_settings = GameSettings.new()
 	_settings.reset_to_defaults()
+	if _in_match:
+		_settings.dons_enabled = preserved_dons
 	_settings.apply_all()
 	_settings.save_to_disk()
 	_load_and_sync_ui()
+	_apply_in_match_locks()
 	_play_ui_sfx(sfx_click)
 
 

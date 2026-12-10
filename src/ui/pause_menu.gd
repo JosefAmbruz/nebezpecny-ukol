@@ -183,7 +183,7 @@ func _on_settings_pressed() -> void:
 	_main_panel.visible = false
 	_briefing_panel.visible = false
 	_settings_panel.visible = true
-	_settings_panel.open_panel("Zpět")
+	_settings_panel.open_panel("Zpět", true)
 
 
 func _close_subpanel(return_button: Button) -> void:

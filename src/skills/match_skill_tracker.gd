@@ -105,9 +105,6 @@ func record_assassin_kill(match_time: float, context: Dictionary = {}) -> Array[
 	if bool(context.get("is_top_killer_witch_hunt", false)):
 		triggered.append(SKILL_HON_NA_CARODEJNICE)
 
-	if bool(context.get("quest_completed", false)) and bool(context.get("killed_all_assassins", false)):
-		triggered.append(SKILL_CO_SI_NEUDELAS_SAM)
-
 	return triggered
 
 
@@ -125,10 +122,12 @@ func evaluate_survival_skills(
 	use_real_photos: bool,
 	finished_early: bool,
 	match_time: float,
-	match_duration: float
+	match_duration: float,
+	is_playing_as_don: bool = false,
+	has_most_kills_as_don: bool = false
 ) -> Array[StringName]:
 	var triggered: Array[StringName] = []
-	if quest_completed and total_assassins > 0 and player_kills >= total_assassins:
+	if is_playing_as_don and has_most_kills_as_don:
 		triggered.append(SKILL_CO_SI_NEUDELAS_SAM)
 	if quest_completed and match_duration > 0.0 and match_time <= match_duration / 3.0 + 0.001:
 		triggered.append(SKILL_HAPPY_HOURS)

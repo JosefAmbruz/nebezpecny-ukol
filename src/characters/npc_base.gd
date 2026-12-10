@@ -14,6 +14,8 @@ enum State {
 
 signal died(npc: NpcBase, killer: Node3D)
 signal fled_level(npc: NpcBase, exit_side: int) # -1 = vlevo, +1 = vpravo
+signal don_interacted(don: NpcBase, actor: Node3D)
+signal rival_don_attacked(don: NpcBase, actor: Node3D)
 
 const BALLOON_SCENE: PackedScene = preload("res://src/characters/balloon_visual.tscn")
 const WITNESS_RANGE := 6.0
@@ -89,6 +91,12 @@ var has_balloon: bool = false:
 		has_balloon = value
 		_sync_balloon_visual()
 var character_data: CharacterData = null
+var is_don: bool = false
+var don_family: String = ""
+var is_player_family_don: bool = false
+var show_name_tag: bool = false
+var don_can_contract_callback: Callable = Callable()
+var don_unavailable_reason_callback: Callable = Callable()
 var current_lane: int = 0
 var lane_system: LaneSystem = null
 
@@ -148,6 +156,24 @@ func _ready() -> void:
 	if safe_detector:
 		safe_detector.area_entered.connect(_on_safe_area_entered)
 		safe_detector.area_exited.connect(_on_safe_area_exited)
+
+	if is_don and interactable:
+		if is_player_family_don:
+			interactable.interaction_kind = InteractableNpc.InteractionKind.QUEST
+			interactable.interaction_duration = 0.6
+		else:
+			interactable.interaction_kind = InteractableNpc.InteractionKind.ASSASSINATE
+
+	if show_name_tag and visuals and not display_name.is_empty():
+		var name_tag := Label3D.new()
+		name_tag.name = "NameMarker"
+		name_tag.position = Vector3(0.0, 2.53, 0.45)
+		name_tag.pixel_size = 0.008
+		name_tag.modulate = Color(0.72, 0.91, 1.0, 1.0)
+		name_tag.font_size = 26
+		name_tag.outline_size = 8
+		name_tag.text = display_name
+		visuals.add_child(name_tag)
 
 	_looking_right = randf() > 0.5
 	_pick_new_wander_target()
@@ -900,6 +926,29 @@ func is_safe_from_attack() -> bool:
 	return _is_leaning or _is_in_passive_immunity_zone() or state == State.DEAD
 
 
+func can_be_interacted_by(actor: Node3D) -> bool:
+	if is_don:
+		if not (actor is Player):
+			return false
+		if is_player_family_don:
+			return bool(don_can_contract_callback.call()) if don_can_contract_callback.is_valid() else true
+		return not is_safe_from_attack()
+	return not is_safe_from_attack()
+
+
+func get_interaction_prompt(touch_mode: bool) -> String:
+	if is_don and is_player_family_don:
+		var action := "Drž prst" if touch_mode else "Drž levé tlačítko"
+		return "%s | Úkladná vražda (400 A$)" % action
+	return ""
+
+
+func get_unavailable_prompt() -> String:
+	if is_don and is_player_family_don and don_unavailable_reason_callback.is_valid():
+		return str(don_unavailable_reason_callback.call())
+	return ""
+
+
 func is_looking_at(target: Node3D) -> bool:
 	if not is_instance_valid(target):
 		return false
@@ -938,6 +987,15 @@ func on_attack_defended(stun_delay: float = 0.0) -> void:
 func on_interaction_completed(actor: Node3D, kind: InteractableNpc.InteractionKind) -> void:
 	if state == State.DEAD:
 		return
+	if is_don:
+		if is_player_family_don and kind == InteractableNpc.InteractionKind.QUEST:
+			don_interacted.emit(self, actor)
+			return
+		if not is_player_family_don and kind == InteractableNpc.InteractionKind.ASSASSINATE:
+			rival_don_attacked.emit(self, actor)
+			if is_instance_valid(actor):
+				_evade_danger(actor.global_position.x)
+			return
 	if kind == InteractableNpc.InteractionKind.ASSASSINATE:
 		_crit_stun_timer = 0.0
 		if _is_leaning:

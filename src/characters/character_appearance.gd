@@ -7,6 +7,13 @@ enum Gender {
 	FEMALE,
 }
 
+## Speciální černé tričko s logem Assassin Brno (odemčené za získání všech skillů).
+const ASSASSIN_BRNO_SHIRT_COLOR := Color(0.06, 0.06, 0.07, 1.0)
+
+
+static func is_assassin_brno_shirt(color: Color) -> bool:
+	return color.is_equal_approx(ASSASSIN_BRNO_SHIRT_COLOR)
+
 @export var gender: Gender = Gender.MALE
 @export var face_texture: Texture2D
 @export var skin_color: Color = Color.WHITE
